@@ -35,14 +35,6 @@ function locationLabel(event: EventRecord): string | null {
   return [event.locationName, event.locationAddress].filter(Boolean).join(", ") || null;
 }
 
-function statusLabel(status: string): string {
-  const t = getServerTranslator();
-  if (status === "going" || status === "maybe" || status === "not_going") {
-    return t(`status.${status}`);
-  }
-  return status;
-}
-
 /** Background-job handlers that notify hosts and guests. */
 export function createNotificationService(deps: ServiceDeps) {
   const { repos, jobs, now } = deps;
@@ -60,7 +52,8 @@ export function createNotificationService(deps: ServiceDeps) {
       ]);
       if (!host) return;
       const t = getServerTranslator();
-      const status = statusLabel(rsvp.status);
+      // The strings pick their own wording from the answer ("Omar can't go").
+      const status = rsvp.status;
       const dashboardPath = `/dashboard/events/${event.id}`;
 
       if (settings.pushAlerts) {
@@ -97,7 +90,7 @@ export function createNotificationService(deps: ServiceDeps) {
           guestName: rsvp.name,
           eventTitle: event.title,
           status,
-          ...(payload.from ? { from: statusLabel(payload.from) } : {}),
+          ...(payload.from ? { from: payload.from } : {}),
           message: rsvp.message,
           totals: { going: stats.going, maybe: stats.maybe, notGoing: stats.notGoing },
           dashboardUrl: absoluteUrl(dashboardPath),
@@ -302,4 +295,4 @@ export function createNotificationService(deps: ServiceDeps) {
   };
 }
 
-export { locationLabel, statusLabel };
+export { locationLabel };

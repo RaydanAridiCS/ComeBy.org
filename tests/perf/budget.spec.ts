@@ -184,7 +184,7 @@ test("an invite with a cover photo stays within its budget", async ({ page, brow
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: "cover.jpg", mimeType: "image/jpeg", buffer: cover });
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   const href = await page.getByRole("link", { name: "View invite" }).first().getAttribute("href");
 

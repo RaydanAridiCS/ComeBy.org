@@ -50,7 +50,8 @@ export default async function EditEventPage({ params }: PageProps<"/dashboard/ev
               href={`/dashboard/events/${id}`}
               className="relative hit-area inline-flex items-center gap-1.5 self-start rounded-lg py-1 font-medium text-muted-foreground text-sm press hover:text-foreground"
             >
-              <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" /> {t("common.back")}
+              <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />{" "}
+              {t("eventForm.backToEvent")}
             </GuardedLink>
           ))}
         </Suspense>

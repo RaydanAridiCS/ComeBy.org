@@ -15,11 +15,11 @@ test("closed RSVPs: the host can reopen, and the guest is told on the first scre
   const { eventId, inviteHref } = await createInvite(page, "Book swap");
   await page.goto(`/dashboard/events/${eventId}`);
   await page.getByRole("button", { name: "More options" }).click();
-  await page.getByRole("menuitem", { name: "Close RSVPs" }).click();
+  await page.getByRole("menuitem", { name: "Close responses" }).click();
 
   // The share card says answers are off; nothing pretends new responses can arrive.
-  await expect(page.getByRole("heading", { name: "RSVPs are closed" })).toBeVisible();
-  await expect(page.getByText("You closed RSVPs.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Responses are closed" })).toBeVisible();
+  await expect(page.getByText("You closed responses.")).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "More ways to share" })).toHaveCount(0);
   await expect(page.getByText("Updates live")).toHaveCount(0);
@@ -31,15 +31,15 @@ test("closed RSVPs: the host can reopen, and the guest is told on the first scre
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
   await guest.goto(inviteHref);
-  await expect(guest.getByText("RSVPs are closed")).toBeInViewport();
-  await expect(guest.getByText("RSVPs are closed")).toHaveCount(1);
+  await expect(guest.getByText("Responses are closed")).toBeInViewport();
+  await expect(guest.getByText("Responses are closed")).toHaveCount(1);
   await expect(guest.getByRole("radio", { name: "Going" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Reopen RSVPs" }).click();
+  await page.getByRole("button", { name: "Reopen responses" }).click();
   // Live again: the share row is back under the title.
   await expect(page.getByRole("button", { name: "More ways to share" })).toBeVisible();
   await guest.reload();
-  await expect(guest.getByText("RSVPs are closed")).toHaveCount(0);
+  await expect(guest.getByText("Responses are closed")).toHaveCount(0);
   await guestContext.close();
 });
 
@@ -67,7 +67,7 @@ test("an ended event: duplicate comes first, no cancel, and the invite looks bac
   await page.getByRole("button", { name: "More options" }).click();
   await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Cancel event" })).toHaveCount(0);
-  await expect(page.getByRole("menuitem", { name: "Close RSVPs" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Close responses" })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await guest.goto(inviteHref);

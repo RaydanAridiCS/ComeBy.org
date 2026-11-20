@@ -38,7 +38,7 @@ Also stored per response: a SHA-256 hash of the secret that lets the guest edit 
 | Data | Where | Notes |
 |---|---|---|
 | Addresses a host pasted to be nudged | `event_invitees` | People who never used Comeby. Used for one email |
-| Activity timeline | `event_activity` | Includes guest names, for example "Ahmad responded Going" |
+| Activity timeline | `event_activity` | Includes guest names, for example "Ahmad is going" |
 | Do-not-email list | `email_suppressions` | Lower-cased address and the reason |
 | Abuse reports | `reports` | The reason, optional free text, and a keyed hash of the reporter's network. No name or IP |
 | Rate-limit counters | `rate_limits` | Keys built from keyed hashes of the network or device. No raw IP |

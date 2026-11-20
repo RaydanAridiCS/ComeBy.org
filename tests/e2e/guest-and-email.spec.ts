@@ -41,9 +41,7 @@ test("a guest changes their response from the emailed link", async ({ page, brow
 
   await page.goto(`/dashboard/events/${eventId}`);
   await expect(page.getByText("Omar").first()).toBeVisible();
-  await expect(
-    page.getByText(/Omar changed .*Going.*Can't go|Omar responded Can't go/),
-  ).toBeVisible();
+  await expect(page.getByText(/Omar changed from going to can't go|Omar can't go/)).toBeVisible();
 });
 
 test("a guest can unsubscribe from update emails, and sees a one-click header", async ({

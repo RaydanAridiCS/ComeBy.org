@@ -139,6 +139,7 @@ export function rsvpDeleted(props: { eventTitle: string }): RenderableEmail {
 export function hostRsvpAlert(props: {
   guestName: string;
   eventTitle: string;
+  /** The answer key ("going", "maybe", "not_going"): the strings word each one their own way. */
   status: string;
   from?: string;
   message: string | null;

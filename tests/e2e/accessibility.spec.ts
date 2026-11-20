@@ -89,7 +89,7 @@ test("both forms in their error state have no serious violations", async ({ page
 
   await page.goto("/dashboard/events/new");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page.getByLabel("Event name")).toHaveAttribute("aria-invalid", "true");
   await expectNoSeriousViolations(page, "new-event form with errors");
 

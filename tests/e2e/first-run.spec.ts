@@ -34,7 +34,7 @@ test("a new host goes from the confirmation link to a shareable invite", async (
   // A name and a time are enough; nothing comes between "Create" and the share panel.
   await page.getByLabel("Event name").fill("First picnic");
   await page.getByLabel("Starts").fill(tomorrowAt(16));
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}\?created=1/);
   await expect(page.getByRole("region", { name: "Your invite is ready" })).toBeVisible();
 });
@@ -74,8 +74,8 @@ test("a host with only past events is asked to plan the next one", async ({ page
   await page.goto("/dashboard");
   const upcoming = page.getByRole("tabpanel", { name: /Upcoming/ });
   await expect(upcoming.getByRole("heading", { name: "Nothing coming up" })).toBeVisible();
-  await expect(page.getByText("Create your first invite")).toHaveCount(0);
-  await expect(upcoming.getByRole("link", { name: "Create event" })).toHaveAttribute(
+  await expect(page.getByText("Create your first event")).toHaveCount(0);
+  await expect(upcoming.getByRole("link", { name: "New event" })).toHaveAttribute(
     "href",
     "/dashboard/events/new",
   );
@@ -104,4 +104,12 @@ test("the public header knows a signed-in host", async ({ page }) => {
     await expect(signedIn.getByRole("link", { name: "Sign in" })).toHaveCount(0);
     await expect(signedIn.getByRole("link", { name: "Create invite" })).toHaveCount(0);
   }
+
+  // The landing page's "Create a free invite" leads to sign-up: a host who is already
+  // signed in goes straight to the new-event form, and sign-in sends them on too.
+  await page.goto("/signup");
+  await expect(page).toHaveURL(/\/dashboard\/events\/new$/);
+  await expect(page.getByLabel("Event name")).toBeVisible();
+  await page.goto("/login?next=/dashboard/settings");
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
 });

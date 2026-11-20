@@ -94,7 +94,7 @@ describe("host and account emails", () => {
       hostRsvpAlert({
         guestName: "Mia",
         eventTitle: "Rooftop dinner",
-        status: "Going",
+        status: "going",
         message: "See you there",
         totals: { going: 1, maybe: 0, notGoing: 0 },
         dashboardUrl: "https://comeby.org/dashboard",
@@ -102,6 +102,22 @@ describe("host and account emails", () => {
     );
     expect(html).toContain(COMEBY_PALETTE.accent);
     expect(html).not.toContain(emailPalette("sunset").accent);
+  });
+
+  it("word the answer as a sentence", () => {
+    const alert = (status: string, from?: string) =>
+      hostRsvpAlert({
+        guestName: "Mia",
+        eventTitle: "Rooftop dinner",
+        status,
+        ...(from ? { from } : {}),
+        message: null,
+        totals: { going: 1, maybe: 0, notGoing: 0 },
+        dashboardUrl: "https://comeby.org/dashboard",
+      }).subject;
+    expect(alert("going")).toBe("Mia is going to Rooftop dinner");
+    expect(alert("not_going")).toBe("Mia can't make it to Rooftop dinner");
+    expect(alert("maybe", "going")).toBe("Mia changed to maybe for Rooftop dinner");
   });
 });
 

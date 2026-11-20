@@ -104,7 +104,12 @@ export function createEventService(deps: ServiceDeps) {
     }
     // Counted only after the quota checks, so a host at their cap isn't also locked out later.
     const recent = await repos.rateLimits.hit(`event-create:${hostId}`, HOUR_MS, at);
-    if (recent > LIMITS.eventCreationsPerHostPerHour) throw new AppError("rate_limited");
+    if (recent > LIMITS.eventCreationsPerHostPerHour) {
+      throw new LimitReachedError(
+        "eventCreationsPerHostPerHour",
+        LIMITS.eventCreationsPerHostPerHour,
+      );
+    }
   }
 
   async function resolveSlug(

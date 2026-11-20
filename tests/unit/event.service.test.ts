@@ -98,7 +98,8 @@ describe("event service", () => {
       await service.create("host-1", values({ slug: `rate-limit-${i}` }));
     }
     await expect(service.create("host-1", values({ slug: "one-too-many" }))).rejects.toMatchObject({
-      code: "rate_limited",
+      code: "limit_reached",
+      params: { limit: "eventCreationsPerHostPerHour" },
     });
     // Another host is unaffected.
     await expect(service.create("host-2", values({ slug: "other-host" }))).resolves.toBeTruthy();

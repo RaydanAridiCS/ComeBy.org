@@ -16,7 +16,7 @@ test("event form: an empty submit marks, explains and focuses the first problem"
   await signUpHost(page);
   await page.goto("/dashboard/events/new");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
 
   const title = page.getByLabel("Event name");
   await expect(title).toHaveAttribute("aria-invalid", "true");
@@ -42,14 +42,14 @@ test("event form: a problem in a collapsed section opens it and focuses the fiel
   await page.getByLabel("Event name").fill("Picnic");
   await page.getByLabel("Starts").fill(tomorrowAt(16));
 
-  const section = page.locator("summary").filter({ hasText: "Link & RSVP deadline" });
-  const link = page.getByLabel("Event link");
+  const section = page.locator("summary").filter({ hasText: "Invite link & deadline" });
+  const link = page.getByLabel("Invite link");
   await section.click();
   await link.fill("no spaces allowed");
   await section.click();
   await expect(link).toBeHidden();
 
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(link).toBeVisible();
   await expect(link).toBeFocused();
   await expect(link).toHaveAttribute("aria-invalid", "true");
@@ -67,15 +67,15 @@ test("event form: a link that is already taken is handled like any other field e
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Event name").fill(`Picnic ${attempt}`);
     await page.getByLabel("Starts").fill(tomorrowAt(16));
-    await page.locator("summary").filter({ hasText: "Link & RSVP deadline" }).click();
-    await page.getByLabel("Event link").fill(taken);
-    await page.locator("summary").filter({ hasText: "Link & RSVP deadline" }).click();
-    await page.getByRole("button", { name: "Create invite" }).click();
+    await page.locator("summary").filter({ hasText: "Invite link & deadline" }).click();
+    await page.getByLabel("Invite link").fill(taken);
+    await page.locator("summary").filter({ hasText: "Invite link & deadline" }).click();
+    await page.getByRole("button", { name: "Create event" }).click();
     if (attempt === "first") await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   }
 
   // The server said no: the section opens, the field is marked, explained and focused.
-  const link = page.getByLabel("Event link");
+  const link = page.getByLabel("Invite link");
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("aria-invalid", "true");
   await expect(link).toBeFocused();
@@ -93,7 +93,7 @@ test("event form: custom question problems point at the boxes to fill in", async
   await page.getByLabel("Question", { exact: true }).fill("What will you bring?");
   await page.getByRole("combobox", { name: "Answer type" }).click();
   await page.getByRole("option", { name: "Multiple choice" }).click();
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
 
   const first = page.getByRole("textbox", { name: "Choice 1" });
   await expect(first).toHaveAttribute("aria-invalid", "true");
@@ -190,7 +190,7 @@ test("saving an edit never asks, and the edit page's back link is guarded", asyn
   await page.goto(`/dashboard/events/${eventId}/edit`);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Event name").fill("Board games, round two");
-  await page.getByRole("link", { name: "Back" }).click();
+  await page.getByRole("link", { name: "Back to event" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Leave without saving?" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Keep editing" }).click();

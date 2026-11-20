@@ -37,7 +37,7 @@ async function createLongInvite(page: Page) {
   await page.getByLabel("Details").fill(LONG_DETAILS);
   await page.getByText("What guests are asked").click();
   await page.getByLabel("Let guests bring others (+1s)").click();
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   const eventId = page.url().match(/events\/([0-9a-f-]{36})/)?.[1] ?? "";
   const inviteHref =
@@ -61,7 +61,7 @@ test("the form asks what fits the answer, and catches an unfinished phone number
   await host.getByRole("button", { name: "Add question" }).click();
   await host.getByLabel("Question", { exact: true }).fill("Any food allergies?");
   await host.getByRole("switch", { name: "Required" }).click();
-  await host.getByRole("button", { name: "Create invite" }).click();
+  await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   const inviteHref =
     (await host.getByRole("link", { name: "View invite" }).first().getAttribute("href")) ?? "/";
@@ -113,7 +113,7 @@ test("a long guest list keeps the answer buttons in place", async ({ page, brows
   await page.getByLabel("Starts").fill(tomorrowAt(15));
   await page.getByText("Privacy", { exact: true }).click();
   await page.getByRole("radio", { name: "Names of who's going" }).click();
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   const eventId = page.url().match(/events\/([0-9a-f-]{36})/)?.[1] ?? "";
   const inviteHref =

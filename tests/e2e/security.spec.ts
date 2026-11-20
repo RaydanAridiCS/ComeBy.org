@@ -89,6 +89,8 @@ test("creating events in a burst is rate-limited with a friendly message", async
   await page.getByLabel("Event name").fill("One too many");
   await page.getByLabel("Starts").fill("2030-01-10T16:00");
   await page.getByLabel("Place name").fill("Somewhere");
-  await page.getByRole("button", { name: "Create invite" }).click();
-  await expect(page.getByText("Too many attempts. Please wait a bit and try again.")).toBeVisible();
+  await page.getByRole("button", { name: "Create event" }).click();
+  await expect(
+    page.getByText("You've created 5 events in the last hour. Take a short break, then try again."),
+  ).toBeVisible();
 });

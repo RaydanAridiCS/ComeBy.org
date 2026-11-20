@@ -31,7 +31,7 @@ test("sharing sits under the title, and the numbers agree with the list", async 
 
   // The response is in the list; the activity doesn't repeat it, and no meter shows at 1 of 200.
   await expect(page.getByRole("button", { name: "Remove Omar's response" })).toBeVisible();
-  await expect(page.getByText("Omar responded Going")).toHaveCount(0);
+  await expect(page.getByText("Omar is going")).toHaveCount(0);
   await expect(page.getByText(/responses used/)).toHaveCount(0);
 
   // The list says "going" for the same thing the page calls "Going".
@@ -60,6 +60,6 @@ test("a changed answer shows in the activity; a plain response doesn't", async (
   await guestContext.close();
 
   await page.goto(`/dashboard/events/${eventId}`);
-  await expect(page.getByText("Mia changed from Going to Maybe")).toBeVisible();
-  await expect(page.getByText("Mia responded Going")).toHaveCount(0);
+  await expect(page.getByText("Mia changed from going to maybe")).toBeVisible();
+  await expect(page.getByText("Mia is going")).toHaveCount(0);
 });

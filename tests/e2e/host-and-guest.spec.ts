@@ -28,7 +28,7 @@ test("host creates an invite, a guest responds, the host sees it", async ({ page
   await expect(page.getByText("Omar").first()).toBeVisible();
   await expect(page.getByText("“Count me in!”")).toBeVisible();
   await expect(page.getByText("You created the event")).toBeVisible();
-  await expect(page.getByText("Omar responded Going")).toHaveCount(0);
+  await expect(page.getByText("Omar is going")).toHaveCount(0);
 });
 
 test("after creating, the host is offered the link to share, once", async ({ page, context }) => {

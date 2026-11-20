@@ -54,8 +54,8 @@ export function ActivityFeed({ activity }: { activity: DashboardActivity[] }) {
   const news = activity.filter(isNews);
   const shown = showAll ? news : news.slice(0, SHOWN);
 
-  const status = (value: string | undefined) =>
-    value && STATUSES.has(value) ? t(`status.${value as "going" | "maybe" | "not_going"}`) : "";
+  // The strings pick their own wording from the answer key ("Omar can't go").
+  const status = (value: string | undefined) => (value && STATUSES.has(value) ? value : "other");
 
   function describe(item: DashboardActivity): string {
     // A guest who deleted their response, or whose details were purged, has no name left.

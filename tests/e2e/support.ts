@@ -78,7 +78,7 @@ export async function createInvite(
       .getByRole("radio", { name: options.theme })
       .click();
   }
-  await page.getByRole("button", { name: "Create invite" }).click();
+  await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   const eventId = page.url().match(/events\/([0-9a-f-]{36})/)?.[1] ?? "";
   // Right after creating, both the "ready" panel and the page header link to the invite.
