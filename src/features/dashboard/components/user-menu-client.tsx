@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, LogOut, Settings, ShieldCheck } from "lucide-react";
+import { CalendarDays, LogOut, MessageSquareText, Settings, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { GuardedLink, useNavigationGuard } from "@/components/navigation/navigation-guard";
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/lib/auth-client";
+import { feedbackHref } from "@/lib/feedback";
 
 function initials(name: string): string {
   return (
@@ -80,6 +81,13 @@ export function UserMenuClient({
             </GuardedLink>
           </DropdownMenuItem>
         ) : null}
+        <DropdownMenuItem asChild>
+          {/* Opens the mail app; the page stays put, so no unsaved-changes guard is needed. */}
+          <a href={feedbackHref(t("feedbackSubject"), t("feedbackBody"))}>
+            <MessageSquareText />
+            {t("feedback")}
+          </a>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() =>

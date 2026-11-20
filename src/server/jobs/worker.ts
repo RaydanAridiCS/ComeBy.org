@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger";
 import { getEmailSender } from "../adapters/email";
 import { reportError } from "../monitoring/error-reporting";
 import { notificationService, suppressionService } from "../services";
+import { setWorkerState } from "./health";
 import { getBoss, setInlineJobHandler } from "./queue";
 import type { JobName, JobPayloads } from "./types";
 
@@ -74,9 +75,22 @@ const WORKER_NAMES: JobName[] = [
 export async function startWorkers(): Promise<void> {
   setInlineJobHandler(runJob);
   if (!env.JOBS_ENABLED) {
+    setWorkerState("disabled");
     logger.warn("Background jobs disabled (JOBS_ENABLED=false); jobs run inline");
     return;
   }
+  setWorkerState("starting");
+  try {
+    await registerWorkers();
+  } catch (error) {
+    setWorkerState("failed");
+    throw error;
+  }
+  setWorkerState("running");
+  logger.info({ workers: WORKER_NAMES.length }, "Background workers started");
+}
+
+async function registerWorkers(): Promise<void> {
   const boss = await getBoss();
   for (const name of WORKER_NAMES) {
     await boss.work<JobPayloads[typeof name]>(name, async (jobs) => {
@@ -94,5 +108,4 @@ export async function startWorkers(): Promise<void> {
   for (const schedule of SCHEDULES) {
     await boss.schedule(schedule.name, schedule.cron, {}, { tz: "UTC" });
   }
-  logger.info({ workers: WORKER_NAMES.length }, "Background workers started");
 }

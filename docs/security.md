@@ -130,4 +130,18 @@ Stated plainly so nobody assumes more than is there:
 - Auth rate limits are per process and in memory.
 - There is no account suspension: operators can remove events, not hosts.
 - There is no two-factor authentication.
-- Turnstile with real keys, the Resend webhook against real Resend, and the server-side error hook have each been tested with stand-ins, not against the live services.
+- The origin is only safe once the firewall in [deployment.md](deployment.md#locking-the-origin-to-cloudflare) is in place and the forged-request check there has passed.
+
+### Live checks
+
+Each of these has been tested with stand-ins (Turnstile's test keys, a signed fake webhook, a fake error server), not against the live service. Each is done once on comeby.org before the beta, and the result is written here.
+
+| Check | How | Status |
+|---|---|---|
+| Turnstile on sign-up | Sign up with production keys. The widget shows and the account is created. A request with the token removed is refused | Open: not yet run |
+| Turnstile on password reset | Ask for a reset link with production keys | Open: not yet run |
+| Turnstile on an RSVP | Answer an invite as a guest, in a private window on a phone | Open: not yet run |
+| Resend bounce webhook | On comeby.org, answer one of your own invites as a guest with the email `bounced@resend.dev` (Resend's test address that always bounces). Within a minute a row for it with reason `bounced` appears in `email_suppressions` | Open: not yet run |
+| Server error report | On a local production build with the real `ERROR_REPORTING_DSN`, pointed at a throwaway database: open the dashboard, stop the database container, reload. The error arrives in Sentry with the route pattern, and no email, phone, cookie or query string in it | Open: Sentry not set up yet |
+| Failed job report | The same local build, with `EMAIL_PROVIDER=smtp` and `SMTP_PORT` set to a port nothing listens on: answer an invite. The `email.send` job fails, and arrives as `source: job` with the job name and no address | Open: Sentry not set up yet |
+| Push notification | Turn on push in Settings on a real phone, then answer one of your own invites from another device | Open: not yet run |

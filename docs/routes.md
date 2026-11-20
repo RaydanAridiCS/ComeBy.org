@@ -94,6 +94,7 @@ Anyone who isn't an operator gets the not-found page, tab title included.
 | Method and path | Caller | Notes |
 |---|---|---|
 | `GET /api/health` | Docker, Coolify, uptime monitors | `200 {"status":"ok"}` when the database answers, `503` otherwise |
+| `GET /api/health/workers` | The uptime monitor only, never Docker | `200` when the background workers run and the 15-minute sweep finished in the last 45 minutes; `503` with a `problem` of `workers_not_running`, `sweep_stale` or `check_failed` otherwise. Body: `{ status, workers, lastSweepAt, problem? }`, no personal data ([operations.md](operations.md#health-checks)) |
 | `POST /api/client-error` | The app's own error boundaries, in the browser | Forwards a browser error to error reporting. Body: `{ name, message, stack?, digest?, route? }`, at most 10 KB. `204` on success or when reporting is off, `429` after 20 an hour per network |
 | `POST /api/email/webhook/resend` | Resend | Bounces and complaints. Verified with the Svix signature headers |
 | `POST /api/email/webhook/generic` | Any other mail provider, or a script | `Authorization: Bearer <EMAIL_WEBHOOK_SECRET>` and `{ "type": "bounced" \| "complained", "email": "..." }` |

@@ -12,6 +12,7 @@ import { QueryProvider } from "@/features/dashboard/components/query-provider";
 import { UserMenu } from "@/features/dashboard/components/user-menu";
 import { ServiceWorkerRegistrar } from "@/features/pwa/service-worker-registrar";
 import { clientMessages, DASHBOARD_NAMESPACES } from "@/i18n/client-messages";
+import { feedbackHref } from "@/lib/feedback";
 import { bricolage } from "../brand-font";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -62,6 +63,21 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             >
               {children}
             </main>
+            <footer className="px-4 pb-[calc(1.5rem+var(--safe-bottom))] sm:px-6">
+              <p className="mx-auto max-w-6xl border-t pt-5 text-muted-foreground text-sm">
+                {t.rich("feedbackFooter", {
+                  link: (chunks) => (
+                    <a
+                      href={feedbackHref(t("feedbackSubject"), t("feedbackBody"))}
+                      // Inline padding makes a 44 px target on phones without spacing out the lines.
+                      className="py-3 font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 sm:py-0"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
+              </p>
+            </footer>
           </div>
         </NavigationGuardProvider>
       </QueryProvider>

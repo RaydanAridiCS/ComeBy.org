@@ -39,7 +39,11 @@
     "themes": "Themes",
     "faq": "FAQ",
     "createInvite": "Create invite",
-    "mainNav": "Main"
+    "mainNav": "Main",
+    "feedback": "Send feedback",
+    "feedbackFooter": "Comeby is in beta. Something confusing or broken? <link>Send feedback</link>",
+    "feedbackSubject": "Comeby feedback",
+    "feedbackBody": "What were you trying to do, and what happened instead?\n\n"
   },
   "landing": {
     "metaTitle": "Comeby: free, beautiful invites for every hangout",

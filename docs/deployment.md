@@ -15,7 +15,8 @@ Day-to-day running (backups, monitoring, upgrades, troubleshooting) is in [opera
 | Cloudflare | DNS, CDN, DDoS protection, Turnstile, R2 | Point `comeby.org` at the VPS (proxied) |
 | Cloudflare R2 | Cover images | Create bucket `comeby-uploads`, connect a public custom domain such as `cdn.comeby.org` |
 | Email (Resend or Amazon SES) | Sending emails | Verify `comeby.org` (SPF, DKIM, DMARC) |
-| Error reporting (optional) | Server, job and browser errors | Any Sentry-compatible server, for example self-hosted GlitchTip |
+| Error reporting | Server, job and browser errors | A free hosted Sentry project ([operations.md](operations.md#error-reporting)). Any Sentry-compatible server works |
+| UptimeRobot | Tells you when the site or the workers are down | Free plan, email alerts ([operations.md](operations.md#uptime-uptimerobot)) |
 
 ## 2. Deploy with Coolify
 
@@ -53,6 +54,36 @@ The repository also contains `docker-compose.prod.yml`, which runs the app and P
 - Cache rules: let Cloudflare cache `/_next/static/*` and the R2 domain; don't cache HTML.
 - Keep the site **proxied** (orange cloud), and make sure the server only accepts web traffic that comes through Cloudflare (a firewall rule that allows only Cloudflare's IP ranges, or a Cloudflare Tunnel). The app reads the visitor's address from the `cf-connecting-ip` header and trusts it. If the server can be reached directly, anyone can send that header themselves and get around every per-network limit. See [security.md](security.md#client-ip-and-rate-limits).
 - Turnstile: create a widget for `comeby.org` and set both keys.
+
+### Locking the origin to Cloudflare
+
+The VPS must answer web traffic only from Cloudflare. The simplest way on Hetzner is a **Cloud Firewall**: it sits outside the server, so neither Docker nor Coolify can open a port around it. (Docker writes its own iptables rules, which is why `ufw` on the server itself is not enough.)
+
+1. In the Hetzner Cloud console, **Firewalls → Create firewall**, named `comeby-origin`.
+2. Inbound rules:
+   - **TCP 80 and TCP 443** from Cloudflare's ranges only. Paste every line of https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6 as source addresses.
+   - **TCP 22 (SSH)** from your own address only, or from anywhere if your address changes often and SSH is key-only.
+   - **Coolify's dashboard (TCP 8000, and 6001 and 6002 for its live updates)**: from your own address only. Better still, give Coolify a domain behind Cloudflare and leave these ports closed.
+   - Nothing else. Hetzner's firewall blocks every inbound port without a rule.
+3. Apply the firewall to the comeby server.
+4. Cloudflare's ranges change rarely. Check the two lists against the firewall every few months; they are also in the launch checklist below.
+
+(A Cloudflare Tunnel is the other option: the server then has no open web ports at all. It is more moving parts with Coolify, so the firewall is the recommended path for the beta.)
+
+**Verify from outside**, from a network that isn't the server and isn't Cloudflare, for example your laptop on mobile data. Replace `<VPS_IP>` with the server's address:
+
+```bash
+# Through Cloudflare: must answer {"status":"ok"}.
+curl -s https://comeby.org/api/health
+
+# Straight at the server with a forged header: must time out (connection refused or no answer).
+curl -sk --max-time 10 --resolve comeby.org:443:<VPS_IP> -H "cf-connecting-ip: 203.0.113.9" https://comeby.org/api/health
+curl -s --max-time 10 -H "Host: comeby.org" -H "cf-connecting-ip: 203.0.113.9" http://<VPS_IP>/api/health
+```
+
+| Check | Date | Result |
+|---|---|---|
+| Direct request with a forged `cf-connecting-ip` doesn't reach the app | Not done yet | |
 - **Long-lived responses.** The event dashboard keeps a server-sent-event stream open (`/api/events/<id>/stream`, [ADR 0020](adr/0020-realtime-dashboard-sse.md)). It sends `Content-Type: text/event-stream`, `Cache-Control: private, no-store, no-transform` and `X-Accel-Buffering: no`, a heartbeat every 20 seconds, and ends each stream after 4 minutes. Cloudflare passes `text/event-stream` through without buffering and its idle timeout (100 seconds) is well above the heartbeat; don't add a cache rule or a Worker on `/api/*`. The proxy in front of the app (Coolify's) must not buffer responses and must allow a response to last at least 4 minutes. If either gets in the way, the page falls back to polling every 15 seconds and its status says so. **Not yet tested behind Cloudflare.**
 
 ## 4. Before launch checklist
@@ -64,7 +95,9 @@ The repository also contains `docker-compose.prod.yml`, which runs the app and P
 - [ ] Turnstile keys set
 - [ ] R2 bucket public URL works for a cover image
 - [ ] `ADMIN_EMAILS` set; `/admin` opens for that account
-- [ ] The server is not reachable except through Cloudflare
+- [ ] The server is not reachable except through Cloudflare, checked with the forged request above
 - [ ] Backups scheduled with retention of 30 days or less, and a restore tested ([operations.md](operations.md#backups))
-- [ ] Uptime check on `/api/health`
+- [ ] Uptime checks on `/api/health` and `/api/health/workers`, and a test alert received ([operations.md](operations.md#uptime-uptimerobot))
+- [ ] `ERROR_REPORTING_DSN` set and a test error seen in Sentry ([operations.md](operations.md#error-reporting))
+- [ ] `hello@comeby.org` receives mail: it is the feedback address in the dashboard and the contact on the privacy page
 - [ ] Share an invite link in WhatsApp and check the preview card

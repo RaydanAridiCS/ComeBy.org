@@ -108,7 +108,8 @@ From an event's dashboard: export responses as CSV, remove a response, delete th
 
 - The **email provider** (Resend, or an SMTP provider) receives every outgoing email.
 - **Cloudflare** proxies all traffic, stores cover images (R2) and, when enabled, runs Turnstile on forms.
-- The **error-reporting server**, when configured, receives scrubbed error reports with no personal data.
+- The **error-reporting server** (a hosted Sentry project for comeby.org), when configured, receives scrubbed error reports with no personal data.
+- **UptimeRobot** requests the two health-check addresses every few minutes. It sees no user data.
 - **Umami** analytics, when configured, is self-hosted and cookie-less.
 - **Google**, only for hosts who choose "Sign in with Google".
 
@@ -116,7 +117,7 @@ Nothing is shared with advertisers, and there is no code that could: no ad SDKs,
 
 ## Requests the app can't handle by itself
 
-The privacy page (section 8, "Your rights") gives **hello@comeby.org** for anything the screens don't cover. The address lives in `SITE.contactEmail` (`src/config/site.ts`), and the privacy page turns it into a mail link; change both places if it ever changes. It is on the privacy page only, not in the site footer.
+The privacy page (section 8, "Your rights") gives **hello@comeby.org** for anything the screens don't cover. The address lives in `SITE.contactEmail` (`src/config/site.ts`), and the privacy page turns it into a mail link; change both places if it ever changes. It is on the privacy page and behind "Send feedback" in the dashboard (the avatar menu and the footer of every dashboard page), not in the public site footer.
 
 If someone writes in asking for something the screens don't cover:
 

@@ -71,5 +71,5 @@ Keep payloads small and free of personal data where possible: pass ids and load 
 ## Limits of the current design
 
 - One app instance only. Two instances would both run workers, which pg-boss handles, but nothing else in the app is ready for it (see [deployment.md](deployment.md#run-one-instance)).
-- `/api/health` checks the database, not the workers. A worker that failed to start shows up in the logs ("Startup failed") and as missing emails, not as a failed health check.
+- `/api/health` checks the database, not the workers, so Docker never restarts the container over a late job. The workers have their own check, `/api/health/workers`: it is red when `startWorkers()` didn't finish (or `JOBS_ENABLED=false`) and when `guests.reminders-due` hasn't completed for 45 minutes. The uptime monitor watches it ([operations.md](operations.md#health-checks)). It notices a stalled scheduler or a sweep that keeps failing, not one rarely used job (a failing nudge, say) while the sweep is fine; `Job failed` reports in error reporting cover those.
 - A job cannot be cancelled or replaced once queued; `JobQueue` only enqueues. This is why reminders use a sweep rather than one delayed job per event.
