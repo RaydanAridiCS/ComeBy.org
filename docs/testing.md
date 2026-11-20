@@ -66,6 +66,8 @@ Playwright drives Chromium through real flows: signing up (reading the confirmat
 
 `tests/e2e/event-page.spec.ts` checks the host's event page: "Copy link" and WhatsApp on the first screen (on a phone too), the QR code from the "More" menu, a response that shows in the list but not again in Activity while a changed answer does, the meters hidden far from a limit but always in Settings, and the event list's "1 going".
 
+`tests/e2e/installable.spec.ts` checks the installable app: the service worker registers on the dashboard and controls it, an offline page load shows the offline page and "Try again" works once back online, no cache exists afterwards, a guest opening an invite gets no worker, the install offer waits for the first event and stays dismissed (headless Chromium never decides a site is installable, so the test fires a stand-in `beforeinstallprompt`), and the manifest's icons and screenshots exist. The rule for which requests the worker handles is unit-tested in `tests/unit/service-worker.test.ts`.
+
 `tests/e2e/first-run.spec.ts` follows a new host from the confirmation link to the share panel (the tip, closing it for good, nothing in between), a confirmation link that carries a `next` page, the "Nothing coming up" state for a host with only past events, and the public header for a signed-in host.
 
 `tests/e2e/account-screens.spec.ts` walks the forgot-password flow to a new password and back to sign-in, the broken reset link, going back from "Check your email" to fix an address, and sign-in's field messages and focus.

@@ -46,7 +46,7 @@ src/
   config/              Limits, site constants, Content-Security-Policy, SEO rules
   components/          Shared UI (shadcn/ui in components/ui)
   lib/                 Pure helpers: dates, slugs, calendar, share links…
-  sw/                  Service worker (TypeScript, built to public/sw.js)
+  sw/                  Service worker (TypeScript, built to public/sw.js): push, and the offline page (ADR 0019)
 drizzle/               Generated SQL migrations
 tests/unit/            Vitest, services against in-memory fakes
 tests/integration/     Vitest, repositories and services against real Postgres

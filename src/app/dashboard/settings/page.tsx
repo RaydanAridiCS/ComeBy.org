@@ -5,6 +5,7 @@ import {
   KeyRound,
   type LucideIcon,
   MonitorSmartphone,
+  Smartphone,
   TriangleAlert,
   UserRound,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LIMITS } from "@/config/limits";
 import { UsageMeters, usageMeters } from "@/features/dashboard/components/event-list";
+import { InstallSettings } from "@/features/pwa/install-offer";
 import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { EmailAlertSettings } from "@/features/settings/components/notification-settings";
 import { PasswordSettings } from "@/features/settings/components/password-settings";
@@ -124,6 +126,9 @@ async function SettingsContent() {
         <div className="border-t pt-5">
           <PushSettings />
         </div>
+      </Card>
+      <Card icon={Smartphone} title={t("appTitle")} body={t("appBody")}>
+        <InstallSettings />
       </Card>
       <Card icon={Gauge} title={t("planTitle")} body={t("planBody")}>
         <UsageMeters meters={usageMeters(usage, tDashboard)} label={t("planTitle")} />

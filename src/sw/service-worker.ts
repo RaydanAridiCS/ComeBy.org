@@ -1,9 +1,14 @@
 /// <reference lib="webworker" />
 
 /*
- * Comeby service worker: shows push notifications for new responses and opens the
- * right dashboard page when one is tapped. Built to /public/sw.js by `pnpm run build:sw`.
+ * Comeby service worker, registered only for signed-in hosts (from the dashboard layout).
+ * It shows push notifications for new responses and opens the right page when one is
+ * tapped, and it shows the offline page when a page can't load. It caches nothing: see
+ * `fetch-rules.ts` and ADR 0019. Built to /public/sw.js by `pnpm run build:sw`.
  */
+
+import { isOfflineFallbackCandidate, isOwnCache } from "./fetch-rules";
+import { offlinePageHtml } from "./offline-page";
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -19,12 +24,52 @@ function isPushPayload(value: unknown): value is PushPayload {
   );
 }
 
+// A new version takes over at once. It holds no cached pages or assets, so an open tab
+// can't end up mixing an old version's files with a new deploy's.
 self.addEventListener("install", () => {
   void self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(names.filter(isOwnCache).map((name) => caches.delete(name)));
+      // Lets the page request start while the worker wakes up, so pages load no slower.
+      await self.registration.navigationPreload?.enable();
+      await self.clients.claim();
+    })(),
+  );
+});
+
+/** The offline page as a response. Never stored anywhere. */
+function offlineResponse(url: string): Response {
+  return new Response(offlinePageHtml(url), {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy":
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+    },
+  });
+}
+
+// Network first, and network only: the worker answers a page navigation itself only when
+// the network can't, and then only with the offline page.
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (!isOfflineFallbackCandidate(request, self.location.origin)) return;
+  event.respondWith(
+    (async () => {
+      try {
+        const preloaded = (await event.preloadResponse) as Response | undefined;
+        return preloaded ?? (await fetch(request));
+      } catch {
+        return offlineResponse(request.url);
+      }
+    })(),
+  );
 });
 
 self.addEventListener("push", (event) => {
@@ -66,5 +111,3 @@ self.addEventListener("notificationclick", (event) => {
     })(),
   );
 });
-
-export {};

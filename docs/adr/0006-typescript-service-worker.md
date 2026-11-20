@@ -10,3 +10,5 @@ Write the worker in `src/sw/service-worker.ts` (own `tsconfig.json` with the `we
 
 ## Consequences
 The worker is type-checked like the rest of the code; there's one extra build step.
+
+What the worker does, and why it caches nothing, is in [ADR 0019](0019-service-worker-network-only.md).

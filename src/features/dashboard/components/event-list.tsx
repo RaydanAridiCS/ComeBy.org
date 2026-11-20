@@ -17,6 +17,7 @@ import { eventService } from "@/server/services";
 import { isEventOver } from "@/server/services/event.service";
 import { ThemeHeroArt } from "@/themes/decorations";
 import { InviteMini } from "@/themes/invite-mini";
+import { InstallOffer } from "../../pwa/install-offer";
 import { EventStatusBadges } from "./event-status-badges";
 import { StartFromPast } from "./start-from-past";
 
@@ -47,6 +48,8 @@ export async function EventList() {
   return (
     <div className="flex flex-col gap-6">
       {meters.length > 0 ? <UsageMeters meters={meters} label={t("usageLabel")} /> : null}
+      {/* Only here, with at least one event: never in the first run, never on an invite. */}
+      <InstallOffer />
       <Tabs defaultValue="upcoming">
         <TabsList>
           <TabsTrigger value="upcoming">

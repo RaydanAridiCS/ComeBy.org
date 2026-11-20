@@ -22,3 +22,4 @@ Short notes explaining *why* a big decision was made, so future contributors don
 | [0016](0016-migrations-on-boot.md) | Migrations run when the server starts |
 | [0017](0017-pnpm-no-git-hooks.md) | pnpm, and no git hooks |
 | [0018](0018-guest-data-retention.md) | Guest contact details are deleted 90 days after an event |
+| [0019](0019-service-worker-network-only.md) | Service worker: network only, one offline page, hosts only |

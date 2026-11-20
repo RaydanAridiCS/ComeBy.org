@@ -611,7 +611,7 @@
     "pushDisable": "Turn off on this device",
     "pushEnabled": "Push notifications are on for this device.",
     "pushUnsupported": "This browser doesn't support push notifications. On iPhone, add Comeby to your Home Screen first.",
-    "pushDenied": "Notifications are blocked in your browser settings.",
+    "pushDenied": "Notifications are blocked for Comeby in this browser. To turn them on, allow notifications for this site in your browser's site settings (often under the lock icon next to the address), then reload this page.",
     "pushNotConfigured": "Push notifications aren't set up on this server.",
     "saved": "Settings saved",
     "dangerTitle": "Delete account",
@@ -656,7 +656,9 @@
     "dataButton": "Download my data",
     "planTitle": "Free plan",
     "planBody": "The limits on a free account. Your events page shows them too once you get close to one.",
-    "planResponses": "Each event takes up to {max} responses."
+    "planResponses": "Each event takes up to {max} responses.",
+    "appTitle": "Comeby on your phone",
+    "appBody": "Add it to your home screen to open your events in one tap, like an app."
   },
   "themes": {
     "showcaseLabel": "Invite themes",
@@ -855,7 +857,7 @@
       },
       {
         "title": "Cookies",
-        "body": "We use a few essential cookies: one to keep hosts signed in, one per invite so your browser remembers your own response, one random ID used only to stop spam, and, for hosts, one that remembers you closed the tip on the new-event form. No advertising or tracking cookies. If analytics is enabled it is privacy-friendly and cookie-less."
+        "body": "We use a few essential cookies: one to keep hosts signed in, one per invite so your browser remembers your own response, one random ID used only to stop spam, and, for hosts, one that remembers you closed the tip on the new-event form. For hosts, your browser also remembers whether you said “Not now” to adding Comeby to your home screen, and a small offline helper (a service worker) shows a page when there's no connection; it stores none of your data. No advertising or tracking cookies. If analytics is enabled it is privacy-friendly and cookie-less."
       },
       {
         "title": "Who processes data for us",
@@ -968,5 +970,28 @@
     "closed": "RSVPs closed",
     "ended": "This event has ended",
     "alt": "Invitation"
+  },
+  "offline": {
+    "title": "You're offline",
+    "body": "Comeby needs a connection to show your events. Check your Wi-Fi or mobile data, then try again.",
+    "retry": "Try again",
+    "skip": "Skip to content"
+  },
+  "install": {
+    "offerTitle": "Add Comeby to your home screen",
+    "offerBody": "Open your events in one tap, like an app, and get notified when someone responds.",
+    "iosPush": "On iPhone, this is also what lets Comeby send you notifications.",
+    "install": "Install",
+    "howTo": "Show me how",
+    "notNow": "Not now",
+    "iosStepsTitle": "In Safari:",
+    "iosStep1": "Tap Share (the square with an arrow) in the toolbar.",
+    "iosStep2": "Scroll down and tap “Add to Home Screen”.",
+    "iosStep3": "Tap Add.",
+    "installed": "Comeby is on your home screen on this device.",
+    "unsupported": "This browser can't add Comeby to the home screen. Chrome on Android or Safari on iPhone can.",
+    "added": "Comeby was added to your home screen",
+    "screenshotEvent": "Who's coming, at a glance",
+    "screenshotInvite": "An invite your guests answer in seconds"
   }
 }

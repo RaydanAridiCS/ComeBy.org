@@ -47,6 +47,8 @@ Also stored per response: a SHA-256 hash of the secret that lets the guest edit 
 
 Cookies: one session cookie for signed-in hosts, one cookie per invite holding the guest's edit credential, one random device id used only for rate limiting, and, for hosts, `comeby_first_event_tip`, which remembers that the tip on the first new-event form was closed (no personal data, one year). All are `httpOnly`. There are no advertising or tracking cookies.
 
+In the browser, for hosts only: local storage remembers when the offer to add Comeby to the home screen was dismissed (`comeby:install-offer-dismissed`, a timestamp, 60 days), and a service worker is registered for push and the offline page. The worker keeps no cache and stores no data ([ADR 0019](adr/0019-service-worker-network-only.md)). Guests get neither.
+
 IP addresses are never written to the application tables in the clear, with one exception: Better Auth records the IP address and user agent on each host session.
 
 ## How long it is kept

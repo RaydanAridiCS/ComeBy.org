@@ -59,6 +59,7 @@ export const DASHBOARD_NAMESPACES: Namespace[] = [
   "settings",
   "push",
   "themes",
+  "install",
 ];
 
 export async function clientMessages(namespaces: Namespace[]): Promise<Partial<Messages>> {

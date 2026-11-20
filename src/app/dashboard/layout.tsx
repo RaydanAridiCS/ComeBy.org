@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryProvider } from "@/features/dashboard/components/query-provider";
 import { UserMenu } from "@/features/dashboard/components/user-menu";
+import { ServiceWorkerRegistrar } from "@/features/pwa/service-worker-registrar";
 import { clientMessages, DASHBOARD_NAMESPACES } from "@/i18n/client-messages";
 import { bricolage } from "../brand-font";
 
@@ -64,6 +65,8 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         </NavigationGuardProvider>
       </QueryProvider>
       <Toaster position="top-center" richColors belowHeader />
+      {/* Hosts only: an invite page never registers a worker. */}
+      <ServiceWorkerRegistrar />
     </NextIntlClientProvider>
   );
 }
