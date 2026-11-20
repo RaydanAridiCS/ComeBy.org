@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { NAV_FORWARD } from "@/components/motion/nav-direction";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { duplicateEventAction } from "@/features/events/actions";
@@ -25,7 +26,7 @@ export function StartFromPast({ eventId, title }: { eventId: string; title: stri
           const result = await duplicateEventAction(eventId);
           if (!result.ok) return void toast.error(result.error.message);
           toast.success(t("eventDashboard.duplicated"));
-          router.push(`/dashboard/events/${result.data.id}/edit`);
+          router.push(`/dashboard/events/${result.data.id}/edit`, { transitionTypes: NAV_FORWARD });
         })
       }
     >

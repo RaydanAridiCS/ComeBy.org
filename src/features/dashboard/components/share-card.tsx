@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
+import { NAV_FORWARD } from "@/components/motion/nav-direction";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,7 +83,7 @@ function CopyLinkField({ event, className }: { event: ShareEvent; className?: st
       onClick={copyLink}
       aria-label={`${t("copyLink")}: ${event.displayUrl}`}
       className={cn(
-        "group flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border bg-muted/50 ps-3.5 pe-1 text-start font-medium text-sm outline-none transition-colors hover:border-brand-200 hover:bg-brand-50/60 focus-visible:ring-3 focus-visible:ring-ring/40 sm:h-10",
+        "group flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border bg-muted/50 ps-3.5 pe-1 text-start font-medium text-sm outline-none press hover:border-brand-200 hover:bg-brand-50/60 focus-visible:ring-3 focus-visible:ring-ring/40 sm:h-10",
         className,
       )}
     >
@@ -252,7 +253,7 @@ function ClosedShareCard({ event }: { event: ShareEvent }) {
           </ReopenRsvpsButton>
         ) : (
           <Button asChild variant="outline" className="sm:h-10">
-            <Link href={`/dashboard/events/${event.id}/edit`}>
+            <Link href={`/dashboard/events/${event.id}/edit`} transitionTypes={NAV_FORWARD}>
               <Pencil />
               {t("changeDeadline")}
             </Link>

@@ -300,7 +300,7 @@ function ResponseRow({ response, remove }: { response: DashboardResponse; remove
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
-              className="relative hit-area shrink-0 rounded font-medium text-brand-700 text-xs hover:underline"
+              className="relative hit-area shrink-0 rounded font-medium text-brand-700 text-xs press hover:underline"
               aria-expanded={expanded}
             >
               {expanded ? t("eventDashboard.readLess") : t("eventDashboard.readMore")}
@@ -470,7 +470,7 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
                     onClick={() => setStatus(filter.value)}
                     onKeyDown={(event) => filterRadio.onKeyDown(event, index)}
                     className={cn(
-                      "relative isolate hit-area flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 font-semibold text-[0.8125rem] outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 sm:gap-1.5 sm:px-3 sm:text-sm",
+                      "relative isolate hit-area flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 font-semibold text-[0.8125rem] outline-none press focus-visible:ring-3 focus-visible:ring-ring/40 sm:gap-1.5 sm:px-3 sm:text-sm",
                       selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >

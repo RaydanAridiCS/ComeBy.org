@@ -600,6 +600,17 @@
   },
   "settings": {
     "title": "Settings",
+    "sectionsLabel": "Settings sections",
+    "nav": {
+      "profile": "Profile",
+      "password": "Password",
+      "sessions": "Sign-ins",
+      "notifications": "Notifications",
+      "app": "App",
+      "plan": "Plan",
+      "data": "Your data",
+      "delete": "Delete account"
+    },
     "profileTitle": "Profile",
     "profileBody": "Your name on new events, and the email you sign in with.",
     "name": "Name",

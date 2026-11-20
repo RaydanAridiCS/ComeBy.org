@@ -191,3 +191,29 @@ test("auth forms are marked method=post, so a plain submit never puts a password
     await expect(page.locator("form").first()).toHaveAttribute("method", "post");
   }
 });
+
+test("the settings section nav jumps to a section and marks where you are", async ({ page }) => {
+  await signUpHost(page);
+  await page.goto("/dashboard/settings");
+  const nav = page.getByRole("navigation", { name: "Settings sections" });
+  await expect(nav.getByRole("link", { name: "Profile" })).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+
+  await nav.getByRole("link", { name: "Sign-ins" }).click();
+  // Focus moves to the section's heading, so a screen reader carries on from there.
+  await expect(page.getByRole("heading", { name: "Where you're signed in" })).toBeFocused();
+  await expect(nav.getByRole("link", { name: "Sign-ins" })).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+  await expect(page).toHaveURL(/#sessions$/);
+  await expect(page.getByRole("region", { name: "Where you're signed in" })).toBeInViewport();
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(nav.getByRole("link", { name: "Delete account" })).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+});

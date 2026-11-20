@@ -140,7 +140,7 @@ export function CoverPicker({
           htmlFor={inputId}
           {...dropHandlers}
           className={cn(
-            "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/40",
+            "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center press [--press-scale:0.99] peer-focus-visible:ring-3 peer-focus-visible:ring-ring/40",
             dragging
               ? "border-brand-500 bg-brand-50"
               : "border-border bg-muted/40 hover:border-brand-300 hover:bg-brand-50/50",

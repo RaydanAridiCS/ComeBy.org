@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { NAV_FORWARD } from "@/components/motion/nav-direction";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,7 +78,7 @@ export async function EventList() {
               </div>
               <div className="flex w-full flex-col items-center gap-2 sm:w-auto sm:flex-row">
                 <Button asChild>
-                  <Link href="/dashboard/events/new">
+                  <Link href="/dashboard/events/new" transitionTypes={NAV_FORWARD}>
                     <Plus aria-hidden="true" />
                     {t("createEvent")}
                   </Link>
@@ -193,7 +194,7 @@ async function EmptyState() {
         <p className="text-muted-foreground">{t("emptyBody")}</p>
       </div>
       <Button asChild size="lg">
-        <Link href="/dashboard/events/new">
+        <Link href="/dashboard/events/new" transitionTypes={NAV_FORWARD}>
           <Plus aria-hidden="true" />
           {t("createEvent")}
         </Link>
@@ -205,7 +206,8 @@ async function EmptyState() {
             <Link
               key={item.theme}
               href={`/dashboard/events/new?theme=${item.theme}`}
-              className="inline-flex h-11 items-center rounded-full border bg-background px-4 sm:h-10 font-medium text-sm shadow-xs transition-colors hover:border-brand-200 hover:bg-brand-50"
+              transitionTypes={NAV_FORWARD}
+              className="inline-flex h-11 items-center rounded-full border bg-background px-4 sm:h-10 font-medium text-sm shadow-xs press hover:border-brand-200 hover:bg-brand-50"
             >
               {item.label}
             </Link>
@@ -245,7 +247,7 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
       {events.map((event, index) => (
         <li
           key={event.id}
-          className="group relative flex animate-rise flex-col overflow-hidden rounded-3xl border bg-card shadow-sm transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0"
+          className="group relative flex press-card animate-rise flex-col overflow-hidden rounded-3xl border bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0"
           style={{ "--i": Math.min(index, 6) } as CSSProperties}
         >
           <div className="relative">
@@ -273,6 +275,8 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
               <h2 className="heading text-lg leading-snug">
                 <Link
                   href={`/dashboard/events/${event.id}`}
+                  transitionTypes={NAV_FORWARD}
+                  data-press
                   className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                 >
                   {event.title}
@@ -304,7 +308,7 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
             </div>
             <div className="relative z-10 mt-auto flex gap-2">
               <Button asChild size="sm" variant="secondary" className="flex-1">
-                <Link href={`/dashboard/events/${event.id}`}>
+                <Link href={`/dashboard/events/${event.id}`} transitionTypes={NAV_FORWARD}>
                   {t("viewDashboard")}
                   <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
                 </Link>

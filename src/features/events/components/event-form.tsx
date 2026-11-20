@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { fieldA11y } from "@/components/forms/field-a11y";
 import { useFocusFirstInvalid } from "@/components/forms/use-focus-first-invalid";
 import { useTranslateError } from "@/components/forms/use-translate-error";
+import { NAV_BACK, NAV_FORWARD } from "@/components/motion/nav-direction";
 import { useUnsavedChanges } from "@/components/navigation/navigation-guard";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,7 @@ const selectClass =
   "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-base shadow-xs outline-none transition-colors hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-visible:border-brand-500 focus-visible:ring-4 focus-visible:ring-brand-500/15 sm:h-10 md:text-sm";
 
 const optionCardClass =
-  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-sm transition-colors hover:border-input has-data-checked:border-brand-500 has-data-checked:bg-brand-50/60";
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-sm press hover:border-input has-data-checked:border-brand-500 has-data-checked:bg-brand-50/60";
 
 // On a phone three side-by-side options are about 96 px each: the icon sits above the label,
 // or "Shared later" would run from border to border.
@@ -304,7 +305,10 @@ export function EventForm(props: EventFormProps) {
         };
         if (coverFile) await uploadCover(result.data.id, coverFile);
         // No toast: the event page greets the host with the "your invite is ready" panel.
-        router.push(`/dashboard/events/${result.data.id}?created=1`);
+        // Creating goes on to the new event; saving goes back up to it.
+        router.push(`/dashboard/events/${result.data.id}?created=1`, {
+          transitionTypes: NAV_FORWARD,
+        });
         return;
       }
       const result = await updateEventAction({ eventId: props.eventId, values, notifyGuests });
@@ -312,7 +316,7 @@ export function EventForm(props: EventFormProps) {
       releaseUnsaved();
       afterSave.current = () => form.reset(form.getValues());
       toast.success(t("saved"));
-      router.push(`/dashboard/events/${props.eventId}`);
+      router.push(`/dashboard/events/${props.eventId}`, { transitionTypes: NAV_BACK });
     });
   }, focusFirstInvalid);
 

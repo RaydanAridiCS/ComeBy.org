@@ -24,6 +24,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { navTransitionTypes } from "../motion/nav-direction";
 
 /*
  * "You have unsaved changes" for the host area, built the way the Next.js docs describe
@@ -140,10 +141,16 @@ export function useUnsavedChanges(dirty: boolean): () => void {
   }, [guard]);
 }
 
-/** A `next/link` that asks before leaving a page with unsaved changes. */
+/**
+ * A `next/link` that asks before leaving a page with unsaved changes. Unless told otherwise,
+ * it slides forward or back by where the target sits in the host area (nav-direction.ts).
+ * The direction is worked out on click, from the address the person is on: reading it while
+ * rendering (`usePathname`) would make the header dynamic and stop the pages prerendering.
+ */
 export function GuardedLink({
   href,
   onNavigate,
+  transitionTypes,
   ...props
 }: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
   const guard = useContext(GuardContext);
@@ -151,11 +158,15 @@ export function GuardedLink({
   return (
     <Link
       href={href}
+      transitionTypes={transitionTypes}
       onNavigate={(event) => {
         onNavigate?.(event);
-        if (!guard.isBlocked()) return;
+        const types = transitionTypes ?? navTransitionTypes(window.location.pathname, href);
+        if (!guard.isBlocked() && !types) return;
         event.preventDefault();
-        guard.attempt(() => router.push(href));
+        const go = () => router.push(href, { transitionTypes: types });
+        if (guard.isBlocked()) guard.attempt(go);
+        else go();
       }}
       {...props}
     />

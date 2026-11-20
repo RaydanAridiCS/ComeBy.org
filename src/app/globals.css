@@ -375,6 +375,44 @@
   animation: pop 0.45s var(--ease-out-soft) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/*
+ * Next.js keeps recent pages alive, hidden with display: none, and shows them again on the next
+ * visit; a CSS animation restarts whenever its element is shown again. In the host area,
+ * components/motion/entrance-memory.tsx marks an element once its entrance has played, so a
+ * page shown again doesn't replay it (the page transition already says "you're back").
+ */
+[data-entered] {
+  animation: none;
+}
+
+/*
+ * Press feedback for tappable things that aren't a <Button> (cards, picker tiles, chips, option
+ * rows): the same quick shrink as the button, released with the same easing. Transform-only
+ * (the `scale` property), so nothing around it moves; off with reduced motion. It also
+ * transitions colour, border and shadow, so use it instead of transition-colors.
+ * press-card is for a card whose link covers it: it shrinks when that link is pressed (mark it
+ * data-press), not when a separate button inside the card is.
+ */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, translate, scale;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out-soft);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale, 0.97);
+    }
+  }
+}
+@utility press-card {
+  transition-property: color, background-color, border-color, box-shadow, translate, scale;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out-soft);
+  @media (prefers-reduced-motion: no-preference) {
+    &:has([data-press]:active) {
+      scale: var(--press-scale, 0.98);
+    }
+  }
+}
 @keyframes float {
   0%,
   100% {
@@ -400,7 +438,8 @@
       translateY(var(--lift, 0px));
     transition:
       transform 0.35s var(--ease-out-soft),
-      box-shadow 0.35s var(--ease-out-soft);
+      box-shadow 0.35s var(--ease-out-soft),
+      scale 0.2s var(--ease-out-soft);
   }
   .tilt:hover {
     --lift: -6px;
@@ -603,9 +642,55 @@
   }
 }
 
-/* Page transitions between dashboard pages (components/motion/page-transition.tsx). */
+/*
+ * Page transitions between dashboard pages (components/motion/page-transition.tsx).
+ * nav-forward / nav-back: going deeper slides the old page out to the start side and the new
+ * one in from the end side; going back does the opposite (nav-direction.ts decides which).
+ * The old page leaves fast, the new one arrives a little later and more gently.
+ * page-enter / page-exit: the plain fade and rise for everything else.
+ */
 ::view-transition {
   pointer-events: none;
+}
+:root {
+  --nav-slide: 48px;
+}
+:root[dir="rtl"] {
+  --nav-slide: -48px;
+}
+::view-transition-old(.nav-forward) {
+  --slide-to: calc(var(--nav-slide) * -1);
+  animation:
+    140ms ease-in both vt-fade reverse,
+    320ms var(--ease-out-soft) both vt-slide-out;
+}
+::view-transition-new(.nav-forward) {
+  --slide-from: var(--nav-slide);
+  animation:
+    220ms ease-out 90ms both vt-fade,
+    380ms var(--ease-out-soft) both vt-slide-in;
+}
+::view-transition-old(.nav-back) {
+  --slide-to: var(--nav-slide);
+  animation:
+    140ms ease-in both vt-fade reverse,
+    320ms var(--ease-out-soft) both vt-slide-out;
+}
+::view-transition-new(.nav-back) {
+  --slide-from: calc(var(--nav-slide) * -1);
+  animation:
+    220ms ease-out 90ms both vt-fade,
+    380ms var(--ease-out-soft) both vt-slide-in;
+}
+@keyframes vt-slide-in {
+  from {
+    translate: var(--slide-from) 0;
+  }
+}
+@keyframes vt-slide-out {
+  to {
+    translate: var(--slide-to) 0;
+  }
 }
 ::view-transition-old(.page-exit) {
   animation:

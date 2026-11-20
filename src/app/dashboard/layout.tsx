@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
+import { EntranceMemory } from "@/components/motion/entrance-memory";
 import { GuardedLink, NavigationGuardProvider } from "@/components/navigation/navigation-guard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,13 +30,13 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
                   <nav aria-label={t("mainNav")} className="hidden items-center gap-1 sm:flex">
                     <GuardedLink
                       href="/dashboard"
-                      className="rounded-lg px-3 py-2 font-medium text-muted-foreground text-sm transition-colors hover:bg-muted hover:text-foreground"
+                      className="rounded-lg px-3 py-2 font-medium text-muted-foreground text-sm press hover:bg-muted hover:text-foreground"
                     >
                       {t("myEvents")}
                     </GuardedLink>
                     <GuardedLink
                       href="/dashboard/settings"
-                      className="rounded-lg px-3 py-2 font-medium text-muted-foreground text-sm transition-colors hover:bg-muted hover:text-foreground"
+                      className="rounded-lg px-3 py-2 font-medium text-muted-foreground text-sm press hover:bg-muted hover:text-foreground"
                     >
                       {t("settings")}
                     </GuardedLink>
@@ -65,6 +66,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         </NavigationGuardProvider>
       </QueryProvider>
       <Toaster position="top-center" richColors belowHeader />
+      <EntranceMemory />
       {/* Hosts only: an invite page never registers a worker. */}
       <ServiceWorkerRegistrar />
     </NextIntlClientProvider>

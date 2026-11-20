@@ -5,7 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { NAV_BACK } from "@/components/motion/nav-direction";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SITE } from "@/config/site";
 import type { ThemeId } from "@/features/events/schema";
@@ -58,12 +59,6 @@ export function EventDashboard({
   const [showReady, setShowReady] = useState(
     justCreated && initialData.responses.length === 0 && !initialData.event.hidden,
   );
-  // The host submitted from far down the form, and the browser keeps that scroll offset when
-  // this page replaces it. Start at the top, where the panel is.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: on arrival only
-  useLayoutEffect(() => {
-    if (showReady) window.scrollTo(0, 0);
-  }, []);
   const queryClient = useQueryClient();
   const queryKey = ["event-dashboard", initialData.event.id];
 
@@ -121,7 +116,8 @@ export function EventDashboard({
         <div className="flex flex-col gap-6">
           <Link
             href="/dashboard"
-            className="relative hit-area inline-flex animate-rise items-center gap-1.5 self-start rounded-lg py-1 font-medium text-muted-foreground text-sm transition-colors hover:text-foreground"
+            transitionTypes={NAV_BACK}
+            className="relative hit-area inline-flex animate-rise items-center gap-1.5 self-start rounded-lg py-1 font-medium text-muted-foreground text-sm press hover:text-foreground"
           >
             <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
             {t("eventDashboard.backToEvents")}

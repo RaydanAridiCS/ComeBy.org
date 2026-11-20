@@ -64,7 +64,7 @@ export function ThemePicker({
             onClick={() => onChange(theme.id)}
             onKeyDown={(event) => radio.onKeyDown(event, index)}
             {...tilt}
-            className="group tilt flex w-[42%] shrink-0 snap-start flex-col gap-2.5 rounded-2xl text-start outline-none sm:w-auto"
+            className="group tilt press flex w-[42%] shrink-0 snap-start flex-col gap-2.5 rounded-2xl text-start outline-none sm:w-auto"
           >
             <span
               className={cn(

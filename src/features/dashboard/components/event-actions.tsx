@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl";
 import { type ComponentProps, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog, outcomeOf } from "@/components/confirm-dialog";
+import { NAV_BACK, NAV_FORWARD } from "@/components/motion/nav-direction";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -44,7 +45,7 @@ function useDuplicate(eventId: string) {
       const result = await duplicateEventAction(eventId);
       if (!result.ok) return void toast.error(result.error.message);
       toast.success(t("duplicated"));
-      router.push(`/dashboard/events/${result.data.id}/edit`);
+      router.push(`/dashboard/events/${result.data.id}/edit`, { transitionTypes: NAV_FORWARD });
     });
   return { pending, duplicate };
 }
@@ -127,7 +128,7 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
         </Button>
       ) : editable ? (
         <Button asChild size="sm">
-          <Link href={`/dashboard/events/${event.id}/edit`}>
+          <Link href={`/dashboard/events/${event.id}/edit`} transitionTypes={NAV_FORWARD}>
             <Pencil />
             {t("eventDashboard.edit")}
           </Link>
@@ -149,7 +150,7 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
           {duplicateFirst ? (
             editable ? (
               <DropdownMenuItem asChild>
-                <Link href={`/dashboard/events/${event.id}/edit`}>
+                <Link href={`/dashboard/events/${event.id}/edit`} transitionTypes={NAV_FORWARD}>
                   <Pencil />
                   {t("eventDashboard.edit")}
                 </Link>
@@ -235,7 +236,7 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
           const result = await deleteEventAction(event.id);
           if (result.ok) {
             toast.success(t("eventDashboard.deleted"));
-            router.replace("/dashboard");
+            router.replace("/dashboard", { transitionTypes: NAV_BACK });
           }
           return outcomeOf(result);
         }}
