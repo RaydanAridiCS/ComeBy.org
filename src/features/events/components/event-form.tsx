@@ -778,7 +778,7 @@ export function EventForm(props: EventFormProps) {
         {/* Sticks to the bottom edge with the page colour under it, so the form doesn't show
             through a gap, and stays above a phone's home bar. */}
         <div className="pointer-events-none sticky bottom-0 z-20 -mx-4 bg-linear-to-t from-50% from-background to-transparent px-4 pt-5 pb-[calc(0.75rem+var(--safe-bottom))] sm:mx-0 sm:px-0">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border bg-background/85 p-2 shadow-lg backdrop-blur-xl lg:justify-end">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border bg-background p-2 shadow-lg lg:justify-end">
             <Sheet>
               <SheetTrigger asChild>
                 <Button type="button" variant="outline" size="lg" className="lg:hidden">

@@ -23,11 +23,12 @@ test("host creates an invite, a guest responds, the host sees it", async ({ page
   await expect(guest.getByText("Your response: Going")).toBeVisible();
   await guestContext.close();
 
-  // The host sees the response and the activity.
+  // The host sees the response. The activity doesn't repeat it: the list already says it.
   await page.reload();
   await expect(page.getByText("Omar").first()).toBeVisible();
   await expect(page.getByText("“Count me in!”")).toBeVisible();
-  await expect(page.getByText("Omar responded Going")).toBeVisible();
+  await expect(page.getByText("You created the event")).toBeVisible();
+  await expect(page.getByText("Omar responded Going")).toHaveCount(0);
 });
 
 test("after creating, the host is offered the link to share, once", async ({ page, context }) => {

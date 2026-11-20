@@ -66,3 +66,14 @@ export const FIELD_LIMITS = {
   cancelMessageMaxLength: 500,
   reportDetailsMaxLength: 1000,
 } as const;
+
+/**
+ * How much of a limit is used before the app starts showing the meter. Below this a host
+ * has nothing to plan around, so the event list and the event page stay quiet; Settings
+ * always shows the meters.
+ */
+export const LIMIT_WARNING_SHARE = 0.7;
+
+export function nearLimit(used: number, max: number): boolean {
+  return max > 0 && used / max >= LIMIT_WARNING_SHARE;
+}

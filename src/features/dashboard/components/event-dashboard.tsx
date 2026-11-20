@@ -9,8 +9,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { SITE } from "@/config/site";
 import type { ThemeId } from "@/features/events/schema";
-import { themeStyle } from "@/themes";
-import { ThemeBackdrop } from "@/themes/decorations";
+import { ThemeHeroArt } from "@/themes/decorations";
 import type { DashboardData } from "../dto";
 import { ActivityFeed } from "./activity-feed";
 import { EventActions } from "./event-actions";
@@ -18,7 +17,7 @@ import { EventStateBadge } from "./event-status-badges";
 import { InviteReadyPanel } from "./invite-ready-panel";
 import { NudgeCard } from "./nudge-card";
 import { ResponsesTable } from "./responses-table";
-import { ShareCard } from "./share-card";
+import { ShareCard, ShareRow, UpdateMessageCard } from "./share-card";
 import { StatsCards } from "./stats-cards";
 
 const REFRESH_MS = 15_000;
@@ -36,10 +35,13 @@ async function fetchDashboard(eventId: string): Promise<DashboardData> {
 export function EventDashboard({
   initialData,
   theme,
+  coverUrl = null,
   justCreated = false,
 }: {
   initialData: DashboardData;
   theme: ThemeId;
+  /** The event's cover image, shown as the banner instead of the theme's art. */
+  coverUrl?: string | null;
   /** The host arrived straight from creating this event (`?created=1`). */
   justCreated?: boolean;
 }) {
@@ -108,27 +110,39 @@ export function EventDashboard({
           ) : null}
 
           <header className="animate-rise overflow-hidden rounded-[2rem] border bg-card shadow-sm [--i:1]">
-            <div className="relative h-24 w-full overflow-hidden sm:h-32" style={themeStyle(theme)}>
-              <ThemeBackdrop theme={theme} />
-            </div>
-            <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex min-w-0 flex-col gap-2">
-                <h1 className="heading break-words text-headline">{event.title}</h1>
-                <p className="text-muted-foreground">{event.when}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <EventStateBadge state={event.state} />
-                  {live ? (
-                    <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-2.5 py-1 font-semibold text-success-ink text-xs">
-                      <span className="relative flex size-2" aria-hidden="true">
-                        <span className="absolute inset-0 animate-ping-soft rounded-full bg-success" />
-                        <span className="relative size-2 rounded-full bg-success" />
+            {coverUrl ? (
+              // biome-ignore lint/performance/noImgElement: covers are already resized WebP files
+              <img src={coverUrl} alt="" className="h-20 w-full object-cover sm:h-28" />
+            ) : (
+              // The middle of the theme's cover art, as on the event list (not the page backdrop,
+              // whose top strip is nearly blank for several themes).
+              <ThemeHeroArt theme={theme} className="h-20 w-full sm:h-28" />
+            )}
+            <div className="flex flex-col gap-4 p-5 sm:p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div className="flex min-w-0 flex-col gap-2">
+                  <h1 className="heading break-words text-headline">{event.title}</h1>
+                  <p className="text-muted-foreground">{event.when}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <EventStateBadge state={event.state} />
+                    {live ? (
+                      <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-2.5 py-1 font-semibold text-success-ink text-xs">
+                        <span className="relative flex size-2" aria-hidden="true">
+                          <span className="absolute inset-0 animate-ping-soft rounded-full bg-success" />
+                          <span className="relative size-2 rounded-full bg-success" />
+                        </span>
+                        {t("eventDashboard.liveUpdates")}
                       </span>
-                      {t("eventDashboard.liveUpdates")}
-                    </span>
-                  ) : null}
+                    ) : null}
+                  </div>
                 </div>
+                <EventActions event={event} />
               </div>
-              <EventActions event={event} />
+              {live && !showReady ? (
+                <div className="border-t pt-4">
+                  <ShareRow event={event} />
+                </div>
+              ) : null}
             </div>
           </header>
 
@@ -147,17 +161,19 @@ export function EventDashboard({
             </Alert>
           ) : null}
 
+          {/* Closed, cancelled or ended: what the host can still do comes before the numbers.
+              After an edit, the message telling the group what changed. */}
+          <ShareCard event={event} />
+          <UpdateMessageCard event={event} />
+
           <StatsCards stats={data.stats} capacity={data.capacity} />
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <ResponsesTable data={data} />
-            </div>
-            <div className="flex min-w-0 flex-col gap-6">
-              <ShareCard event={event} />
-              {live ? <NudgeCard event={event} maybe={data.stats.maybe} /> : null}
-              <ActivityFeed activity={data.activity} />
-            </div>
+          {/* The list takes the full width, so a response fits on one line on a wide screen. */}
+          <ResponsesTable data={data} />
+
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            {live ? <NudgeCard event={event} maybe={data.stats.maybe} /> : null}
+            <ActivityFeed activity={data.activity} />
           </div>
         </div>
       </MotionConfig>

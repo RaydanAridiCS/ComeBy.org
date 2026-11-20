@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { nearLimit } from "@/config/limits";
 import type { ThemeId } from "@/features/events/schema";
 import { formatDateParts, formatEventWhen } from "@/lib/dates";
 import { fileUrl } from "@/server/adapters/storage";
@@ -40,30 +41,12 @@ export async function EventList() {
 
   if (events.length === 0) return <EmptyState />;
 
-  const meters = [
-    { label: t("usageActive"), used: usage.active, max: usage.activeMax },
-    { label: t("usageMonthly"), used: usage.monthly, max: usage.monthlyMax },
-  ];
+  // Only once a limit is close; Settings always shows them.
+  const meters = usageMeters(usage, t).filter((meter) => nearLimit(meter.used, meter.max));
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label={t("usageLabel")} className="grid gap-3 sm:grid-cols-2">
-        {meters.map((meter, index) => (
-          <div
-            key={meter.label}
-            className="flex animate-rise flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs"
-            style={{ "--i": index } as CSSProperties}
-          >
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-medium">{meter.label}</span>
-              <span className="text-muted-foreground tabular-nums">
-                {t("usageOf", { used: meter.used, max: meter.max })}
-              </span>
-            </div>
-            <Progress value={(meter.used / meter.max) * 100} aria-label={meter.label} />
-          </div>
-        ))}
-      </section>
+      {meters.length > 0 ? <UsageMeters meters={meters} label={t("usageLabel")} /> : null}
       <Tabs defaultValue="upcoming">
         <TabsList>
           <TabsTrigger value="upcoming">
@@ -114,6 +97,66 @@ export async function EventList() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+type Usage = Awaited<ReturnType<typeof eventService.usage>>;
+type Meter = {
+  key: string;
+  label: string;
+  hint?: string;
+  used: number;
+  max: number;
+  /** "8 of 10" */
+  value: string;
+};
+
+/** The free-plan limits as meters. "Active" isn't the "Upcoming" tab: cancelled events don't count. */
+export function usageMeters(
+  usage: Usage,
+  t: Awaited<ReturnType<typeof getTranslations<"dashboard">>>,
+): Meter[] {
+  return [
+    {
+      key: "active",
+      label: t("usageActive"),
+      hint: t("usageActiveHint"),
+      used: usage.active,
+      max: usage.activeMax,
+      value: t("usageOf", { used: usage.active, max: usage.activeMax }),
+    },
+    {
+      key: "monthly",
+      label: t("usageMonthly"),
+      used: usage.monthly,
+      max: usage.monthlyMax,
+      value: t("usageOf", { used: usage.monthly, max: usage.monthlyMax }),
+    },
+  ];
+}
+
+export function UsageMeters({ meters, label }: { meters: Meter[]; label: string }) {
+  return (
+    <section aria-label={label} className="grid gap-3 sm:grid-cols-2">
+      {meters.map((meter, index) => (
+        <div
+          key={meter.key}
+          className="flex animate-rise flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs"
+          style={{ "--i": index } as CSSProperties}
+        >
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="flex flex-col">
+              <span className="font-medium">{meter.label}</span>
+              {meter.hint ? (
+                <span className="text-muted-foreground text-xs">{meter.hint}</span>
+              ) : null}
+            </span>
+            <span className="shrink-0 text-muted-foreground tabular-nums">{meter.value}</span>
+          </div>
+          <Progress value={(meter.used / meter.max) * 100} aria-label={meter.label} />
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -239,8 +282,17 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
             <div className="flex flex-col gap-2">
               <ResponseBar stats={event.stats} />
               <p className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-semibold">
-                  {t("goingCount", { count: event.stats.guests })}
+                {/* The event page's words: "Going" is people who answered going; "+1s" adds their guests. */}
+                <span>
+                  <span className="font-semibold">
+                    {t("goingCount", { count: event.stats.going })}
+                  </span>
+                  {event.stats.guests > event.stats.going ? (
+                    <span className="text-muted-foreground">
+                      {" · "}
+                      {t("withPlusOnes", { count: event.stats.guests })}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="text-muted-foreground">
                   {t("responsesCount", { count: event.stats.total })}
@@ -271,10 +323,6 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
 export function EventListSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-hidden="true">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Skeleton className="h-[5.25rem] rounded-2xl" />
-        <Skeleton className="h-[5.25rem] rounded-2xl" />
-      </div>
       <Skeleton className="h-11 w-56 rounded-xl" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((key) => (

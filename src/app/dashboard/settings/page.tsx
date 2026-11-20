@@ -1,6 +1,7 @@
 import {
   BellRing,
   Download,
+  Gauge,
   KeyRound,
   type LucideIcon,
   MonitorSmartphone,
@@ -14,6 +15,8 @@ import { type ReactNode, Suspense } from "react";
 import { PageTransition } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LIMITS } from "@/config/limits";
+import { UsageMeters, usageMeters } from "@/features/dashboard/components/event-list";
 import { DeleteAccount } from "@/features/settings/components/delete-account";
 import { EmailAlertSettings } from "@/features/settings/components/notification-settings";
 import { PasswordSettings } from "@/features/settings/components/password-settings";
@@ -27,7 +30,7 @@ import { describeUserAgent } from "@/lib/user-agent";
 import { cn } from "@/lib/utils";
 import { auth } from "@/server/auth/auth";
 import { requireUser } from "@/server/auth/session";
-import { repositories } from "@/server/services";
+import { eventService, repositories } from "@/server/services";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("settings");
@@ -76,9 +79,11 @@ function Card({
 async function SettingsContent() {
   const user = await requireUser("/dashboard/settings");
   const requestHeaders = await headers();
-  const [settings, t, accounts, activeSessions, current] = await Promise.all([
+  const [settings, t, tDashboard, usage, accounts, activeSessions, current] = await Promise.all([
     repositories.userSettings.get(user.id),
     getTranslations("settings"),
+    getTranslations("dashboard"),
+    eventService.usage(user.id),
     auth.api.listUserAccounts({ headers: requestHeaders }),
     auth.api.listSessions({ headers: requestHeaders }),
     auth.api.getSession({ headers: requestHeaders }),
@@ -119,6 +124,12 @@ async function SettingsContent() {
         <div className="border-t pt-5">
           <PushSettings />
         </div>
+      </Card>
+      <Card icon={Gauge} title={t("planTitle")} body={t("planBody")}>
+        <UsageMeters meters={usageMeters(usage, tDashboard)} label={t("planTitle")} />
+        <p className="text-muted-foreground text-sm">
+          {t("planResponses", { max: LIMITS.responsesPerEvent })}
+        </p>
       </Card>
       <Card icon={Download} title={t("dataTitle")} body={t("dataBody")}>
         <Button asChild variant="outline" size="sm" className="self-start">

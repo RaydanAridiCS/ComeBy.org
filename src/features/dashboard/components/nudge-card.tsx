@@ -67,12 +67,13 @@ export function NudgeCard({ event, maybe }: { event: DashboardData["event"]; may
     <section className="flex flex-col gap-4 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
       <div className="flex flex-col gap-1">
         <h2 className="heading text-xl">{t("nudgeTitle")}</h2>
-        <p className="text-muted-foreground text-sm">{t("nudgeBody")}</p>
+        {/* Once it's sent, how it works no longer matters: just say so. */}
+        <p className="text-muted-foreground text-sm">
+          {event.nudgeSent ? t("nudgeAlreadySent") : t("nudgeBody")}
+        </p>
       </div>
 
-      {event.nudgeSent ? (
-        <p className="text-sm">{t("nudgeAlreadySent")}</p>
-      ) : (
+      {event.nudgeSent ? null : (
         <>
           <p className="font-medium text-sm">{t("nudgeMaybeCount", { count: maybe })}</p>
           <Field data-invalid={Boolean(error)}>

@@ -2,16 +2,24 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
-import { Download, MessageCircle, Phone, Search, Trash2, Users } from "lucide-react";
+import { ArrowDownUp, Download, MessageCircle, Phone, Search, Trash2, Users } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useRovingRadio } from "@/components/forms/use-roving-radio";
 import { LocalTime } from "@/components/local-time";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Empty,
   EmptyDescription,
@@ -20,13 +28,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { removeRsvpAction } from "@/features/events/actions";
 import { LIST_ITEM, SPRING_LAYOUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -142,6 +143,190 @@ function RemoveButton({
   );
 }
 
+const SORTS: ResponseSort[] = ["newest", "oldest", "name"];
+const SORT_KEYS = {
+  newest: "sortNewest",
+  oldest: "sortOldest",
+  name: "sortName",
+} as const satisfies Record<ResponseSort, string>;
+
+/** The order of the list: an icon on a phone, where the search box needs the width. */
+function SortMenu({
+  sort,
+  onChange,
+}: {
+  sort: ResponseSort;
+  onChange: (sort: ResponseSort) => void;
+}) {
+  const t = useTranslations("eventDashboard");
+  const current = t(SORT_KEYS[sort]);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          className="w-11 shrink-0 px-0 sm:w-auto sm:px-3"
+          aria-label={t("sortBy", { order: current })}
+        >
+          <ArrowDownUp />
+          <span className="hidden sm:inline">{current}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-44">
+        <DropdownMenuLabel>{t("sortLabel")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={sort}
+          onValueChange={(value) => onChange(value as ResponseSort)}
+        >
+          {SORTS.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              {t(SORT_KEYS[value])}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** "Any food allergies? Vegan", "Table: 4": no colon after a label that ends in punctuation. */
+function answerLabel(label: string): string {
+  const trimmed = label.trim();
+  return /[?:!.]$/.test(trimmed) ? trimmed : `${trimmed}:`;
+}
+
+/**
+ * One response (the layout is `.response-row` in globals.css). On a phone the name line, then
+ * the phone, the details and the time at full width; from `lg` a single line, like a table
+ * row. A long message shows three lines on a phone and one on a wide screen, with "Read more".
+ */
+function ResponseRow({ response, remove }: { response: DashboardResponse; remove: ReactNode }) {
+  const t = useTranslations();
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const hasDetails = Boolean(response.message) || response.answers.length > 0;
+
+  useLayoutEffect(() => {
+    const details = detailsRef.current;
+    if (!details || expanded) return;
+    const measure = () => {
+      const cut = (element: Element | null) =>
+        element !== null &&
+        (element.scrollHeight > element.clientHeight + 1 ||
+          element.scrollWidth > element.clientWidth + 1);
+      setOverflows(
+        cut(details.querySelector("[data-clamp]")) || cut(details.querySelector("[data-line]")),
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(details);
+    return () => observer.disconnect();
+  }, [expanded]);
+
+  return (
+    <div className="response-row">
+      <span
+        className={cn(
+          "flex size-8 items-center justify-center rounded-full font-bold text-sm [grid-area:avatar]",
+          avatarTone(response.name),
+        )}
+        aria-hidden="true"
+      >
+        {response.name.trim().charAt(0).toUpperCase()}
+      </span>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [grid-area:name]">
+        <span className="break-words font-semibold">{response.name}</span>
+        <Badge variant={STATUS_BADGE[response.status]}>{t(`status.${response.status}`)}</Badge>
+        {response.plusOnes > 0 ? (
+          <Badge variant="brand">
+            {t("eventDashboard.plusOnes", { count: response.plusOnes })}
+          </Badge>
+        ) : null}
+      </div>
+      {response.phone ? (
+        <div className="mt-2 [grid-area:phone] sm:mt-0">
+          <PhoneLinks phone={response.phone} name={response.name} />
+        </div>
+      ) : null}
+      {hasDetails ? (
+        <div
+          ref={detailsRef}
+          className={cn(
+            "mt-2 flex min-w-0 flex-col items-start gap-1.5 [grid-area:details]",
+            !expanded && "lg:mt-0 lg:flex-row lg:items-center lg:gap-3",
+          )}
+        >
+          <div
+            data-line
+            className={cn(
+              "flex min-w-0 max-w-full flex-col items-start gap-1.5",
+              !expanded && "lg:flex-row lg:items-center lg:gap-3 lg:overflow-hidden",
+            )}
+          >
+            {response.message ? (
+              // The padding sits outside the clamped text, so no fourth line peeks out.
+              <p className="max-w-full rounded-2xl rounded-ss-sm bg-muted px-3 py-1.5 text-sm lg:min-w-24 lg:shrink">
+                <span
+                  data-clamp
+                  className={cn(
+                    "block whitespace-pre-line break-words",
+                    !expanded && "line-clamp-3 lg:line-clamp-1",
+                  )}
+                >
+                  “{response.message}”
+                </span>
+              </p>
+            ) : null}
+            {response.answers.length > 0 ? (
+              <dl
+                className={cn(
+                  "flex flex-wrap gap-x-4 gap-y-1 text-sm",
+                  !expanded &&
+                    "lg:min-w-0 lg:shrink lg:flex-nowrap lg:overflow-hidden lg:whitespace-nowrap",
+                )}
+              >
+                {response.answers.map((answer) => (
+                  <div key={answer.label}>
+                    <dt className="inline text-muted-foreground">{answerLabel(answer.label)}</dt>{" "}
+                    <dd className="inline break-words font-medium">{answer.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </div>
+          {overflows || expanded ? (
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              className="relative hit-area shrink-0 rounded font-medium text-brand-700 text-xs hover:underline"
+              aria-expanded={expanded}
+            >
+              {expanded ? t("eventDashboard.readLess") : t("eventDashboard.readMore")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {/* Both times on a phone; on a wide screen only the latest, to fit the column. */}
+      <p className="mt-2 text-muted-foreground text-xs [grid-area:time] lg:hidden">
+        <LocalTime iso={response.createdAt} />
+        {response.changed ? (
+          <>
+            {" · "}
+            {t("eventDashboard.changedAt")} <LocalTime iso={response.updatedAt} />
+          </>
+        ) : null}
+      </p>
+      <p className="hidden text-end text-muted-foreground text-xs [grid-area:time] lg:block">
+        {response.changed ? `${t("eventDashboard.changedAt")} ` : null}
+        <LocalTime iso={response.changed ? response.updatedAt : response.createdAt} />
+      </p>
+      <div className="[grid-area:remove]">{remove}</div>
+    </div>
+  );
+}
+
 export function ResponsesTable({ data }: { data: DashboardData }) {
   const t = useTranslations();
   const { search, status, sort, setSearch, setStatus, setSort } = useResponseFilters();
@@ -211,7 +396,7 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
   );
 
   return (
-    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
+    <section className="flex flex-col gap-4 rounded-3xl border bg-card p-4 shadow-xs sm:gap-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 ref={headingRef} tabIndex={-1} className="heading text-xl outline-none">
           {t("eventDashboard.responsesTitle")}
@@ -219,12 +404,20 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
             {data.responses.length}
           </span>
         </h2>
-        <Button asChild variant="outline" size="sm">
-          <a href={`/api/events/${data.event.id}/export`} download>
+        {data.responses.length > 0 ? (
+          <Button asChild variant="outline" size="sm">
+            <a href={`/api/events/${data.event.id}/export`} download>
+              <Download />
+              {t("eventDashboard.exportCsv")}
+            </a>
+          </Button>
+        ) : (
+          // Nothing to export yet; shown so the host knows where it will be.
+          <Button variant="outline" size="sm" disabled>
             <Download />
             {t("eventDashboard.exportCsv")}
-          </a>
-        </Button>
+          </Button>
+        )}
       </div>
 
       {data.responses.length === 0 ? (
@@ -240,70 +433,61 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
       ) : (
         <>
           <div className="flex flex-col gap-3">
-            <InputGroup>
-              <InputGroupAddon>
-                <Search />
-              </InputGroupAddon>
-              <InputGroupInput
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t("eventDashboard.searchPlaceholder")}
-                aria-label={t("eventDashboard.searchPlaceholder")}
-              />
-            </InputGroup>
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="radiogroup"
-                aria-label={t("eventDashboard.responsesTitle")}
-                className="flex flex-wrap gap-x-1 gap-y-2 rounded-xl bg-muted p-1 ring-1 ring-border/60 ring-inset"
-              >
-                {filters.map((filter, index) => {
-                  const selected = status === filter.value;
-                  return (
-                    // biome-ignore lint/a11y/useSemanticElements: segmented control styled as buttons
-                    <button
-                      key={filter.value}
-                      ref={(element) => {
-                        filterRadio.refs.current[index] = element;
-                      }}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      tabIndex={filterRadio.tabIndex(filter.value, index)}
-                      onClick={() => setStatus(filter.value)}
-                      onKeyDown={(event) => filterRadio.onKeyDown(event, index)}
-                      className={cn(
-                        "relative isolate hit-area flex h-9 items-center gap-1.5 rounded-lg px-3 font-semibold text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40",
-                        selected
-                          ? "text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {selected ? (
-                        <m.span
-                          layoutId={`response-filter-${data.event.id}`}
-                          transition={SPRING_LAYOUT}
-                          className="absolute inset-0 -z-10 rounded-lg bg-card shadow-sm"
-                        />
-                      ) : null}
-                      {filter.label}
-                      <span className="text-muted-foreground text-xs tabular-nums">
-                        {filter.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <Select value={sort} onValueChange={(value) => setSort(value as ResponseSort)}>
-                <SelectTrigger className="ms-auto w-40" aria-label={t("eventDashboard.sortLabel")}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="newest">{t("eventDashboard.sortNewest")}</SelectItem>
-                  <SelectItem value="oldest">{t("eventDashboard.sortOldest")}</SelectItem>
-                  <SelectItem value="name">{t("eventDashboard.sortName")}</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="flex gap-2">
+              <InputGroup className="flex-1">
+                <InputGroupAddon>
+                  <Search />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("eventDashboard.searchPlaceholder")}
+                  aria-label={t("eventDashboard.searchPlaceholder")}
+                />
+              </InputGroup>
+              <SortMenu sort={sort} onChange={setSort} />
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={t("eventDashboard.responsesTitle")}
+              // Four equal parts on a phone, so "Can't go" never drops to a second row.
+              className="grid grid-cols-4 gap-1 rounded-xl bg-muted p-1 ring-1 ring-border/60 ring-inset sm:inline-flex sm:self-start"
+            >
+              {filters.map((filter, index) => {
+                const selected = status === filter.value;
+                return (
+                  // biome-ignore lint/a11y/useSemanticElements: segmented control styled as buttons
+                  <button
+                    key={filter.value}
+                    ref={(element) => {
+                      filterRadio.refs.current[index] = element;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={filterRadio.tabIndex(filter.value, index)}
+                    onClick={() => setStatus(filter.value)}
+                    onKeyDown={(event) => filterRadio.onKeyDown(event, index)}
+                    className={cn(
+                      "relative isolate hit-area flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 font-semibold text-[0.8125rem] outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/40 sm:gap-1.5 sm:px-3 sm:text-sm",
+                      selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {selected ? (
+                      <m.span
+                        layoutId={`response-filter-${data.event.id}`}
+                        transition={SPRING_LAYOUT}
+                        className="absolute inset-0 -z-10 rounded-lg bg-card shadow-sm"
+                      />
+                    ) : null}
+                    {filter.label}
+                    <span className="font-medium text-muted-foreground text-xs tabular-nums">
+                      {filter.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -312,71 +496,20 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
               {t("eventDashboard.noMatches")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="-my-1 flex flex-col divide-y">
               <AnimatePresence initial={false}>
                 {visible.map((response) => (
-                  <m.li
-                    key={response.id}
-                    layout="position"
-                    {...LIST_ITEM}
-                    className="flex gap-3.5 rounded-2xl border border-transparent p-3 transition-colors hover:border-border hover:bg-background sm:p-4"
-                  >
-                    <span
-                      className={cn(
-                        "flex size-10 shrink-0 items-center justify-center rounded-full font-bold",
-                        avatarTone(response.name),
-                      )}
-                      aria-hidden="true"
-                    >
-                      {response.name.trim().charAt(0).toUpperCase()}
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <span className="break-words font-semibold">{response.name}</span>
-                          <Badge variant={STATUS_BADGE[response.status]}>
-                            {t(`status.${response.status}`)}
-                          </Badge>
-                          {response.plusOnes > 0 ? (
-                            <Badge variant="brand">
-                              {t("eventDashboard.plusOnes", { count: response.plusOnes })}
-                            </Badge>
-                          ) : null}
-                        </div>
+                  <m.li key={response.id} layout="position" {...LIST_ITEM} className="py-3">
+                    <ResponseRow
+                      response={response}
+                      remove={
                         <RemoveButton
                           response={response}
                           onRemove={() => void remove(response.id)}
                           returnFocusTo={focusAfter(response.id)}
                         />
-                      </div>
-                      {response.phone ? (
-                        <PhoneLinks phone={response.phone} name={response.name} />
-                      ) : null}
-                      {response.message ? (
-                        <p className="relative self-start rounded-2xl rounded-ss-sm bg-muted px-3.5 py-2 text-sm">
-                          “{response.message}”
-                        </p>
-                      ) : null}
-                      {response.answers.length > 0 ? (
-                        <dl className="grid gap-1 rounded-xl border border-dashed p-3 text-sm">
-                          {response.answers.map((answer) => (
-                            <div key={answer.label} className="flex flex-wrap gap-x-2">
-                              <dt className="text-muted-foreground">{answer.label}:</dt>
-                              <dd className="font-medium">{answer.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      ) : null}
-                      <p className="text-muted-foreground text-xs">
-                        {t("eventDashboard.columnSubmitted")} <LocalTime iso={response.createdAt} />
-                        {response.changed ? (
-                          <>
-                            {" · "}
-                            {t("eventDashboard.changedAt")} <LocalTime iso={response.updatedAt} />
-                          </>
-                        ) : null}
-                      </p>
-                    </div>
+                      }
+                    />
                   </m.li>
                 ))}
               </AnimatePresence>

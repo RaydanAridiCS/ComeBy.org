@@ -64,6 +64,8 @@ Playwright drives Chromium through real flows: signing up (reading the confirmat
 
 `tests/e2e/event-states.spec.ts` closes RSVPs, moves an event into the past and cancels one, and checks that the host's page offers only what still works (no share buttons, reminders or "Cancel event" where they can't apply) and that the invite says so once, at the top. The hidden state is covered in `admin.spec.ts`, because it takes three reports. The order between the states is unit-tested in `tests/unit/event-state.test.ts`.
 
+`tests/e2e/event-page.spec.ts` checks the host's event page: "Copy link" and WhatsApp on the first screen (on a phone too), the QR code from the "More" menu, a response that shows in the list but not again in Activity while a changed answer does, the meters hidden far from a limit but always in Settings, and the event list's "1 going".
+
 `tests/e2e/first-run.spec.ts` follows a new host from the confirmation link to the share panel (the tip, closing it for good, nothing in between), a confirmation link that carries a `next` page, the "Nothing coming up" state for a host with only past events, and the public header for a signed-in host.
 
 `tests/e2e/account-screens.spec.ts` walks the forgot-password flow to a new password and back to sign-in, the broken reset link, going back from "Check your email" to fix an address, and sign-in's field messages and focus.

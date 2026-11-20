@@ -68,7 +68,7 @@ test("a reported event is hidden, the admin is told, and can restore it", async 
   await expect(page.getByText("Your invite is hidden while we take a look")).toBeVisible();
   await expect(page.getByRole("link", { name: "hello@comeby.org" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for this invite" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
   await expect(page.getByText("Updates live")).toHaveCount(0);
 
   // The operator gets an email about it.

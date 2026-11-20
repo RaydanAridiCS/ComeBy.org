@@ -102,7 +102,11 @@ test("removing a response takes the row away at once", async ({ page, browser })
   const path = `/dashboard/events/${eventId}`;
   await page.goto(path);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByText(/^2 of \d+ responses used$/)).toBeVisible();
+  const responses = (count: number) =>
+    page.getByRole("heading", { name: new RegExp(`^Responses\\s*${count}$`) });
+  await expect(responses(2)).toBeVisible();
+  // Two of 200 is far from the limit: no meter.
+  await expect(page.getByText(/responses used/)).toHaveCount(0);
 
   // The server is slow; the row and the counts don't wait for it.
   let release: () => void = () => {};
@@ -117,7 +121,7 @@ test("removing a response takes the row away at once", async ({ page, browser })
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove response" }).click();
   await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect(page.getByRole("button", { name: "Remove Omar's response" })).toHaveCount(0);
-  await expect(page.getByText(/^1 of \d+ responses used$/)).toBeVisible();
+  await expect(responses(1)).toBeVisible();
   // The row is gone, so focus moves to the next one.
   await expect(page.getByRole("button", { name: "Remove Mia's response" })).toBeFocused();
   release();
@@ -134,5 +138,5 @@ test("removing a response takes the row away at once", async ({ page, browser })
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove response" }).click();
   await expect(page.getByText("We couldn't reach Comeby")).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove Mia's response" })).toBeVisible();
-  await expect(page.getByText(/^1 of \d+ responses used$/)).toBeVisible();
+  await expect(responses(1)).toBeVisible();
 });

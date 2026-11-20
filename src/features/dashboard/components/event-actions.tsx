@@ -112,7 +112,8 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
   const canClose = upcoming && !event.rsvpClosed && event.closedBy !== "deadline";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // One row, never wrapped: a long title gets the width, not the "…" button on a line alone.
+    <div className="flex shrink-0 flex-nowrap items-center gap-2">
       <Button asChild variant="outline" size="sm">
         <Link href={`/${event.slug}`} target="_blank">
           <ExternalLink />

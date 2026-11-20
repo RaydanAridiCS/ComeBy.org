@@ -41,6 +41,30 @@ export function useInviteShare(event: Pick<DashboardData["event"], "title" | "wh
   return { copied, copyLink, whatsappUrl: whatsappShareUrl(inviteMessage) };
 }
 
+const CHANGE_KEYS = ["time", "location", "title", "details"] as const;
+type ChangeKey = (typeof CHANGE_KEYS)[number];
+
+/**
+ * After a notable edit, a message the host can paste in their group ("📢 Update for …").
+ * Null when nothing worth telling has changed.
+ */
+export function useUpdateMessage(
+  event: Pick<DashboardData["event"], "title" | "when" | "url" | "lastNotableUpdateSummary">,
+): string | null {
+  const t = useTranslations("eventDashboard");
+  const tChanges = useTranslations("changes");
+  const changes = (event.lastNotableUpdateSummary ?? "")
+    .split(",")
+    .filter((change): change is ChangeKey => CHANGE_KEYS.includes(change as ChangeKey))
+    .map((change) => tChanges(change));
+  if (changes.length === 0) return null;
+  return t("updateMessage", {
+    title: event.title,
+    summary: `${changes.join(", ")} → ${event.when}`,
+    url: event.url,
+  });
+}
+
 /** "Copy link" that flips to "Copied" for a moment. Put it inside the button that copies. */
 export function CopyLinkLabel({ copied }: { copied: boolean }) {
   const t = useTranslations("eventDashboard");
@@ -76,9 +100,14 @@ export function CopyLinkLabel({ copied }: { copied: boolean }) {
 /** The green "Share on WhatsApp" button. Opens WhatsApp with the message ready to send. */
 export function WhatsAppButton({
   href,
+  short = false,
   className,
   ...props
-}: { href: string } & Omit<ComponentProps<typeof Button>, "asChild" | "children">) {
+}: {
+  href: string;
+  /** Just "WhatsApp", for a row of buttons where the icon and the row already say "share". */
+  short?: boolean;
+} & Omit<ComponentProps<typeof Button>, "asChild" | "children">) {
   const t = useTranslations("eventDashboard");
   return (
     <Button
@@ -92,7 +121,7 @@ export function WhatsAppButton({
     >
       <a href={href} target="_blank" rel="noopener noreferrer">
         <MessageCircle />
-        {t("shareWhatsApp")}
+        {short ? t("whatsApp") : t("shareWhatsApp")}
       </a>
     </Button>
   );

@@ -20,7 +20,8 @@ test("closed RSVPs: the host can reopen, and the guest is told on the first scre
   // The share card says answers are off; nothing pretends new responses can arrive.
   await expect(page.getByRole("heading", { name: "RSVPs are closed" })).toBeVisible();
   await expect(page.getByText("You closed RSVPs.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More ways to share" })).toHaveCount(0);
   await expect(page.getByText("Updates live")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Email a reminder" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Copy reminder for non-responders" })).toHaveCount(
@@ -35,7 +36,8 @@ test("closed RSVPs: the host can reopen, and the guest is told on the first scre
   await expect(guest.getByRole("radio", { name: "Going" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Reopen RSVPs" }).click();
-  await expect(page.getByRole("heading", { name: "Share your invite" })).toBeVisible();
+  // Live again: the share row is back under the title.
+  await expect(page.getByRole("button", { name: "More ways to share" })).toBeVisible();
   await guest.reload();
   await expect(guest.getByText("RSVPs are closed")).toHaveCount(0);
   await guestContext.close();
@@ -61,7 +63,7 @@ test("an ended event: duplicate comes first, no cancel, and the invite looks bac
   await expect(page.getByText("Ended", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "This event has ended" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Duplicate for next time" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveCount(0);
   await page.getByRole("button", { name: "More options" }).click();
   await expect(page.getByRole("menuitem", { name: "Edit" })).toBeVisible();
   await expect(page.getByRole("menuitem", { name: "Cancel event" })).toHaveCount(0);
