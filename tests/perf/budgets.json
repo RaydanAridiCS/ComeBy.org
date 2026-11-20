@@ -1,0 +1,16 @@
+{
+  "landing": {
+    "maxTransferKb": 640,
+    "maxScriptKb": 300,
+    "maxFontFiles": 6,
+    "maxCls": 0.05,
+    "maxLcpMs": 4500
+  },
+  "invite": {
+    "maxTransferKb": 430,
+    "maxScriptKb": 290,
+    "maxFontFiles": 3,
+    "maxCls": 0.05,
+    "maxLcpMs": 3500
+  }
+}

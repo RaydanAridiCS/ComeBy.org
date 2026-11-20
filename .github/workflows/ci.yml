@@ -110,6 +110,17 @@ jobs:
           name: playwright-report
           path: test-results
           retention-days: 7
+      # Performance budget (tests/perf, budgets in tests/perf/budgets.json): the landing page
+      # and an invite with a cover, three throttled loads each, medians against the budget.
+      # Runs on the same build and services as the end-to-end tests.
+      - name: Performance budget
+        run: pnpm run test:perf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-budget
+          path: test-results/perf-budget.json
+          retention-days: 14
 
   docker:
     name: Docker image builds

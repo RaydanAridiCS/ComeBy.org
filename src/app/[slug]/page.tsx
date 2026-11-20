@@ -340,7 +340,8 @@ async function Invite({ params }: { params: Promise<{ slug: string }> }) {
               </Suspense>
             ) : null
           }
-          className="animate-rise"
+          // Moves in without fading: the card holds the page's largest content (see globals.css).
+          className="animate-settle"
         >
           <Suspense fallback={<GuestSectionSkeleton />}>
             <GuestSection event={event} calendarLinks={calendarLinks} />

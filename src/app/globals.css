@@ -356,6 +356,21 @@
   animation: rise 0.55s var(--ease-out-soft) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+/*
+ * Like animate-rise but without the fade. For the block that holds a page's largest content
+ * (the invite card, the landing headline and phone): browsers never count an element that was
+ * fully transparent when first painted as the largest paint, so a fade-in from 0 leaves the
+ * page with no LCP at all (Lighthouse: NO_LCP).
+ */
+@keyframes settle {
+  from {
+    transform: translateY(12px);
+  }
+}
+@utility animate-settle {
+  animation: settle 0.55s var(--ease-out-soft) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
 @utility animate-pop {
   animation: pop 0.45s var(--ease-out-soft) both;
   animation-delay: calc(var(--i, 0) * 70ms);

@@ -141,5 +141,27 @@ No end-to-end test covers: the calendar file and calendar links, the QR code, th
 
 1. **check**: install, lint, `pnpm audit` (high severity, production dependencies), a migration drift check (`drizzle-kit check`, then `generate`, and fail if anything changed), typecheck, theme contrast, unit tests with coverage, build.
 2. **integration**: the integration suite against a PostgreSQL 18 service.
-3. **e2e**: PostgreSQL and Mailpit services, a production build, `pnpm start`, then the Playwright suite including the admin tests. `test-results` is uploaded when it fails.
+3. **e2e**: PostgreSQL and Mailpit services, a production build, `pnpm start`, then the Playwright suite including the admin tests. `test-results` is uploaded when it fails. Then, on the same build, the **performance budget** (below); its measurements are uploaded as `perf-budget` every time.
 4. **docker**: builds the image to prove the Dockerfile still works. Nothing is pushed.
+
+### Performance budget
+
+`tests/perf/budget.spec.ts` (its own config, `playwright.perf.config.ts`) loads two pages, three times each, in a fresh phone-sized browser throttled like Lighthouse's mobile preset (150 ms round trip, 1.6 Mbit/s, 4x slower CPU): the landing page, and an invite with a cover photo that it creates through the real form. It compares the medians with `tests/perf/budgets.json`:
+
+| Measure | What it counts | Why |
+|---|---|---|
+| `maxTransferKb`, `maxScriptKb` | Bytes on the wire, and the JavaScript part, for requests sent **before the load event** | After load, Next prefetches the pages behind visible links when the browser is idle. That helps visitors, and whether a run catches it is down to timing |
+| `maxFontFiles` | Font files loaded before the load event | The landing page used to download every theme font for the hero and the gallery |
+| `maxCls` | Layout shift, to the end of the run | |
+| `maxLcpMs` | The largest paint, which must also exist | A page whose main content fades in from transparent has no largest paint at all (Lighthouse: `NO_LCP`); see `animate-settle` in `globals.css`. The ceiling is generous because timing is noisy on shared CI machines; bytes, fonts and layout shift are the strict limits |
+
+Run it locally against a production build, with Mailpit, the same way as the e2e suite:
+
+```bash
+pnpm run build && PORT=3100 pnpm start &
+E2E_BASE_URL=http://localhost:3100 pnpm run test:perf
+```
+
+It prints each page's medians and writes them to `test-results/perf-budget.json`. To raise a budget on purpose, change `budgets.json` in the same commit as the change that needs it, and say in the commit message what grew and why. Keep some headroom (the budgets were set about 15% above the measured medians), so the job fails on a real regression and not on noise.
+
+A full Lighthouse run is not part of CI. To get scores, run Lighthouse's mobile preset against the production build (`pnpm dlx lighthouse@12 <url> --only-categories=performance`). On a local server it answers so fast that all JavaScript runs before the first frame, and the simulated throttling then counts that JavaScript against the largest paint, so local scores read lower than a real phone would see.

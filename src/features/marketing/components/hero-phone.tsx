@@ -28,49 +28,85 @@ function Dot({ theme, active }: { theme: ThemeId; active: boolean }) {
 /** The landing hero: a phone cycling through the invite themes. */
 export function HeroPhone() {
   const t = useTranslations();
-  const [active, setActive] = useState(0);
+  // The theme on screen, and the one fading out (kept mounted until the next change).
+  const [view, setView] = useState<{ active: number; previous: number | null }>({
+    active: 0,
+    previous: null,
+  });
+  const { active, previous } = view;
+  // After the first change, a theme that wasn't mounted yet fades in (@starting-style).
+  const [changed, setChanged] = useState(false);
   const [paused, setPaused] = useState(false);
+
+  const goTo = (index: number) => {
+    const target = (index + THEMES.length) % THEMES.length;
+    setView((current) =>
+      target === current.active ? current : { active: target, previous: current.active },
+    );
+    setChanged(true);
+  };
 
   useEffect(() => {
     if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => {
-      if (!document.hidden) setActive((current) => (current + 1) % THEMES.length);
+      if (document.hidden) return;
+      setView((current) => ({
+        active: (current.active + 1) % THEMES.length,
+        previous: current.active,
+      }));
+      setChanged(true);
     }, CYCLE_MS);
     return () => clearInterval(timer);
   }, [paused]);
 
   // Choosing a theme by hand stops the cycling, so it doesn't move on under the visitor.
   const show = (index: number) => {
-    setActive((index + THEMES.length) % THEMES.length);
+    goTo(index);
     setPaused(true);
   };
 
+  // Only three of the ten are mounted: the one on screen, the one fading out, and the next
+  // one (hidden), so its display font has loaded by the time it shows. Rendering all ten
+  // downloaded every theme font with the page.
+  const next = (active + 1) % THEMES.length;
+  const mounted = new Set([active, next, ...(previous === null ? [] : [previous])]);
+
   return (
     <div className="relative mx-auto flex w-full max-w-[22rem] flex-col items-center gap-5">
-      <div className="absolute inset-x-0 top-10 -z-10 mx-auto aspect-square w-[130%] -translate-x-[11%] rounded-full bg-[radial-gradient(circle,oklch(0.68_0.14_264/0.35),transparent_65%)] blur-2xl rtl:translate-x-[11%]" />
+      <div className="absolute inset-x-0 top-10 -z-10 mx-auto aspect-square w-[130%] -translate-x-[11%] rounded-full bg-[radial-gradient(circle,oklch(0.68_0.14_264/0.32),transparent_68%)] rtl:translate-x-[11%]" />
 
       <div
         className="relative aspect-[9/18.5] w-[16.5rem] rounded-[3rem] bg-[#0b0d17] p-2.5 shadow-xl ring-1 ring-black/10 sm:w-[18rem]"
         aria-hidden="true"
       >
         <div className="relative size-full overflow-hidden rounded-[2.45rem] [clip-path:inset(0_round_2.45rem)]">
-          {THEMES.map((theme, index) => (
-            <InviteMini
-              key={theme}
-              theme={theme}
-              detailed
-              className={cn(
-                "absolute inset-0 size-full transition-[opacity,transform] duration-700 ease-(--ease-out-soft)",
-                index === active ? "scale-100 opacity-100" : "scale-[1.03] opacity-0",
-              )}
-            />
-          ))}
+          {THEMES.map((theme, index) =>
+            mounted.has(index) ? (
+              <InviteMini
+                key={theme}
+                theme={theme}
+                detailed
+                className={cn(
+                  "absolute inset-0 size-full transition-[opacity,transform] duration-700 ease-(--ease-out-soft)",
+                  index === active
+                    ? // On top while it fades in over the one leaving. A theme picked by hand
+                      // wasn't mounted yet: it starts from transparent (but never on first load,
+                      // where the phone must paint at once).
+                      cn(
+                        "z-10 scale-100 opacity-100",
+                        changed && "starting:scale-[1.03] starting:opacity-0",
+                      )
+                    : "scale-[1.03] opacity-0",
+                )}
+              />
+            ) : null,
+          )}
           <span className="absolute top-2.5 left-1/2 h-6 w-24 -translate-x-1/2 rounded-full bg-[#0b0d17]" />
         </div>
       </div>
 
       <div
-        className="animate-float absolute top-[22%] -start-4 flex items-center gap-2.5 rounded-2xl border bg-card/95 py-2.5 ps-2.5 pe-4 shadow-lg backdrop-blur sm:-start-14"
+        className="animate-float absolute top-[11%] -start-4 flex items-center gap-2.5 rounded-2xl border bg-card/95 py-2.5 ps-2.5 pe-4 shadow-lg sm:-start-14"
         aria-hidden="true"
       >
         <span className="flex size-9 items-center justify-center rounded-full bg-success-soft font-bold text-sm text-success-ink">
@@ -86,7 +122,7 @@ export function HeroPhone() {
       </div>
 
       <div
-        className="animate-float-delayed absolute -end-3 bottom-[26%] flex items-center gap-2 rounded-full border bg-card/95 py-2 ps-2 pe-4 shadow-lg backdrop-blur sm:-end-12"
+        className="animate-float-delayed absolute -end-3 bottom-[26%] flex items-center gap-2 rounded-full border bg-card/95 py-2 ps-2 pe-4 shadow-lg sm:-end-12"
         aria-hidden="true"
       >
         <span className="flex -space-x-2 rtl:space-x-reverse">
@@ -102,7 +138,8 @@ export function HeroPhone() {
         </span>
         <span className="flex items-center gap-1.5 font-semibold text-sm">
           <span className="rounded-full bg-success-soft px-2 py-0.5 text-success-ink">
-            12 {t("rsvp.going")}
+            {/* The same numbers as the invite in the phone ("18 people going"). */}
+            18 {t("rsvp.going")}
           </span>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-warning-ink">
             3 {t("rsvp.maybe")}

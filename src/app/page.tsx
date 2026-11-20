@@ -28,7 +28,7 @@ import { LIMITS } from "@/config/limits";
 import { publicPageMetadata } from "@/config/seo";
 import { SITE } from "@/config/site";
 import { HeroPhone } from "@/features/marketing/components/hero-phone";
-import { ThemeShowcase } from "@/features/marketing/components/theme-showcase";
+import { ThemeShowcase, ThemeShowcaseHint } from "@/features/marketing/components/theme-showcase";
 import { landingStructuredData, serializeJsonLd } from "@/features/marketing/structured-data";
 import { clientMessages, LANDING_NAMESPACES } from "@/i18n/client-messages";
 import { getServerTranslator } from "@/i18n/config";
@@ -105,7 +105,7 @@ function Hero() {
           <a
             href={SITE.repositoryUrl}
             rel="noopener"
-            className="group inline-flex min-h-11 animate-rise items-center gap-2 rounded-full border bg-card/80 py-1.5 ps-1.5 pe-3.5 sm:min-h-0 font-medium text-sm shadow-xs backdrop-blur transition-colors hover:border-brand-200"
+            className="group inline-flex min-h-11 animate-rise items-center gap-2 rounded-full border bg-card/90 py-1.5 ps-1.5 pe-3.5 sm:min-h-0 font-medium text-sm shadow-xs transition-colors hover:border-brand-200"
           >
             <span className="flex size-6 items-center justify-center rounded-full bg-brand-50 text-brand-700">
               <GitHubIcon className="size-3.5" />
@@ -116,7 +116,8 @@ function Hero() {
               aria-hidden="true"
             />
           </a>
-          <h1 className="heading animate-rise text-display" style={stagger(1)}>
+          {/* Moves in without fading: it's the page's largest text (see animate-settle). */}
+          <h1 className="heading animate-settle text-display" style={stagger(1)}>
             {t.rich("heroTitle", {
               em: (chunks) => (
                 <em className="font-normal font-serif text-[1.08em] text-brand-600 tracking-[-0.02em]">
@@ -154,7 +155,7 @@ function Hero() {
             ))}
           </ul>
         </div>
-        <div className="min-w-0 animate-pop" style={stagger(2)}>
+        <div className="min-w-0 animate-settle" style={stagger(2)}>
           <HeroPhone />
         </div>
       </div>
@@ -272,6 +273,7 @@ function Themes() {
           body={t("themesBody")}
         />
         <ThemeShowcase />
+        <ThemeShowcaseHint />
       </div>
     </section>
   );
@@ -441,10 +443,16 @@ function UseCases() {
             >
               <span
                 className="flex size-12 items-center justify-center rounded-2xl"
-                style={{
-                  background: item.theme.dark ? item.theme.backgroundSolid : item.theme.accentSoft,
-                  color: item.theme.accentInk,
-                }}
+                // A dark theme's tint is see-through: a pale wash of its accent instead, with its
+                // night colour for the icon, so all four tiles read as one set.
+                style={
+                  item.theme.dark
+                    ? {
+                        background: `color-mix(in oklch, ${item.theme.accent} 22%, white)`,
+                        color: item.theme.backgroundSolid,
+                      }
+                    : { background: item.theme.accentSoft, color: item.theme.accentInk }
+                }
               >
                 <item.icon className="size-5" aria-hidden="true" />
               </span>

@@ -738,7 +738,8 @@
       "sampleHost": "Yasmine",
       "samplePlace": "Papercup Café"
     },
-    "pickerLabel": "Invite theme"
+    "pickerLabel": "Invite theme",
+    "showcaseSwipe": "Swipe to see all ten"
   },
   "errors": {
     "unauthorized": "Please sign in to continue.",
