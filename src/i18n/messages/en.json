@@ -133,7 +133,8 @@
     "footerProject": "Project",
     "footerLegal": "Legal",
     "footerLicense": "Open source under AGPL-3.0",
-    "footerMade": "Made for friends who make plans."
+    "footerMade": "Made for friends who make plans.",
+    "appDescription": "Make an invite in a minute, share one link, and see who's coming. Guests answer without an account or an app."
   },
   "auth": {
     "signInTitle": "Welcome back",
@@ -910,7 +911,9 @@
         "title": "Changes and ending",
         "body": "We may update these terms and will update the date above when we do. You can stop using Comeby and delete your account at any time."
       }
-    ]
+    ],
+    "privacyDescription": "What Comeby stores about hosts and guests, how long it keeps it, and how to download or delete it.",
+    "termsDescription": "The rules for using Comeby: what you may invite people to, what we promise, and what we don't."
   },
   "admin": {
     "title": "Moderation",
@@ -974,7 +977,12 @@
     "cancelled": "Cancelled",
     "closed": "RSVPs closed",
     "ended": "This event has ended",
-    "alt": "Invitation"
+    "alt": "Invitation to {title}",
+    "landingAlt": "Comeby: free, beautiful invites for every hangout. Three sample invites in different themes.",
+    "sampleBirthday": "Lina's 20th",
+    "sampleHike": "Sunrise hike",
+    "sampleGameNight": "Game night",
+    "sampleWhen": "Sat · 8:00 PM"
   },
   "offline": {
     "title": "You're offline",

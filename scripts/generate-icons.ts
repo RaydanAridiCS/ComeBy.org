@@ -53,6 +53,32 @@ const outputs: { file: string; svg: string }[] = [
   { file: "badge-72.png", svg: icon(72, "none", 0.98) },
 ];
 
+/**
+ * A Windows .ico holding PNG images (supported by every browser in use since Windows Vista).
+ * Layout: a 6-byte header, a 16-byte entry per image, then the PNG files one after another.
+ */
+function icoFromPngs(images: { size: number; png: Buffer }[]): Buffer {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type: icon
+  header.writeUInt16LE(images.length, 4);
+  let offset = 6 + 16 * images.length;
+  const entries = images.map(({ size, png }) => {
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(size >= 256 ? 0 : size, 0); // width (0 means 256)
+    entry.writeUInt8(size >= 256 ? 0 : size, 1); // height
+    entry.writeUInt8(0, 2); // no palette
+    entry.writeUInt8(0, 3); // reserved
+    entry.writeUInt16LE(1, 4); // colour planes
+    entry.writeUInt16LE(32, 6); // bits per pixel
+    entry.writeUInt32LE(png.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += png.length;
+    return entry;
+  });
+  return Buffer.concat([header, ...entries, ...images.map((image) => image.png)]);
+}
+
 async function main(): Promise<void> {
   const publicDir = path.join(process.cwd(), "public");
   for (const output of outputs) {
@@ -62,6 +88,18 @@ async function main(): Promise<void> {
   }
   await writeFile(path.join(process.cwd(), "src", "app", "icon.svg"), icon(64, "tile", 0.72));
   console.log("✓ src/app/icon.svg");
+  // For browsers and crawlers that ask for /favicon.ico by name. Next links it automatically.
+  const sizes = [16, 32, 48];
+  const pngs = await Promise.all(
+    sizes.map(async (size) => ({
+      size,
+      png: await sharp(Buffer.from(icon(size, "tile", 0.72)))
+        .png()
+        .toBuffer(),
+    })),
+  );
+  await writeFile(path.join(process.cwd(), "src", "app", "favicon.ico"), icoFromPngs(pngs));
+  console.log("✓ src/app/favicon.ico");
 }
 
 void main();

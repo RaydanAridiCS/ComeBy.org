@@ -14,8 +14,10 @@ import {
   Users,
   UserX,
 } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import type { CSSProperties, ReactNode } from "react";
 import { LogoTile } from "@/components/brand/logo";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -23,10 +25,14 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LIMITS } from "@/config/limits";
+import { publicPageMetadata } from "@/config/seo";
 import { SITE } from "@/config/site";
 import { HeroPhone } from "@/features/marketing/components/hero-phone";
 import { ThemeShowcase } from "@/features/marketing/components/theme-showcase";
+import { landingStructuredData, serializeJsonLd } from "@/features/marketing/structured-data";
 import { clientMessages, LANDING_NAMESPACES } from "@/i18n/client-messages";
+import { getServerTranslator } from "@/i18n/config";
+import { absoluteUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import { THEME_LIST, THEME_TOKENS } from "@/themes";
 import { bricolage } from "./brand-font";
@@ -507,9 +513,37 @@ function FinalCta() {
   );
 }
 
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("landing");
+  return publicPageMetadata({
+    path: "/",
+    title: { absolute: t("metaTitle") },
+    shareTitle: t("metaTitle"),
+    description: SITE.description,
+    siteName: SITE.name,
+    imageAlt: getServerTranslator()("og.landingAlt"),
+  });
+}
+
+/** What the site is, for search engines. The landing page is the only page with it. */
+async function StructuredData() {
+  const t = await getTranslations("landing");
+  const json = serializeJsonLd(
+    landingStructuredData({ url: absoluteUrl("/"), appDescription: t("appDescription") }),
+  );
+  return (
+    <script
+      type="application/ld+json"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD built from our own constants, with < and > escaped by serializeJsonLd
+      dangerouslySetInnerHTML={{ __html: json }}
+    />
+  );
+}
+
 export default async function LandingPage() {
   return (
     <NextIntlClientProvider messages={await clientMessages(LANDING_NAMESPACES)}>
+      <StructuredData />
       <div className={cn(bricolage.variable, "contents")}>
         <SiteHeader />
         <main

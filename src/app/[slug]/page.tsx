@@ -64,16 +64,31 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
     return { title: t("hiddenTitle"), robots: { index: false } };
   }
   const t = await getTranslations("eventPage");
+  const tOg = await getTranslations("og");
   const when = `${formatEventDay(event.startsAt, event.timezone)} · ${formatEventTime(event.startsAt, event.timezone)}`;
   const description = `${when} · ${t("hostedBy", { name: event.hostName })}`;
+  // Drawn by ./preview.png/route.tsx in the event's theme.
+  const image = {
+    url: `/${event.slug}/preview.png`,
+    width: 1200,
+    height: 630,
+    type: "image/png",
+    alt: tOg("alt", { title: event.title }),
+  };
   return {
     title: event.title,
     description,
     // Invites are private by default: keep them out of search engines.
     robots: { index: false, follow: false },
     alternates: { canonical: eventUrl(event.slug) },
-    openGraph: { title: event.title, description, url: eventUrl(event.slug), type: "website" },
-    twitter: { card: "summary_large_image", title: event.title, description },
+    openGraph: {
+      title: event.title,
+      description,
+      url: eventUrl(event.slug),
+      type: "website",
+      images: [image],
+    },
+    twitter: { card: "summary_large_image", title: event.title, description, images: [image] },
   };
 }
 

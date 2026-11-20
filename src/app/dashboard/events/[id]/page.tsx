@@ -9,13 +9,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EventDashboard } from "@/features/dashboard/components/event-dashboard";
 import { toDashboardData } from "@/features/dashboard/dto";
 import { fileUrl } from "@/server/adapters/storage";
-import { requireUser } from "@/server/auth/session";
+import { getCurrentUser, requireUser } from "@/server/auth/session";
 import { isAppError } from "@/server/errors";
-import { rsvpService } from "@/server/services";
+import { eventService, rsvpService } from "@/server/services";
 
-export async function generateMetadata(): Promise<Metadata> {
+/**
+ * The tab says which event it is ("Lina's 20th · Comeby"), so several open events can be told
+ * apart. It reads the session, so it streams in at request time like the rest of the page;
+ * anyone who isn't the host gets the generic title (and the page itself refuses them).
+ */
+export async function generateMetadata({
+  params,
+}: Pick<PageProps<"/dashboard/events/[id]">, "params">): Promise<Metadata> {
   const t = await getTranslations("nav");
-  return { title: t("dashboard") };
+  const { id } = await params;
+  const user = await getCurrentUser();
+  if (!user || !z.uuid().safeParse(id).success) return { title: t("dashboard") };
+  const event = await eventService.getOwned(user.id, id).catch(() => null);
+  return { title: event?.title ?? t("dashboard") };
 }
 
 async function EventDashboardLoader({

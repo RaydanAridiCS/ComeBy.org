@@ -100,7 +100,7 @@ Set for every response in `next.config.ts`:
 
 - All input is validated with Zod in the server action or route handler before it reaches a service.
 - Database access goes through Drizzle with bound parameters.
-- React escapes output. There is no `dangerouslySetInnerHTML` anywhere in `src`.
+- React escapes output. The one `dangerouslySetInnerHTML` in `src` is the landing page's JSON-LD (`src/app/page.tsx`): it is built from our own constants and serialised by `serializeJsonLd` (`src/features/marketing/structured-data.ts`), which escapes `<`, `>`, `&` and the line separators so nothing can close the script tag. Don't add another without the same care.
 - **Uploads**: cover images must be JPEG, PNG or WebP, at most 5 MB and 40 megapixels. sharp re-encodes them to WebP within 1600 × 1600 px, which strips metadata (including GPS location) and rejects anything that isn't a real image. Storage keys must match a strict pattern (`covers/<id>.webp`), which rules out path traversal.
 - **CSV export**: cells starting with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with an apostrophe so spreadsheets don't run them as formulas.
 - **Redirects** after sign-in only go to paths inside the app (`src/features/auth/safe-next.ts`).

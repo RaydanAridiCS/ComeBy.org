@@ -11,9 +11,8 @@ import { formatDateParts, formatEventDay, formatEventTime } from "@/lib/dates";
 import { THEME_TOKENS, type ThemeTokens } from "@/themes";
 import { OgArt } from "@/themes/og-art";
 
-export const alt = "Invitation";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+/** The link-preview image's size; the invite's metadata names it (`previewImage`). */
+const size = { width: 1200, height: 630 };
 
 // Static TTFs (see src/themes/og-fonts/README.md). Literal paths so the build traces them.
 const fonts = Promise.all([
@@ -51,10 +50,12 @@ function titleSize(title: string, scale: number): number {
 
 /**
  * The preview card shown when an invite link is pasted into WhatsApp, iMessage,
- * Instagram and others. Uses the event's theme colours, art and display font.
+ * Instagram and others. Uses the event's theme colours, art and display font. Served at
+ * `/<slug>/preview.png` and named, with its alt text, by the invite's metadata. A hidden or
+ * unknown invite gets the plain Comeby card.
  */
-export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export async function GET(_request: Request, context: RouteContext<"/[slug]/preview.png">) {
+  const { slug } = await context.params;
   const t = getServerTranslator();
   const event = await getPublicEvent(slug.toLowerCase());
   const theme = THEME_TOKENS[event?.theme ?? "confetti"];

@@ -33,7 +33,7 @@ An invite's theme sets its colours, display font, card surface and art. There ar
   - `ThemeBackdrop` is the scenery behind the card, `fixed` on the invite page.
 - `src/features/rsvp/components/invite-card.tsx` (`InviteCard`) is the invitation itself. The invite page and the event-form preview both use it.
 - `src/themes/invite-mini.tsx` (`InviteMini`) is a miniature invite for the theme picker and the landing page. It's sized in container units, so it scales with its box.
-- `src/themes/og-art.tsx` plus `src/app/[slug]/opengraph-image.tsx` draw the 1200×630 link-preview image:
+- `src/themes/og-art.tsx` plus `src/app/[slug]/preview.png/route.tsx` draw the 1200×630 link-preview image:
   - it shows the same scene, rendered by `next/og`, which only understands inline styles and plain SVG;
   - its fonts are static TTFs in `src/themes/og-fonts/`.
 - Display fonts are self-hosted by `next/font` (`src/app/fonts.ts`) with `preload: false`, so a browser only downloads a theme font when a page uses it.
@@ -48,4 +48,4 @@ An invite's theme sets its colours, display font, card surface and art. There ar
    - a fixed sample date in `invite-mini.tsx`.
 4. Add `themes.<id>.name`, `tagline`, `sampleTitle` and `sampleHost` to every message catalogue.
 5. Run `pnpm run check:contrast`. Every check must pass (WCAG AA), including the theme's email colours (`emailPalette` in `src/emails/palette.ts`, derived from the accent). CI runs it too.
-6. Check it on a phone in the invite page, the theme picker and the preview image (`/<slug>/opengraph-image`). Pages must stay light.
+6. Check it on a phone in the invite page, the theme picker and the preview image (`/<slug>/preview.png`). Pages must stay light.
