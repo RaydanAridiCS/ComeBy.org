@@ -1,6 +1,7 @@
 import { LIMITS } from "@/config/limits";
 import { logger } from "@/lib/logger";
 import { AppError } from "../errors";
+import { signalDashboards } from "./dashboard-signal";
 import { DAY_MS, type ServiceDeps } from "./deps";
 
 const REPORTS_PER_NETWORK_PER_DAY = 10;
@@ -37,6 +38,7 @@ export function createReportService(deps: ServiceDeps) {
       logger.warn({ eventId: event.id, reason: input.reason, total }, "Event reported");
       if (total >= LIMITS.reportsBeforeAutoHide && !event.hiddenAt) {
         await repos.events.update(event.id, { hiddenAt: now() });
+        await signalDashboards(repos, event.id);
         logger.warn({ eventId: event.id }, "Event auto-hidden after reports; needs review");
         await jobs.enqueue("moderation.event-hidden", { eventId: event.id });
       }

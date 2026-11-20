@@ -1,6 +1,7 @@
 import { logger } from "@/lib/logger";
 import { AppError } from "../errors";
 import type { EventRecord } from "../repositories/types";
+import { signalDashboards } from "./dashboard-signal";
 import type { ServiceDeps } from "./deps";
 
 const QUEUE_LIMIT = 100;
@@ -43,6 +44,7 @@ export function createAdminService(deps: ServiceDeps) {
         });
       });
       logger.info({ eventId: event.id, adminId: actor.id }, "Admin restored event");
+      await signalDashboards(repos, event.id);
       return event;
     },
 

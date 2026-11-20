@@ -15,6 +15,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "@/db/client";
+import { EVENT_CHANGES_CHANNEL } from "@/db/event-changes-channel";
 import { events, rsvps } from "@/db/schema";
 import type { EventRepository } from "../interfaces";
 import type { EventWithStats, RsvpStats } from "../types";
@@ -190,6 +191,10 @@ export function createEventRepository(db: DatabaseOrTransaction): EventRepositor
         .where(and(eq(events.id, id), isNull(events.nudgeSentAt)))
         .returning({ id: events.id });
       return rows.length > 0;
+    },
+
+    async notifyChanged(id) {
+      await db.execute(sql`select pg_notify(${EVENT_CHANGES_CHANNEL}, ${id})`);
     },
   };
 }

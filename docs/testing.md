@@ -35,7 +35,9 @@ pnpm run test:integration
 - Test files run one at a time because they share that database.
 - To use a different PostgreSQL server, set `TEST_DATABASE_ADMIN_URL` to a connection that may create and drop databases.
 
-Use this suite for anything whose correctness depends on SQL: the reminder and purge queries, atomic claims, row locks, cascades.
+Use this suite for anything whose correctness depends on SQL: the reminder and purge queries, atomic claims, row locks, cascades, and `LISTEN`/`NOTIFY` (`realtime.test.ts`: a response notifies its event, a rolled-back one doesn't).
+
+The default admin URL is the docker compose Postgres on port 5432. On a machine where that port belongs to something else, set `TEST_DATABASE_ADMIN_URL`.
 
 ## End-to-end tests
 
@@ -67,6 +69,8 @@ Playwright drives Chromium through real flows: signing up (reading the confirmat
 `tests/e2e/event-page.spec.ts` checks the host's event page: "Copy link" and WhatsApp on the first screen (on a phone too), the QR code from the "More" menu, a response that shows in the list but not again in Activity while a changed answer does, the meters hidden far from a limit but always in Settings, and the event list's "1 going".
 
 `tests/e2e/installable.spec.ts` checks the installable app: the service worker registers on the dashboard and controls it, an offline page load shows the offline page and "Try again" works once back online, no cache exists afterwards, a guest opening an invite gets no worker, the install offer waits for the first event and stays dismissed (headless Chromium never decides a site is installable, so the test fires a stand-in `beforeinstallprompt`), and the manifest's icons and screenshots exist. The rule for which requests the worker handles is unit-tested in `tests/unit/service-worker.test.ts`.
+
+`tests/e2e/realtime.spec.ts` checks the live event page: a guest's response appears in well under the 15-second poll; with the stream blocked it polls and says "Updates every 15 s"; offline it says it can't reach the server and recovers when the connection returns; and a session that ends shows "You're signed out" instead of new data. The subscriber registry and which changes send a signal are unit-tested in `tests/unit/realtime.test.ts`.
 
 `tests/e2e/first-run.spec.ts` follows a new host from the confirmation link to the share panel (the tip, closing it for good, nothing in between), a confirmation link that carries a `next` page, the "Nothing coming up" state for a host with only past events, and the public header for a signed-in host.
 

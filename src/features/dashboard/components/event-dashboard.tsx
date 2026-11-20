@@ -11,26 +11,34 @@ import { SITE } from "@/config/site";
 import type { ThemeId } from "@/features/events/schema";
 import { ThemeHeroArt } from "@/themes/decorations";
 import type { DashboardData } from "../dto";
+import { useEventStream } from "../use-event-stream";
 import { ActivityFeed } from "./activity-feed";
 import { EventActions } from "./event-actions";
 import { EventStateBadge } from "./event-status-badges";
 import { InviteReadyPanel } from "./invite-ready-panel";
+import { LiveStatus, type LiveStatusValue } from "./live-status";
 import { NudgeCard } from "./nudge-card";
 import { ResponsesTable } from "./responses-table";
 import { ShareCard, ShareRow, UpdateMessageCard } from "./share-card";
 import { StatsCards } from "./stats-cards";
 
-const REFRESH_MS = 15_000;
+/** How often the page asks for fresh data when it has no stream. */
+const POLL_MS = 15_000;
+
+/** The server no longer accepts this session (signed out elsewhere, or expired). */
+class SignedOutError extends Error {}
 
 async function fetchDashboard(eventId: string): Promise<DashboardData> {
   const response = await fetch(`/api/events/${eventId}/live`, { cache: "no-store" });
+  if (response.status === 401) throw new SignedOutError("Signed out");
   if (!response.ok) throw new Error(`Dashboard refresh failed: ${response.status}`);
   return (await response.json()) as DashboardData;
 }
 
 /**
- * The host's view of one event. Starts from server-rendered data and refreshes
- * itself every few seconds, so new responses appear without reloading.
+ * The host's view of one event. Starts from server-rendered data and keeps itself fresh:
+ * a server-sent "something changed" signal triggers a refetch (ADR 0020), and when the
+ * stream is unavailable it polls every 15 seconds instead.
  */
 export function EventDashboard({
   initialData,
@@ -66,13 +74,35 @@ export function EventDashboard({
     );
   }, [queryClient, initialData]);
 
-  const { data } = useQuery({
+  const stream = useEventStream(
+    initialData.event.id,
+    () => void queryClient.refetchQueries({ queryKey: ["event-dashboard", initialData.event.id] }),
+  );
+  const query = useQuery({
     queryKey,
     queryFn: () => fetchDashboard(initialData.event.id),
     initialData,
-    refetchInterval: REFRESH_MS,
+    // With the stream open, signals drive refetches; without it, poll.
+    refetchInterval: stream === "open" ? false : POLL_MS,
     refetchIntervalInBackground: false,
+    // Try even when the browser says it's offline (the default pauses instead), so a failed
+    // refresh is reported rather than silently waited out.
+    networkMode: "always",
+    // One quick retry, then say so: the status must not claim "live" over stale numbers.
+    retry: (failures, error) => !(error instanceof SignedOutError) && failures < 1,
   });
+  const { data, refetch } = query;
+
+  const status: LiveStatusValue =
+    query.error instanceof SignedOutError
+      ? "signedOut"
+      : query.isError
+        ? "offline"
+        : stream === "open"
+          ? "live"
+          : stream === "down"
+            ? "polling"
+            : "connecting";
 
   const { event } = data;
   // Only a live event can get new responses, so only it shows "Updates live" and reminders.
@@ -125,15 +155,13 @@ export function EventDashboard({
                   <p className="text-muted-foreground">{event.when}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <EventStateBadge state={event.state} />
-                    {live ? (
-                      <span className="inline-flex items-center gap-2 rounded-full bg-success-soft px-2.5 py-1 font-semibold text-success-ink text-xs">
-                        <span className="relative flex size-2" aria-hidden="true">
-                          <span className="absolute inset-0 animate-ping-soft rounded-full bg-success" />
-                          <span className="relative size-2 rounded-full bg-success" />
-                        </span>
-                        {t("eventDashboard.liveUpdates")}
-                      </span>
-                    ) : null}
+                    <LiveStatus
+                      status={status}
+                      updatedAt={query.dataUpdatedAt}
+                      showLive={live}
+                      onRetry={() => void refetch()}
+                      signInHref={`/login?next=${encodeURIComponent(`/dashboard/events/${event.id}`)}`}
+                    />
                   </div>
                 </div>
                 <EventActions event={event} />

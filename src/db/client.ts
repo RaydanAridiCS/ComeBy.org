@@ -17,10 +17,16 @@ const globalForDb = globalThis as unknown as {
   comebyDb?: Database;
 };
 
+/**
+ * The postgres.js client under Drizzle. Only `src/db` uses it directly (for `LISTEN`, in
+ * `event-changes.ts`); everything else goes through repositories.
+ */
+export const sqlClient =
+  globalForDb.comebySql ?? postgres(env.DATABASE_URL, { max: 10, onnotice: () => {} });
+if (env.NODE_ENV !== "production") globalForDb.comebySql = sqlClient;
+
 function createDatabase(): Database {
-  const sql = globalForDb.comebySql ?? postgres(env.DATABASE_URL, { max: 10, onnotice: () => {} });
-  if (env.NODE_ENV !== "production") globalForDb.comebySql = sql;
-  return drizzle({ client: sql, schema, casing: "snake_case" });
+  return drizzle({ client: sqlClient, schema, casing: "snake_case" });
 }
 
 /**

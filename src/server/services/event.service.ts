@@ -4,6 +4,7 @@ import { startOfUtcMonth, zonedInputToDate } from "@/lib/dates";
 import { generateSlug } from "@/lib/slug";
 import { AppError, LimitReachedError } from "../errors";
 import type { EventPatch, EventRecord, NewEventRecord } from "../repositories/types";
+import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
 import { collectNudgeRecipients } from "./nudge-recipients";
 
@@ -217,6 +218,7 @@ export function createEventService(deps: ServiceDeps) {
         await tx.activity.add({ eventId, type: "event_updated", data: { changes } });
         return updated;
       });
+      await signalDashboards(repos, eventId);
 
       const emailed =
         options.notifyGuests &&
@@ -239,13 +241,16 @@ export function createEventService(deps: ServiceDeps) {
         return updated;
       });
       await queueGuestUpdate(event, "cancelled", []);
+      await signalDashboards(repos, eventId);
       return event;
     },
 
     async setRsvpClosed(hostId: string, eventId: string, closed: boolean): Promise<EventRecord> {
       const event = await getOwned(hostId, eventId);
       if (event.status === "cancelled") throw new AppError("event_cancelled");
-      return repos.events.update(eventId, { rsvpClosed: closed });
+      const updated = await repos.events.update(eventId, { rsvpClosed: closed });
+      await signalDashboards(repos, eventId);
+      return updated;
     },
 
     /**
@@ -282,6 +287,7 @@ export function createEventService(deps: ServiceDeps) {
         }
         await tx.invitees.addMany(event.id, invitees);
       });
+      await signalDashboards(repos, event.id);
       await jobs.enqueue("guests.nudge", { eventId: event.id });
       return { recipients: recipients.length };
     },

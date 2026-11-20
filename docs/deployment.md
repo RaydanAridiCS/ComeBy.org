@@ -41,7 +41,7 @@ Day-to-day running (backups, monitoring, upgrades, troubleshooting) is in [opera
 
 ### Run one instance
 
-The background workers run inside the web process, and Better Auth's rate limiter keeps its counters in memory. Both assume a single app instance. Do not scale the application to several replicas without first reading [ADR 0003](adr/0003-postgres-for-everything.md).
+The background workers run inside the web process, Better Auth's rate limiter keeps its counters in memory, and the dashboard's live updates keep their subscribers in memory ([ADR 0020](adr/0020-realtime-dashboard-sse.md)). All assume a single app instance. Do not scale the application to several replicas without first reading [ADR 0003](adr/0003-postgres-for-everything.md).
 
 ### About `docker-compose.prod.yml`
 
@@ -53,6 +53,7 @@ The repository also contains `docker-compose.prod.yml`, which runs the app and P
 - Cache rules: let Cloudflare cache `/_next/static/*` and the R2 domain; don't cache HTML.
 - Keep the site **proxied** (orange cloud), and make sure the server only accepts web traffic that comes through Cloudflare (a firewall rule that allows only Cloudflare's IP ranges, or a Cloudflare Tunnel). The app reads the visitor's address from the `cf-connecting-ip` header and trusts it. If the server can be reached directly, anyone can send that header themselves and get around every per-network limit. See [security.md](security.md#client-ip-and-rate-limits).
 - Turnstile: create a widget for `comeby.org` and set both keys.
+- **Long-lived responses.** The event dashboard keeps a server-sent-event stream open (`/api/events/<id>/stream`, [ADR 0020](adr/0020-realtime-dashboard-sse.md)). It sends `Content-Type: text/event-stream`, `Cache-Control: private, no-store, no-transform` and `X-Accel-Buffering: no`, a heartbeat every 20 seconds, and ends each stream after 4 minutes. Cloudflare passes `text/event-stream` through without buffering and its idle timeout (100 seconds) is well above the heartbeat; don't add a cache rule or a Worker on `/api/*`. The proxy in front of the app (Coolify's) must not buffer responses and must allow a response to last at least 4 minutes. If either gets in the way, the page falls back to polling every 15 seconds and its status says so. **Not yet tested behind Cloudflare.**
 
 ## 4. Before launch checklist
 

@@ -18,6 +18,7 @@ import { sendPush } from "../adapters/push";
 import { adminEmails } from "../auth/admin-policy";
 import type { JobPayloads } from "../jobs/types";
 import type { EventRecord } from "../repositories/types";
+import { signalDashboards } from "./dashboard-signal";
 import { DAY_MS, HOUR_MS, type ServiceDeps } from "./deps";
 import { queueEmail, unsubscribeLinks } from "./email.service";
 import { collectNudgeRecipients } from "./nudge-recipients";
@@ -259,6 +260,7 @@ export function createNotificationService(deps: ServiceDeps) {
         type: "nudge_sent",
         data: { recipients: recipients.length },
       });
+      await signalDashboards(repos, event.id);
     },
 
     /** Tells every operator that an event was hidden automatically and needs review. */

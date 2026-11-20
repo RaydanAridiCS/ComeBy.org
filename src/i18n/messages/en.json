@@ -466,7 +466,12 @@
     "readLess": "Show less",
     "activityShowAll": "Show all {count}",
     "activityShowLess": "Show less",
-    "sortBy": "Sort: {order}"
+    "sortBy": "Sort: {order}",
+    "statusPolling": "Updates every 15 s",
+    "statusOffline": "Can't reach the server · last updated {time}",
+    "statusRetry": "Try again",
+    "statusSignedOut": "You're signed out",
+    "statusSignIn": "Sign in again"
   },
   "status": {
     "going": "Going",

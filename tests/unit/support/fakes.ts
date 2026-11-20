@@ -75,6 +75,8 @@ export type FakeWorld = {
   audit: AuditEntryRecord[];
   reportRows: { eventId: string }[];
   inviteeEmails: Map<string, string[]>;
+  /** Event ids passed to `events.notifyChanged`, in order. */
+  changeNotifications: string[];
   setNow: (date: Date) => void;
 };
 
@@ -91,6 +93,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
   const audit: AuditEntryRecord[] = [];
   const reportRows: { eventId: string }[] = [];
   const inviteeEmails = new Map<string, string[]>();
+  const changeNotifications: string[] = [];
 
   /** Mirrors the real reminder query: going or maybe, has an email, not yet reminded, not brand new. */
   const isOwedReminder = (rsvp: RsvpRecord, eventId: string, respondedBefore: Date) =>
@@ -183,6 +186,9 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
         if (!event || event.nudgeSentAt) return false;
         events.set(id, { ...event, nudgeSentAt: at });
         return true;
+      },
+      notifyChanged: async (id) => {
+        changeNotifications.push(id);
       },
     },
     rsvps: {
@@ -420,6 +426,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
     audit,
     reportRows,
     inviteeEmails,
+    changeNotifications,
     setNow: (date) => {
       now = date;
     },

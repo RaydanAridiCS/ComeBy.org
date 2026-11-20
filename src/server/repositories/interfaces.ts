@@ -55,6 +55,11 @@ export interface EventRepository {
   ): Promise<EventRecord[]>;
   /** Marks the event as nudged. Returns `false` when it already was (so only one caller wins). */
   claimNudge(id: string, now: Date): Promise<boolean>;
+  /**
+   * Tells open dashboards of this event that something changed (Postgres `NOTIFY`, payload: the
+   * id only). Inside a transaction it is delivered when the transaction commits.
+   */
+  notifyChanged(id: string): Promise<void>;
 }
 
 export interface RsvpRepository {

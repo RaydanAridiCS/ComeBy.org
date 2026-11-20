@@ -5,6 +5,7 @@ import type { RsvpFormValues } from "@/features/rsvp/schema";
 import { AppError, LimitReachedError } from "../errors";
 import type { EventRecord, RsvpRecord } from "../repositories/types";
 import { randomToken, safeEqualHex, sha256 } from "../security/crypto";
+import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
 
 /** Why an event isn't accepting responses right now, or null when it is. */
@@ -116,6 +117,7 @@ export function createRsvpService(deps: ServiceDeps) {
       });
       await tx.rsvps.delete(rsvp.id);
     });
+    await signalDashboards(repos, rsvp.eventId);
   }
 
   return {
@@ -168,6 +170,7 @@ export function createRsvpService(deps: ServiceDeps) {
           });
           return updated;
         });
+        await signalDashboards(repos, event.id);
         if (existing.status !== rsvp.status) {
           await jobs.enqueue("host.rsvp-alert", {
             eventId: event.id,
@@ -200,6 +203,7 @@ export function createRsvpService(deps: ServiceDeps) {
         });
         return created;
       });
+      await signalDashboards(repos, event.id);
       await jobs.enqueue("host.rsvp-alert", {
         eventId: event.id,
         rsvpId: rsvp.id,

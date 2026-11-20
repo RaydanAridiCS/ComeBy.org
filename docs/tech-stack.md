@@ -23,7 +23,7 @@ Every choice below serves the [product principles](business-plan.md#5-product-pr
 | Styling | **Tailwind CSS 4** | Required by shadcn; invite themes are CSS variables on top. |
 | Animation | **Motion** (`motion/react`, `LazyMotion`) | The confetti burst on "You're in!". Loaded lazily and skipped for reduced-motion users. |
 | Client state | **Zustand** | UI-only state such as response filters (sort order persisted). Never a copy of server data. |
-| Server state | **TanStack Query** | Auto-refreshes the host dashboard every 15 seconds. |
+| Server state | **TanStack Query** | Keeps the host's event page fresh: refetches on each server-sent "changed" signal (Postgres `LISTEN`/`NOTIFY`, [ADR 0020](adr/0020-realtime-dashboard-sse.md)), or every 15 seconds when the stream is unavailable. |
 | Forms | **React Hook Form** + Zod resolver | Fast forms with shared validation. |
 | Translations | **next-intl** | English only for now, but every string goes through it. |
 | Toasts | **Sonner** | Success and error messages after host actions. |

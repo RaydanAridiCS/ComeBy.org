@@ -2,7 +2,7 @@
 
 Every page and route handler under `src/app`, grouped by who uses it. There is no `middleware.ts` or `proxy.ts`: each page, action and handler does its own checks.
 
-Mutations are **server actions**, not HTTP endpoints, and are listed at the end. The route handlers below exist for things a server action can't do: file downloads, redirects, polling, and calls from other services.
+Mutations are **server actions**, not HTTP endpoints, and are listed at the end. The route handlers below exist for things a server action can't do: file downloads, redirects, live updates, and calls from other services.
 
 ## Public pages
 
@@ -65,7 +65,8 @@ The guest is identified by the edit-credential cookie for that event; there is n
 
 | Method and path | Returns | Notes |
 |---|---|---|
-| `GET /api/events/<id>/live` | The dashboard's data as JSON | Polled by the event dashboard every 15 seconds. `401` signed out, `403` not the host, `404` unknown |
+| `GET /api/events/<id>/live` | The dashboard's data as JSON | Fetched by the event dashboard on each signal from `stream`, or every 15 seconds when it has no stream. `401` signed out, `403` not the host, `404` unknown |
+| `GET /api/events/<id>/stream` | Server-sent events: `ready` on connect, then `change` (empty body) whenever the event changes | The host's event dashboard ([ADR 0020](adr/0020-realtime-dashboard-sse.md)). Closes after 4 minutes so the browser reconnects and is checked again; heartbeat comment every 20 seconds. `401`, `403`, `404` as `live`; `429` past 6 open streams per host |
 | `GET /api/events/<id>/export` | Every response as a CSV file | See below |
 | `GET /api/account/export` | Everything about the host's account as a JSON file | See below |
 | `* /api/auth/*` | Better Auth's own endpoints | Sign-in, sign-up, sessions, password and email changes, the Google callback |
