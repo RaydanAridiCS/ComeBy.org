@@ -15,17 +15,10 @@ import {
 } from "react-email";
 import { getServerTranslator } from "@/i18n/config";
 import { absoluteUrl } from "@/lib/share";
+import { COMEBY_PALETTE, EMAIL_COLORS as colors, type EmailPalette } from "./palette";
 
-// Comeby Cobalt. Plain hex values: email clients don't support CSS variables.
-const colors = {
-  background: "#f4f6fb",
-  card: "#ffffff",
-  text: "#0e1324",
-  muted: "#5b6275",
-  accent: "#224bb2",
-  accentSoft: "#eef3ff",
-  border: "#e3e7f0",
-};
+const FONT_STACK =
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 export const emailStyles = {
   paragraph: { fontSize: "16px", lineHeight: "24px", color: colors.text, margin: "0 0 16px" },
@@ -45,16 +38,6 @@ export const emailStyles = {
     fontWeight: 600,
     margin: "0 0 12px",
   },
-  quote: {
-    fontSize: "15px",
-    lineHeight: "22px",
-    color: colors.text,
-    margin: "0 0 16px",
-    padding: "12px 16px",
-    background: colors.background,
-    borderLeft: `3px solid ${colors.accent}`,
-    borderRadius: "12px",
-  },
 };
 
 type EmailLayoutProps = {
@@ -65,6 +48,10 @@ type EmailLayoutProps = {
   footnote?: string;
   /** Adds an "Unsubscribe" link to the footer. Required on every non-transactional email. */
   unsubscribeUrl?: string;
+  /** The event theme's colours (`emailPalette`). Host and account emails keep Comeby's. */
+  palette?: EmailPalette;
+  /** Why this person got the email, when it isn't the usual "activity on comeby.org". */
+  footerReason?: string;
 };
 
 /** Shared frame for every Comeby email: logo, heading, body, button, footer. */
@@ -75,17 +62,25 @@ export function EmailLayout({
   action,
   footnote,
   unsubscribeUrl,
+  palette = COMEBY_PALETTE,
+  footerReason,
 }: EmailLayoutProps) {
   const t = getServerTranslator();
   return (
     <Html lang="en">
-      <Head />
+      <Head>
+        {/* Phone mail apps that render HTML at a desktop width otherwise shrink it to a tiny card. */}
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Designed for light mode only: asks mail apps not to invert it on their own. */}
+        <meta name="color-scheme" content="light" />
+        <meta name="supported-color-schemes" content="light" />
+        <style>{":root { color-scheme: light; supported-color-schemes: light; }"}</style>
+      </Head>
       <Preview>{preview}</Preview>
       <Body
         style={{
           backgroundColor: colors.background,
-          fontFamily:
-            "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+          fontFamily: FONT_STACK,
           margin: 0,
           padding: "32px 0",
         }}
@@ -105,7 +100,7 @@ export function EmailLayout({
                 verticalAlign: "middle",
                 marginLeft: "10px",
                 fontSize: "22px",
-                fontWeight: 800,
+                fontWeight: 700,
                 letterSpacing: "-0.6px",
                 color: colors.text,
               }}
@@ -121,7 +116,7 @@ export function EmailLayout({
               overflow: "hidden",
             }}
           >
-            <Section style={{ backgroundColor: colors.accent, height: "6px", lineHeight: "6px" }}>
+            <Section style={{ backgroundColor: palette.accent, height: "6px", lineHeight: "6px" }}>
               &nbsp;
             </Section>
             <Section style={{ padding: "32px 28px" }}>
@@ -130,8 +125,8 @@ export function EmailLayout({
                 style={{
                   fontSize: "24px",
                   lineHeight: "32px",
-                  fontWeight: 800,
-                  letterSpacing: "-0.4px",
+                  fontWeight: 700,
+                  letterSpacing: "-0.3px",
                   color: colors.text,
                   margin: "0 0 16px",
                 }}
@@ -140,14 +135,16 @@ export function EmailLayout({
               </Heading>
               {children}
               {action ? (
+                // A pill like the app's buttons, at least 48 px tall to a thumb.
                 <Button
                   href={action.href}
                   style={{
-                    backgroundColor: colors.accent,
-                    color: "#ffffff",
-                    borderRadius: "14px",
-                    padding: "14px 26px",
+                    backgroundColor: palette.accent,
+                    color: palette.onAccent,
+                    borderRadius: "999px",
+                    padding: "14px 28px",
                     fontSize: "15px",
+                    lineHeight: "20px",
                     fontWeight: 700,
                     textDecoration: "none",
                     display: "inline-block",
@@ -163,12 +160,22 @@ export function EmailLayout({
             </Section>
           </Section>
           <Hr style={{ borderColor: colors.border, margin: "28px 0 14px" }} />
-          <Text style={{ ...emailStyles.muted, textAlign: "center" }}>{t("emails.footer")}</Text>
+          <Text style={{ ...emailStyles.muted, textAlign: "center" }}>
+            {footerReason ?? t("emails.footer")}
+          </Text>
           {unsubscribeUrl ? (
-            <Text style={{ ...emailStyles.muted, textAlign: "center" }}>
+            // A tall line, so the link is easy to hit even where padding is ignored.
+            <Text
+              style={{
+                ...emailStyles.muted,
+                textAlign: "center",
+                lineHeight: "44px",
+                margin: "0",
+              }}
+            >
               <Link
                 href={unsubscribeUrl}
-                style={{ color: colors.muted, textDecoration: "underline" }}
+                style={{ color: colors.muted, textDecoration: "underline", padding: "12px 8px" }}
               >
                 {t("emails.unsubscribe")}
               </Link>
@@ -180,15 +187,28 @@ export function EmailLayout({
   );
 }
 
-/** "When / Where" block used by RSVP, update and cancellation emails. */
-export function EventDetails({ when, where }: { when: string; where: string | null }) {
+/*
+ * The palette is passed as a prop, not through React context: these modules are part of the
+ * server graph, where `createContext` isn't allowed.
+ */
+
+/** "When / Where" block used by RSVP, update, reminder and nudge emails. */
+export function EventDetails({
+  when,
+  where,
+  palette = COMEBY_PALETTE,
+}: {
+  when: string;
+  where: string | null;
+  palette?: EmailPalette;
+}) {
   const t = getServerTranslator();
   return (
     <Section
       style={{
         margin: "0 0 20px",
         padding: "16px 18px 4px",
-        backgroundColor: colors.accentSoft,
+        backgroundColor: palette.accentSoft,
         borderRadius: "16px",
       }}
     >
@@ -201,5 +221,31 @@ export function EventDetails({ when, where }: { when: string; where: string | nu
         </>
       ) : null}
     </Section>
+  );
+}
+
+/** A quoted message (the guest's, or the host's when cancelling), edged in the accent. */
+export function Quote({
+  children,
+  palette = COMEBY_PALETTE,
+}: {
+  children: ReactNode;
+  palette?: EmailPalette;
+}) {
+  return (
+    <Text
+      style={{
+        fontSize: "15px",
+        lineHeight: "22px",
+        color: colors.text,
+        margin: "0 0 16px",
+        padding: "12px 16px",
+        background: colors.background,
+        borderLeft: `3px solid ${palette.accent}`,
+        borderRadius: "12px",
+      }}
+    >
+      {children}
+    </Text>
   );
 }

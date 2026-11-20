@@ -1,3 +1,4 @@
+import type { EmailAttachment } from "../adapters/email";
 import type { EmailCategory } from "../services/suppression.service";
 
 /** Every background job and the data it carries. */
@@ -12,6 +13,11 @@ export type JobPayloads = {
     category?: EmailCategory;
     /** Extra headers, such as `List-Unsubscribe`. */
     headers?: Record<string, string>;
+    /**
+     * Small text files, such as the calendar file on an RSVP confirmation. Payloads are JSON,
+     * so the content is a string; it is kept with the job for its 24 hours.
+     */
+    attachments?: EmailAttachment[];
   };
   /** Tell a host (push + email) that someone responded or changed their response. */
   "host.rsvp-alert": {

@@ -1,4 +1,4 @@
-import { countEmails, emailHeaders, findLink, waitForEmail } from "./mailpit";
+import { attachmentText, countEmails, emailHeaders, findLink, waitForEmail } from "./mailpit";
 import {
   createInvite,
   expect,
@@ -20,6 +20,14 @@ test("a guest changes their response from the emailed link", async ({ page, brow
 
   // On another device the emailed link restores the response, so they can change it.
   const confirmation = await waitForEmail(guestEmail, "Book club");
+  expect(confirmation.Subject).toBe("You're going to Book club");
+  // Going: the event comes as a calendar file, and the email says so.
+  const calendar = confirmation.Attachments?.find((file) => file.FileName.endsWith(".ics"));
+  expect(calendar?.ContentType).toMatch(/^text\/calendar/);
+  const ics = await attachmentText(confirmation, calendar?.PartID ?? "");
+  expect(ics).toContain("SUMMARY:Book club");
+  expect(ics).toMatch(/DTSTART:\d{8}T\d{6}Z/);
+  expect(confirmation.Text).toContain("attached as a calendar file");
   const editLink = findLink(confirmation, "/r/");
   const second = await browser.newContext();
   const guest = await second.newPage();

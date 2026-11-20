@@ -780,10 +780,10 @@
     "resetBody": "Someone (hopefully you) asked to reset your password. The link works for one hour.",
     "resetButton": "Choose a new password",
     "resetIgnore": "If you didn't ask for this, you can ignore this email. Your password won't change.",
-    "rsvpConfirmSubject": "You responded {status} to {event}",
+    "rsvpConfirmSubject": "{status, select, going {You're going to {event}} maybe {You said maybe to {event}} other {You can't make it to {event}}}",
     "rsvpConfirmHeading": "Thanks, {name}!",
-    "rsvpConfirmBody": "You responded {status} to {event}. We'll email you if anything changes.",
-    "rsvpConfirmButton": "View invite or change response",
+    "rsvpConfirmBody": "{status, select, going {You're going to {event}.} maybe {You said maybe to {event}.} other {You let the host know you can't make it to {event}.}} We'll email you if anything changes.",
+    "rsvpConfirmButton": "Change my response",
     "rsvpConfirmKeep": "Keep this email: the button lets you change your response from any device.",
     "changeEmailSubject": "Approve your new Comeby email",
     "changeEmailHeading": "Approve the email change",
@@ -824,7 +824,9 @@
     "cancelBody": "Hi {name}, sorry! The host cancelled this event.",
     "cancelMessage": "Message from the host: “{message}”",
     "when": "When",
-    "where": "Where"
+    "where": "Where",
+    "rsvpConfirmCalendar": "The event is attached as a calendar file: open it to add it to your calendar.",
+    "nudgeFooter": "Comeby: free, open-source invites. You're getting this because {host} asked us to remind you about {event}."
   },
   "legal": {
     "privacyTitle": "Privacy Policy",

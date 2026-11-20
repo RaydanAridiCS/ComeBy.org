@@ -2,6 +2,7 @@ import "server-only";
 
 import { render } from "react-email";
 import type { RenderableEmail } from "@/emails/templates";
+import type { EmailAttachment } from "../adapters/email";
 import type { JobQueue } from "../jobs/types";
 import {
   type UnsubscribeScope,
@@ -10,14 +11,24 @@ import {
 } from "../security/unsubscribe-token";
 import type { EmailCategory } from "./suppression.service";
 
-export type RenderedEmail = { subject: string; html: string; text: string };
+export type RenderedEmail = {
+  subject: string;
+  html: string;
+  text: string;
+  attachments?: EmailAttachment[];
+};
 
 export async function renderEmail(email: RenderableEmail): Promise<RenderedEmail> {
   const [html, text] = await Promise.all([
     render(email.element),
     render(email.element, { plainText: true }),
   ]);
-  return { subject: email.subject, html, text };
+  return {
+    subject: email.subject,
+    html,
+    text,
+    ...(email.attachments?.length ? { attachments: email.attachments } : {}),
+  };
 }
 
 /** The two links an unsubscribe needs: one for the email body, one for the mail client's button. */

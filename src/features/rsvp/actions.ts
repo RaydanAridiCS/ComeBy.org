@@ -3,9 +3,11 @@
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { rsvpConfirmation, rsvpDeleted } from "@/emails/templates";
+import { eventState } from "@/features/events/state";
+import { eventCalendarFile } from "@/lib/calendar";
 import { formatEventWhen } from "@/lib/dates";
 import type { ActionResult } from "@/lib/result";
-import { absoluteUrl } from "@/lib/share";
+import { absoluteUrl, eventUrl } from "@/lib/share";
 import { runAction } from "@/server/actions/run-action";
 import { AppError } from "@/server/errors";
 import { jobQueue } from "@/server/jobs/queue";
@@ -14,7 +16,7 @@ import { networkFingerprint } from "@/server/security/request-info";
 import { verifyTurnstileToken } from "@/server/security/turnstile";
 import { reportService, repositories, rsvpService } from "@/server/services";
 import { queueEmail } from "@/server/services/email.service";
-import { locationLabel, statusLabel } from "@/server/services/notification.service";
+import { locationLabel } from "@/server/services/notification.service";
 import { formatCredential } from "@/server/services/rsvp.service";
 import { eventCacheTag } from "../events/queries";
 import { clearRsvpCredential, deviceId, readRsvpCredential, writeRsvpCredential } from "./cookies";
@@ -46,10 +48,16 @@ export async function submitRsvpAction(
           rsvpConfirmation({
             guestName: result.rsvp.name,
             eventTitle: event.title,
-            status: statusLabel(result.rsvp.status),
+            status: result.rsvp.status,
             when: formatEventWhen(event.startsAt, event.endsAt, event.timezone),
             where: locationLabel(event),
             editUrl: absoluteUrl(`/r/${formatCredential(result.credential)}`),
+            theme: event.theme,
+            // Only for an event that's still on; the template drops it for "Can't go".
+            calendar:
+              eventState(event, new Date()) === "live"
+                ? eventCalendarFile(event, eventUrl(event.slug))
+                : undefined,
           }),
         );
       }

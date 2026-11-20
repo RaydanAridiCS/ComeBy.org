@@ -47,5 +47,5 @@ An invite's theme sets its colours, display font, card surface and art. There ar
    - `OgArt` in `og-art.tsx`;
    - a fixed sample date in `invite-mini.tsx`.
 4. Add `themes.<id>.name`, `tagline`, `sampleTitle` and `sampleHost` to every message catalogue.
-5. Run `pnpm run check:contrast`. Every check must pass (WCAG AA). CI runs it too.
+5. Run `pnpm run check:contrast`. Every check must pass (WCAG AA), including the theme's email colours (`emailPalette` in `src/emails/palette.ts`, derived from the accent). CI runs it too.
 6. Check it on a phone in the invite page, the theme picker and the preview image (`/<slug>/opengraph-image`). Pages must stay light.

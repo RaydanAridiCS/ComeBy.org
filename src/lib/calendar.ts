@@ -1,4 +1,5 @@
 import { createEvent, type EventAttributes } from "ics";
+import { slugify } from "@/lib/slug";
 
 export type CalendarEventInput = {
   title: string;
@@ -82,4 +83,43 @@ export function outlookCalendarUrl(input: CalendarEventInput): string {
 /** A maps search link. Free: no maps API is involved. */
 export function mapsUrl(query: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/** The fields of an event that its calendar file needs. */
+export type CalendarFileEvent = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  status: "active" | "cancelled";
+  startsAt: Date;
+  endsAt: Date | null;
+  locationType: "physical" | "online" | "tbd";
+  locationName: string | null;
+  locationAddress: string | null;
+  onlineUrl: string | null;
+};
+
+/**
+ * The event as an .ics file and the name to save it under. Used by the invite's
+ * "Add to calendar" download and attached to the guest's confirmation email.
+ */
+export function eventCalendarFile(
+  event: CalendarFileEvent,
+  url: string,
+): { filename: string; content: string } {
+  const location =
+    event.locationType === "online"
+      ? event.onlineUrl
+      : [event.locationName, event.locationAddress].filter(Boolean).join(", ") || null;
+  const content = buildIcsFile({
+    title: event.status === "cancelled" ? `CANCELLED: ${event.title}` : event.title,
+    description: event.description,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    location,
+    url,
+    uid: event.id,
+  });
+  return { filename: `${slugify(event.title) || "event"}.ics`, content };
 }

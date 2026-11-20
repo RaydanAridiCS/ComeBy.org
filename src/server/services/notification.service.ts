@@ -161,6 +161,7 @@ export function createNotificationService(deps: ServiceDeps) {
           payload.kind === "cancelled"
             ? eventCancelled({
                 unsubscribeUrl: links.page,
+                theme: event.theme,
                 guestName: recipient.name,
                 eventTitle: event.title,
                 message: event.cancelMessage,
@@ -168,6 +169,7 @@ export function createNotificationService(deps: ServiceDeps) {
               })
             : eventUpdated({
                 unsubscribeUrl: links.page,
+                theme: event.theme,
                 guestName: recipient.name,
                 eventTitle: event.title,
                 changes,
@@ -212,6 +214,7 @@ export function createNotificationService(deps: ServiceDeps) {
             recipient.email,
             guestReminder({
               unsubscribeUrl: links.page,
+              theme: event.theme,
               guestName: recipient.name,
               eventTitle: event.title,
               when,
@@ -241,6 +244,7 @@ export function createNotificationService(deps: ServiceDeps) {
           recipient.email,
           guestNudge({
             unsubscribeUrl: links.page,
+            theme: event.theme,
             eventTitle: event.title,
             hostName: event.hostName,
             when,

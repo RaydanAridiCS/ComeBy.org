@@ -23,9 +23,19 @@ Because the email is rendered before it is queued, a retry sends exactly the sam
 
 Adding a provider means implementing `EmailSender` (one `send` method) and adding a case to `getEmailSender`. See [ADR 0013](adr/0013-email-adapter-and-suppression.md).
 
+A message (`EmailMessage`) can carry `attachments`: a filename, the content as a string, and a content type. They travel in the `email.send` job, so they must be small text files; today the only one is the calendar file on an RSVP confirmation, which stays in the job for its 24 hours with the rest of the email. SMTP passes them to nodemailer as they are, Resend gets the bytes (it reads a string as base64), and the console provider logs the file names.
+
 ## Templates
 
 All twelve live in `src/emails/templates.tsx` and share `src/emails/layout.tsx` (logo, accent bar, footer). Text comes from the `emails` namespace of the message catalogue.
+
+**Looks.** Every email is a light email: mail apps handle dark backgrounds badly, and the layout tells them it's designed for light mode (`color-scheme` meta tags) so they don't invert it on their own. It also has a viewport tag, so phone mail apps show it at phone size. Buttons are pills at least 48 px tall; the unsubscribe link sits on a 44 px line.
+
+**Themes.** The five guest emails about one event (`rsvpConfirmation`, `eventUpdated`, `eventCancelled`, `guestReminder`, `guestNudge`) take the event's theme: the accent bar, the button, the quote's edge and the "When / Where" tint come from `emailPalette(theme)` in `src/emails/palette.ts`. Light themes use their accent, darkened if white text wouldn't read on it; the two dark themes (Midnight, Cyber) use their night-sky colour for the bar and button, with the neon as the button label. Host and account emails keep Comeby's Cobalt (`COMEBY_PALETTE`). `pnpm run check:contrast` checks every theme's email colours too.
+
+**Calendar file.** A Going or Maybe confirmation for an event that is still on carries the event as an `.ics` file (`eventCalendarFile` in `src/lib/calendar.ts`, the same file as the invite's "Add to calendar" download), and its text says so. A decline gets none.
+
+**Footer.** Each email says why it was sent: "activity on comeby.org" in general, and for the nudge, that the host asked us to remind them (the host typed the address in).
 
 | Template | Sent to | When | Category |
 |---|---|---|---|
@@ -98,11 +108,11 @@ From `src/config/limits.ts`:
 
 - With `EMAIL_PROVIDER=smtp` and `docker compose up -d`, every email lands in Mailpit at http://localhost:8025. This is how the end-to-end tests read confirmation links.
 - `pnpm exec tsx scripts/send-test-email.ts you@example.com` sends one plain test email through Resend, to check an API key and sender domain. It only tests Resend, and it reads `.env.local` then `.env`.
-- Unit tests for unsubscribe links, headers and categories are in `tests/unit/email-compliance.test.tsx`.
+- Unit tests for unsubscribe links, headers and categories are in `tests/unit/email-compliance.test.tsx`; the theme palettes, the calendar attachment and the nudge's footer in `tests/unit/themed-emails.test.tsx`.
 
 ## Things emails don't do yet
 
-- They use Comeby's own colours, not the event's theme.
-- The RSVP confirmation has no calendar attachment.
+- The update and reminder emails have no calendar file (a changed time means the guest updates their calendar by hand).
+- Fonts are the mail app's own sans-serif; the invite's display fonts aren't loaded.
 - There is no welcome email for new hosts.
 - The language is fixed to English (`lang="en"`), like the rest of the app.

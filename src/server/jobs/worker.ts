@@ -24,6 +24,7 @@ async function runJob<K extends JobName>(name: K, data: JobPayloads[K]): Promise
         html: message.html,
         text: message.text,
         ...(message.headers ? { headers: message.headers } : {}),
+        ...(message.attachments?.length ? { attachments: message.attachments } : {}),
       });
       return;
     }

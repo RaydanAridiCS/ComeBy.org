@@ -1,7 +1,13 @@
 const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8025";
 
 type MailpitSearch = { messages: { ID: string; Subject: string }[] };
-export type MailpitMessage = { ID: string; Text: string; HTML: string; Subject: string };
+export type MailpitMessage = {
+  ID: string;
+  Text: string;
+  HTML: string;
+  Subject: string;
+  Attachments?: { PartID: string; FileName: string; ContentType: string }[];
+};
 
 async function search(to: string): Promise<MailpitSearch["messages"]> {
   const response = await fetch(
@@ -38,6 +44,12 @@ export async function countEmails(to: string, subject: string): Promise<number> 
 export async function emailHeaders(message: MailpitMessage): Promise<Record<string, string[]>> {
   const response = await fetch(`${MAILPIT_URL}/api/v1/message/${message.ID}/headers`);
   return (await response.json()) as Record<string, string[]>;
+}
+
+/** The text of one attachment, by its part id from `message.Attachments`. */
+export async function attachmentText(message: MailpitMessage, partId: string): Promise<string> {
+  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${message.ID}/part/${partId}`);
+  return response.text();
 }
 
 /** First link in an email's text body that contains `fragment`. */

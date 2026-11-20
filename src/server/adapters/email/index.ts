@@ -3,6 +3,9 @@ import "server-only";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
 
+/** A small text file sent with an email, such as a calendar file. */
+export type EmailAttachment = { filename: string; content: string; contentType: string };
+
 export type EmailMessage = {
   to: string;
   subject: string;
@@ -10,6 +13,7 @@ export type EmailMessage = {
   text: string;
   /** Extra headers, such as `List-Unsubscribe`. */
   headers?: Record<string, string>;
+  attachments?: EmailAttachment[];
 };
 
 /** Anything that can deliver an email. Pick one with `EMAIL_PROVIDER`. */
@@ -22,7 +26,12 @@ function createConsoleSender(): EmailSender {
   return {
     async send(message) {
       logger.info(
-        { to: "[redacted]", subject: message.subject, preview: message.text.slice(0, 500) },
+        {
+          to: "[redacted]",
+          subject: message.subject,
+          preview: message.text.slice(0, 500),
+          attachments: message.attachments?.map((file) => file.filename),
+        },
         "📧 Email (console provider, not actually sent)",
       );
     },
@@ -52,7 +61,21 @@ async function createResendSender(): Promise<EmailSender> {
   const resend = new Resend(env.RESEND_API_KEY);
   return {
     async send(message) {
-      const { error } = await resend.emails.send({ from: env.EMAIL_FROM, ...message });
+      const { attachments, ...rest } = message;
+      const { error } = await resend.emails.send({
+        from: env.EMAIL_FROM,
+        ...rest,
+        // Resend reads a string as base64, so send the bytes.
+        ...(attachments?.length
+          ? {
+              attachments: attachments.map((file) => ({
+                filename: file.filename,
+                content: Buffer.from(file.content, "utf8"),
+                contentType: file.contentType,
+              })),
+            }
+          : {}),
+      });
       if (error) throw new Error(`Resend failed: ${error.name}: ${error.message}`);
     },
   };
