@@ -119,6 +119,23 @@ describe("host and account emails", () => {
     expect(alert("not_going")).toBe("Mia can't make it to Rooftop dinner");
     expect(alert("maybe", "going")).toBe("Mia changed to maybe for Rooftop dinner");
   });
+
+  it("head a changed answer as a change, not a new response", async () => {
+    const { text } = await renderEmail(
+      hostRsvpAlert({
+        guestName: "Mia",
+        eventTitle: "Rooftop dinner",
+        status: "maybe",
+        from: "going",
+        message: null,
+        totals: { going: 0, maybe: 1, notGoing: 0 },
+        dashboardUrl: "https://comeby.org/dashboard",
+      }),
+    );
+    expect(text).toContain("A RESPONSE CHANGED FOR ROOFTOP DINNER");
+    expect(text).toContain("Mia changed their answer from going to maybe.");
+    expect(text).not.toContain("NEW RESPONSE");
+  });
 });
 
 describe("guestNudge", () => {

@@ -802,6 +802,7 @@
     "hostAlertHeading": "New response for {event}",
     "hostAlertBody": "{status, select, going {{name} is going.} maybe {{name} said maybe.} other {{name} can't go.}}",
     "hostAlertChangedSubject": "{status, select, going {{name} is now going to {event}} maybe {{name} changed to maybe for {event}} other {{name} can't make it to {event} anymore}}",
+    "hostAlertChangedHeading": "A response changed for {event}",
     "hostAlertChangedBody": "{name} changed their answer from {from, select, going {going} maybe {maybe} other {can't go}} to {to, select, going {going} maybe {maybe} other {can't go}}.",
     "hostAlertMessage": "Their message: “{message}”",
     "hostAlertTotals": "Now: {going} going, {maybe} maybe, {notGoing} can't go.",

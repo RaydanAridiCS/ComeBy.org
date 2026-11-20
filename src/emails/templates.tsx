@@ -166,7 +166,11 @@ export function hostRsvpAlert(props: {
       <EmailLayout
         unsubscribeUrl={props.unsubscribeUrl}
         preview={subject}
-        heading={t("emails.hostAlertHeading", { event: props.eventTitle })}
+        heading={
+          changed
+            ? t("emails.hostAlertChangedHeading", { event: props.eventTitle })
+            : t("emails.hostAlertHeading", { event: props.eventTitle })
+        }
         action={{ label: t("emails.hostAlertButton"), href: props.dashboardUrl }}
         footnote={t("emails.hostAlertSettings")}
       >

@@ -18,3 +18,4 @@ Dockerfile
 docker-compose*.yml
 .vscode
 .idea
+motion-videos
