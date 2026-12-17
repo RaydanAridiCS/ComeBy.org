@@ -44,6 +44,7 @@ All twelve live in `src/emails/templates.tsx` and share `src/emails/layout.tsx` 
 | `resetPassword` | Host | Forgot password | transactional |
 | `rsvpConfirmation` | Guest | Responding with an email, or changing the email on a response. Contains the private edit link | transactional |
 | `rsvpDeleted` | Guest | Deleting their own response | transactional |
+| `guestPromoted` | Guest | They moved up from the waitlist, by themselves or because the host let them in. Carries the calendar file | transactional |
 | `eventHiddenAlert` | Operators | An event was hidden after reports | transactional |
 | `hostRsvpAlert` | Host | A guest responded or changed their answer | host-alert |
 | `hostDigest` | Host | Daily summary | host-alert |
@@ -101,7 +102,8 @@ From `src/config/limits.ts`:
 
 - 5 update emails ("changed" or "cancelled") per event.
 - 1 nudge per event, to "maybe" guests plus up to 100 pasted addresses.
-- 1 reminder per guest, not sent to anyone who responded in the last 2 hours.
+- 1 reminder per guest, not sent to anyone who responded in the last 2 hours. A guest who moves up from the waitlist in the last 24 hours counts as reminded: their "you have a spot" email has the same details.
+- 1 "you have a spot" email each time a guest moves up from the waitlist. One job per guest, so a retry can't repeat it for someone else.
 - 50 instant alert emails per host per day; after that the daily digest covers the rest.
 
 ## Working on emails locally

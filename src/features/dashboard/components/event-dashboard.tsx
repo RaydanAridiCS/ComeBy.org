@@ -22,6 +22,7 @@ import { NudgeCard } from "./nudge-card";
 import { ResponsesTable } from "./responses-table";
 import { ShareCard, ShareRow, UpdateMessageCard } from "./share-card";
 import { StatsCards } from "./stats-cards";
+import { WaitlistCard } from "./waitlist-card";
 
 /** How often the page asks for fresh data when it has no stream. */
 const POLL_MS = 15_000;
@@ -190,7 +191,9 @@ export function EventDashboard({
           <ShareCard event={event} />
           <UpdateMessageCard event={event} />
 
-          <StatsCards stats={data.stats} capacity={data.capacity} />
+          <StatsCards stats={data.stats} guestLimit={event.guestLimit} capacity={data.capacity} />
+
+          <WaitlistCard data={data} />
 
           {/* The list takes the full width, so a response fits on one line on a wide screen. */}
           <ResponsesTable data={data} />

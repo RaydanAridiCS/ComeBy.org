@@ -30,9 +30,10 @@ export async function GuestSection({
   event: EventRecord;
   calendarLinks: CalendarLinks;
 }) {
-  const [credential, guestList, t, tStatus] = await Promise.all([
+  const [credential, guestList, spotsLeft, t, tStatus] = await Promise.all([
     readRsvpCredential(event.id),
     rsvpService.publicGuestList(event),
+    rsvpService.publicSpotsLeft(event),
     getTranslations("eventPage"),
     getTranslations("status"),
   ]);
@@ -58,6 +59,11 @@ export async function GuestSection({
           people: guestList.people,
           past: blocked === "ended",
         })}
+        spots={
+          blocked === null && typeof spotsLeft === "number"
+            ? t("spotsLeft", { count: spotsLeft })
+            : null
+        }
       />
     ) : null;
 
@@ -69,7 +75,9 @@ export async function GuestSection({
         {mine ? (
           <p className="invite-chip flex items-center gap-2 self-start rounded-full py-1.5 ps-2.5 pe-3.5 text-sm">
             <CheckCircle2 className="size-4 text-(--invite-accent-ink)" aria-hidden="true" />
-            {t("yourAnswer", { answer: tStatus(mine.status) })}
+            {mine.status === "waitlisted"
+              ? t("yourAnswerWaitlist")
+              : t("yourAnswer", { answer: tStatus(mine.status) })}
           </p>
         ) : null}
       </div>
@@ -91,19 +99,24 @@ export async function GuestSection({
             allowMessage: event.allowMessage,
             allowPlusOnes: event.allowPlusOnes,
             maxPlusOnes: event.maxPlusOnes,
+            spotsLeft,
             questions: event.customQuestions,
             confettiColors: theme.confettiColors,
           }}
           existing={
             mine
               ? {
-                  status: mine.status,
-                  name: mine.name,
-                  phone: mine.phone ?? "",
-                  email: mine.email ?? "",
-                  message: mine.message ?? "",
-                  plusOnes: mine.plusOnes,
-                  answers: mine.answers,
+                  outcome: mine.status,
+                  values: {
+                    // On the form, waiting for a spot is a "going" that isn't settled yet.
+                    status: mine.status === "waitlisted" ? "going" : mine.status,
+                    name: mine.name,
+                    phone: mine.phone ?? "",
+                    email: mine.email ?? "",
+                    message: mine.message ?? "",
+                    plusOnes: mine.plusOnes,
+                    answers: mine.answers,
+                  },
                 }
               : null
           }
@@ -135,11 +148,14 @@ async function GuestList({
   names,
   more: hiddenMore,
   title,
+  spots,
 }: {
   names: NameEntry[];
   /** People going who aren't in `names` (the host shows only the count past a limit). */
   more: number;
   title: string;
+  /** How many spots are left, when the host set a limit. */
+  spots: string | null;
 }) {
   const t = await getTranslations("eventPage");
   const shown = names.slice(0, NAMES_SHOWN);
@@ -164,7 +180,10 @@ async function GuestList({
             <Users className="size-4" aria-hidden="true" />
           </span>
         )}
-        <h2 className="font-semibold text-[1.0625rem]">{title}</h2>
+        <div className="flex flex-col">
+          <h2 className="font-semibold text-[1.0625rem]">{title}</h2>
+          {spots ? <p className="text-invite-muted text-sm">{spots}</p> : null}
+        </div>
       </div>
       {names.length > 0 ? (
         <ul className="flex flex-wrap gap-1.5">

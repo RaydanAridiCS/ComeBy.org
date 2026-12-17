@@ -34,6 +34,9 @@ export function createRsvpRepository(db: DatabaseOrTransaction): RsvpRepository 
           notGoing: sql<number>`count(*) filter (where ${rsvps.status} = 'not_going')`.mapWith(
             Number,
           ),
+          waitlisted: sql<number>`count(*) filter (where ${rsvps.status} = 'waitlisted')`.mapWith(
+            Number,
+          ),
           plusOnes:
             sql<number>`coalesce(sum(${rsvps.plusOnes}) filter (where ${rsvps.status} = 'going'), 0)`.mapWith(
               Number,
@@ -44,11 +47,13 @@ export function createRsvpRepository(db: DatabaseOrTransaction): RsvpRepository 
       const going = row?.going ?? 0;
       const maybe = row?.maybe ?? 0;
       const notGoing = row?.notGoing ?? 0;
+      const waitlisted = row?.waitlisted ?? 0;
       return {
         going,
         maybe,
         notGoing,
-        total: going + maybe + notGoing,
+        waitlisted,
+        total: going + maybe + notGoing + waitlisted,
         guests: going + (row?.plusOnes ?? 0),
       };
     },
@@ -61,6 +66,14 @@ export function createRsvpRepository(db: DatabaseOrTransaction): RsvpRepository 
         .orderBy(asc(rsvps.createdAt))
         .limit(limit);
       return rows.map((row) => row.name);
+    },
+
+    async listWaitlisted(eventId) {
+      return db
+        .select()
+        .from(rsvps)
+        .where(and(eq(rsvps.eventId, eventId), eq(rsvps.status, "waitlisted")))
+        .orderBy(asc(rsvps.waitlistedAt), asc(rsvps.id));
     },
 
     async listEmailRecipients(eventId) {

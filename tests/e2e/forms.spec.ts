@@ -42,7 +42,7 @@ test("event form: a problem in a collapsed section opens it and focuses the fiel
   await page.getByLabel("Event name").fill("Picnic");
   await page.getByLabel("Starts").fill(tomorrowAt(16));
 
-  const section = page.locator("summary").filter({ hasText: "Invite link & deadline" });
+  const section = page.locator("summary").filter({ hasText: "Link, deadline & guest limit" });
   const link = page.getByLabel("Invite link");
   await section.click();
   await link.fill("no spaces allowed");
@@ -54,6 +54,10 @@ test("event form: a problem in a collapsed section opens it and focuses the fiel
   await expect(link).toBeFocused();
   await expect(link).toHaveAttribute("aria-invalid", "true");
   await expectDescribedBy(link, /Only lowercase letters/);
+  // Messages with a number in them show the number.
+  await link.fill("ab");
+  await link.blur();
+  await expectDescribedBy(link, /Use at least 3 characters\./);
 });
 
 test("event form: a link that is already taken is handled like any other field error", async ({
@@ -67,9 +71,9 @@ test("event form: a link that is already taken is handled like any other field e
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Event name").fill(`Picnic ${attempt}`);
     await page.getByLabel("Starts").fill(tomorrowAt(16));
-    await page.locator("summary").filter({ hasText: "Invite link & deadline" }).click();
+    await page.locator("summary").filter({ hasText: "Link, deadline & guest limit" }).click();
     await page.getByLabel("Invite link").fill(taken);
-    await page.locator("summary").filter({ hasText: "Invite link & deadline" }).click();
+    await page.locator("summary").filter({ hasText: "Link, deadline & guest limit" }).click();
     await page.getByRole("button", { name: "Create event" }).click();
     if (attempt === "first") await expect(page).toHaveURL(/\/dashboard\/events\/[0-9a-f-]{36}/);
   }

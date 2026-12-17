@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, HelpCircle, type LucideIcon, Pencil, Plus, X } from "lucide-react";
+import { Check, HelpCircle, Hourglass, type LucideIcon, Pencil, Plus, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import {
@@ -32,7 +32,7 @@ import type { CustomQuestion } from "@/db/schema";
 import { useServerCall } from "@/lib/use-server-call";
 import { cn } from "@/lib/utils";
 import { submitRsvpAction } from "../actions";
-import type { RsvpFormInput, RsvpStatusValue } from "../schema";
+import type { RsvpFormInput, RsvpOutcome, RsvpStatusValue } from "../schema";
 import { GuestDataControls } from "./guest-data-controls";
 import { invitePrimaryButton, inviteSecondaryButton } from "./invite-buttons";
 import { RsvpJumpBar } from "./rsvp-jump-bar";
@@ -50,12 +50,15 @@ export type RsvpEventSettings = {
   allowMessage: boolean;
   allowPlusOnes: boolean;
   maxPlusOnes: number;
+  /** Spots still free; `"some"` when the host hides the number, null without a limit. */
+  spotsLeft: number | "some" | null;
   questions: CustomQuestion[];
   /** The theme's confetti colours for the "You're in!" burst. */
   confettiColors: string[];
 };
 
-type SavedResponse = RsvpFormInput & { status: RsvpStatusValue };
+/** What the guest sent, and what it turned into (a "going" may have to wait for a spot). */
+type SavedResponse = { values: RsvpFormInput; outcome: RsvpOutcome };
 
 const EMPTY_RESPONSE: DefaultValues<RsvpFormInput> = {
   status: undefined,
@@ -106,10 +109,11 @@ const lazyResolver: Resolver<RsvpFormInput> = async (values, context, options) =
   return zodResolver(rsvpFormSchema)(values, context, options);
 };
 const errorClass = "text-[color-mix(in_oklab,#e5484d_75%,var(--invite-fg))] text-sm";
-const STATUS_ICONS: Record<RsvpStatusValue, LucideIcon> = {
+const STATUS_ICONS: Record<RsvpOutcome, LucideIcon> = {
   going: Check,
   maybe: HelpCircle,
   not_going: X,
+  waitlisted: Hourglass,
 };
 
 /** Best guess of the guest's country for phone formatting, from the browser language. */
@@ -161,6 +165,11 @@ function ErrorText({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+/** Whether the calendar is worth offering: not to someone who can't come or has no spot yet. */
+function mayCome(outcome: RsvpOutcome) {
+  return outcome === "going" || outcome === "maybe";
+}
+
 /** The radio a roving group lets Tab reach: the chosen one, or the first. */
 function focusableOption(group: HTMLElement | null) {
   return group?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ?? null;
@@ -173,11 +182,12 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
   const tCommon = useTranslations("common");
   const translateError = useTranslateError();
   const plusLabelId = useId();
+  const plusErrorId = useId();
   const [pending, startTransition] = useTransition();
   const [view, setView] = useState<"form" | "summary" | "done" | "deleted">(
     existing ? "summary" : "form",
   );
-  const [submitted, setSubmitted] = useState<{ status: RsvpStatusValue; emailed: boolean } | null>(
+  const [submitted, setSubmitted] = useState<{ status: RsvpOutcome; emailed: boolean } | null>(
     null,
   );
   // The response as the server has it: from an earlier visit, or the one just sent.
@@ -186,21 +196,22 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
   const turnstile = useTurnstile(turnstileSiteKey);
   const [country] = useState(guessCountry);
   // The optional fields start closed, unless an earlier answer filled one in.
-  const [moreOpen, setMoreOpen] = useState(() =>
-    Boolean(
-      existing &&
-        (existing.message ||
-          existing.email ||
-          (settings.phoneMode === "optional" && existing.phone) ||
+  const [moreOpen, setMoreOpen] = useState(() => {
+    const earlier = existing?.values;
+    return Boolean(
+      earlier &&
+        (earlier.message ||
+          earlier.email ||
+          (settings.phoneMode === "optional" && earlier.phone) ||
           settings.questions.some(
-            (question) => !question.required && existing.answers?.[question.id],
+            (question) => !question.required && earlier.answers?.[question.id],
           )),
-    ),
-  );
+    );
+  });
 
   const form = useForm<RsvpFormInput>({
     resolver: lazyResolver,
-    defaultValues: existing ?? EMPTY_RESPONSE,
+    defaultValues: existing?.values ?? EMPTY_RESPONSE,
     // Focus is handled below, so it also works for the phone field and for server errors.
     shouldFocusError: false,
   });
@@ -218,8 +229,31 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
   const status = useWatch({ control, name: "status" });
   const plusOnes = useWatch({ control, name: "plusOnes" }) ?? 0;
 
-  const statusLabel = (value: RsvpStatusValue) =>
-    value === "going" ? t("going") : value === "maybe" ? t("maybe") : t("notGoing");
+  // With a guest limit: what "going" means for this guest right now. The server decides for
+  // real when they send it; this only lets the form say what to expect.
+  const { spotsLeft } = settings;
+  const waiting = saved?.outcome === "waitlisted";
+  const held = saved?.outcome === "going" ? 1 + (saved.values.plusOnes ?? 0) : 0;
+  const full = spotsLeft === 0 && held === 0;
+  const wanted = 1 + (settings.allowPlusOnes ? plusOnes : 0);
+  // A guest who has a spot hears it before sending, too, when the people they add don't fit.
+  const tooMany =
+    typeof spotsLeft === "number" && (spotsLeft > 0 || held > 0) && wanted > spotsLeft + held;
+  const willWait = status === "going" && held === 0 && (full || tooMany);
+
+  const statusLabel = (value: RsvpOutcome) =>
+    value === "going"
+      ? t("going")
+      : value === "maybe"
+        ? t("maybe")
+        : value === "waitlisted"
+          ? waiting
+            ? t("onWaitlist")
+            : t("joinWaitlist")
+          : t("notGoing");
+  /** The first button stands for the waitlist while the event is full. */
+  const choice = (value: RsvpStatusValue): RsvpOutcome =>
+    value === "going" && full ? "waitlisted" : value;
   const statusValues: RsvpStatusValue[] = ["going", "maybe", "not_going"];
   const selectStatus = (value: RsvpStatusValue) =>
     setValue("status", value, { shouldValidate: true });
@@ -243,7 +277,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
   };
   /** Back to the summary without sending anything: the form forgets any edits. */
   const keepAnswer = () => {
-    if (saved) form.reset(saved);
+    if (saved) form.reset(saved.values);
     setFormError(null);
     focusNext.current = "change";
     setView("summary");
@@ -259,7 +293,10 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
     { length: Math.min(settings.maxPlusOnes, LIMITS.maxPlusOnesPerGuest) + 1 },
     (_, count) => count,
   );
-  const selectPlusOnes = (count: number) => setValue("plusOnes", count);
+  const selectPlusOnes = (count: number) => {
+    setValue("plusOnes", count);
+    form.clearErrors("plusOnes");
+  };
   const plusRadio = useRovingRadio(plusOneOptions, plusOnes, selectPlusOnes);
 
   /**
@@ -304,10 +341,10 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
         focusFirstInvalid();
         return;
       }
-      const status = result.data.status as RsvpStatusValue;
-      setSubmitted({ status, emailed: result.data.emailed });
-      setSaved({ ...values, status });
-      form.reset({ ...values, status });
+      const outcome = result.data.status;
+      setSubmitted({ status: outcome, emailed: result.data.emailed });
+      setSaved({ values, outcome });
+      form.reset(values);
       setView("done");
     });
   };
@@ -399,6 +436,29 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
     );
   }
 
+  function renderEmail() {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={emailField.control.id} optional={tCommon("optional").toLowerCase()}>
+          {t("email")}
+        </Label>
+        <input
+          {...emailField.control}
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          className={inputClass}
+          {...register("email")}
+        />
+        {/* The error sits right under the field; the longer hint comes after it. */}
+        <ErrorText id={emailField.errorId}>{translateError(errors.email?.message)}</ErrorText>
+        <p id={emailField.hintId} className="text-invite-muted text-xs leading-relaxed">
+          {willWait ? t("emailHintWaitlist") : t("emailHint")}
+        </p>
+      </div>
+    );
+  }
+
   let content: ReactNode;
 
   if (view === "deleted") {
@@ -416,29 +476,29 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
       <RsvpSuccess
         status={submitted.status}
         emailed={submitted.emailed}
+        hasEmail={Boolean(saved?.values.email)}
         hostName={settings.hostName}
         ticket={{
           title: settings.title,
           date: settings.dateLabel,
-          name: saved?.name ?? "",
-          plusOnes: saved?.plusOnes ?? 0,
+          name: saved?.values.name ?? "",
+          plusOnes: saved?.values.plusOnes ?? 0,
         }}
         confettiColors={settings.confettiColors}
-        afterSuccess={submitted.status === "not_going" ? null : afterSuccess}
+        afterSuccess={mayCome(submitted.status) ? afterSuccess : null}
         onChange={showForm}
       />
     );
   } else if (view === "summary" && saved) {
-    const Icon = STATUS_ICONS[saved.status];
-    const bringing = saved.status === "going" ? (saved.plusOnes ?? 0) : 0;
+    const Icon = STATUS_ICONS[saved.outcome];
     content = (
       <div key="summary" className="flex animate-pop flex-col items-center gap-4 text-center">
-        {saved.status === "going" ? (
+        {saved.outcome === "going" ? (
           <RsvpTicket
             title={settings.title}
             date={settings.dateLabel}
-            name={saved.name}
-            plusOnes={bringing}
+            name={saved.values.name}
+            plusOnes={saved.values.plusOnes ?? 0}
             stamp={
               <span className={ticketStampClass} aria-hidden="true">
                 {statusLabel("going")}
@@ -455,11 +515,17 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
         )}
         <div className="flex flex-col gap-1">
           <h2 className="font-semibold text-lg">
-            {t("yourResponse", { status: statusLabel(saved.status) })}
+            {waiting
+              ? t("doneWaitlistTitle")
+              : t("yourResponse", { status: statusLabel(saved.outcome) })}
           </h2>
           <p className="text-invite-muted text-sm">
-            {t("doneBody", { host: settings.hostName })}{" "}
-            {saved.email ? t("changeHintEmail") : t("changeHint")}
+            {waiting
+              ? saved.values.email
+                ? t("waitlistBodyEmail")
+                : t("waitlistBody")
+              : t("doneBody", { host: settings.hostName })}{" "}
+            {saved.values.email ? t("changeHintEmail") : t("changeHint")}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -472,7 +538,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
             <Pencil className="size-4" aria-hidden="true" />
             {t("changeResponse")}
           </button>
-          {saved.status === "not_going" ? null : afterSuccess}
+          {mayCome(saved.outcome) ? afterSuccess : null}
         </div>
       </div>
     );
@@ -487,9 +553,12 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
         noValidate
         className="flex scroll-mt-4 flex-col gap-5"
       >
-        <h2 className="invite-heading text-center text-[1.75rem] leading-tight">
-          {changing ? t("changeTitle") : t("title")}
-        </h2>
+        <div className="flex flex-col gap-1.5 text-center">
+          <h2 className="invite-heading text-[1.75rem] leading-tight">
+            {changing ? t("changeTitle") : t("title")}
+          </h2>
+          {full ? <p className="text-invite-muted text-pretty">{t("fullNote")}</p> : null}
+        </div>
         <div
           ref={pickerRef}
           role="radiogroup"
@@ -498,7 +567,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
         >
           {statusValues.map((value, index) => {
             const selected = status === value;
-            const Icon = STATUS_ICONS[value];
+            const Icon = STATUS_ICONS[choice(value)];
             return (
               // biome-ignore lint/a11y/useSemanticElements: large tappable buttons beat tiny native radios on phones
               <button
@@ -513,7 +582,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                 onClick={() => selectStatus(value)}
                 onKeyDown={(event) => statusRadio.onKeyDown(event, index)}
                 className={cn(
-                  "invite-focus flex min-h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 font-semibold text-[0.9375rem] transition-[background-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.94]",
+                  "invite-focus flex min-h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 font-semibold text-[0.9375rem] leading-tight transition-[background-color,color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.94]",
                   selected
                     ? "scale-[1.03] bg-invite-accent text-invite-accent-fg shadow-md"
                     : "invite-chip hover:brightness-[0.97]",
@@ -525,7 +594,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                 >
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                {statusLabel(value)}
+                {statusLabel(choice(value))}
               </button>
             );
           })}
@@ -554,6 +623,10 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                   <div
                     role="radiogroup"
                     aria-labelledby={plusLabelId}
+                    aria-describedby={errors.plusOnes ? plusErrorId : undefined}
+                    aria-invalid={errors.plusOnes ? true : undefined}
+                    // Where focus goes when the server says there's no room for that many.
+                    tabIndex={-1}
                     className="flex flex-wrap gap-2"
                   >
                     {plusOneOptions.map((count, index) => {
@@ -583,8 +656,18 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                       );
                     })}
                   </div>
+                  {tooMany && !errors.plusOnes ? (
+                    <output className="block text-sm">
+                      {held > 0
+                        ? t("notEnoughSpots", { count: spotsLeft })
+                        : t("tooManyForSpots", { count: spotsLeft })}
+                    </output>
+                  ) : null}
+                  <ErrorText id={plusErrorId}>{translateError(errors.plusOnes?.message)}</ErrorText>
                 </div>
               ) : null}
+
+              {willWait ? renderEmail() : null}
 
               {requiredQuestions.map(renderQuestion)}
 
@@ -624,29 +707,8 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                       />
                     </div>
                   ) : null}
-                  <div className="flex flex-col gap-1.5">
-                    <Label
-                      htmlFor={emailField.control.id}
-                      optional={tCommon("optional").toLowerCase()}
-                    >
-                      {t("email")}
-                    </Label>
-                    <input
-                      {...emailField.control}
-                      type="email"
-                      autoComplete="email"
-                      inputMode="email"
-                      className={inputClass}
-                      {...register("email")}
-                    />
-                    {/* The error sits right under the field; the longer hint comes after it. */}
-                    <ErrorText id={emailField.errorId}>
-                      {translateError(errors.email?.message)}
-                    </ErrorText>
-                    <p id={emailField.hintId} className="text-invite-muted text-xs leading-relaxed">
-                      {t("emailHint")}
-                    </p>
-                  </div>
+                  {/* Someone about to wait for a spot is asked for it above, out in the open. */}
+                  {willWait ? null : renderEmail()}
                 </div>
               </details>
 
@@ -670,7 +732,13 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                 className="invite-focus flex h-14 items-center justify-center gap-2 rounded-2xl bg-invite-accent font-semibold text-base text-invite-accent-fg shadow-lg transition-[filter,opacity,transform] duration-200 hover:brightness-105 active:scale-[0.98] disabled:opacity-70"
               >
                 {pending ? <Spinner /> : null}
-                {pending ? t("submitting") : changing ? t("update") : t("submit")}
+                {pending
+                  ? t("submitting")
+                  : willWait && !waiting
+                    ? t("submitWaitlist")
+                    : changing
+                      ? t("update")
+                      : t("submit")}
               </button>
               {changing ? (
                 <button

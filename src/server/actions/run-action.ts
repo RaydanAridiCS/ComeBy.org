@@ -60,7 +60,10 @@ export function toActionError(error: unknown, action: string): ActionResult<neve
         ? limitMessage(t, error)
         : translateKey(t, `errors.${error.code}`);
     const fieldErrors = Object.fromEntries(
-      Object.entries(error.fieldErrors).map(([field, key]) => [field, translateKey(t, key)]),
+      Object.entries(error.fieldErrors).map(([field, key]) => [
+        field,
+        translateKey(t, key, error.params),
+      ]),
     );
     return { ok: false, error: { code: error.code, message, fieldErrors } };
   }

@@ -8,6 +8,7 @@ import { randomToken, safeEqualHex, sha256 } from "../security/crypto";
 import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
 import { queueFollowUp } from "./follow-up";
+import { canFillSpots, fillSpots, placeGuest, promoteByHand, tellPromoted } from "./waitlist";
 
 /** Why an event isn't accepting responses right now, or null when it is. */
 export function rsvpBlockReason(
@@ -90,8 +91,8 @@ export function createRsvpService(deps: ServiceDeps) {
     return rsvp;
   }
 
-  async function loadOpenEvent(eventId: string): Promise<EventRecord> {
-    const event = await repos.events.findById(eventId);
+  /** The event, when it takes answers right now; otherwise the error that says why not. */
+  function assertOpen(event: EventRecord | null): EventRecord {
     if (!event || isHidden(event)) throw new AppError("not_found");
     const blocked = rsvpBlockReason(event, now());
     if (blocked === "cancelled") throw new AppError("event_cancelled");
@@ -106,10 +107,14 @@ export function createRsvpService(deps: ServiceDeps) {
 
   /**
    * The one place a response is deleted. When the guest does it themselves, their name is
-   * also wiped from the host's timeline (the entries survive, nameless).
+   * also wiped from the host's timeline (the entries survive, nameless). A spot that comes
+   * free goes to the waitlist.
    */
   async function removeResponse(rsvp: RsvpRecord, options: { bySelf: boolean }): Promise<void> {
-    await transaction(async (tx) => {
+    const promoted = await transaction(async (tx) => {
+      const event = await tx.events.lockById(rsvp.eventId);
+      // Deleted a moment ago by another request: that one filled the spot.
+      if (!event || !(await tx.rsvps.findById(rsvp.id))) return [];
       if (options.bySelf) await tx.activity.scrubGuestName(rsvp.id);
       await tx.activity.add({
         eventId: rsvp.eventId,
@@ -117,8 +122,10 @@ export function createRsvpService(deps: ServiceDeps) {
         data: options.bySelf ? { bySelf: true } : { guestName: rsvp.name },
       });
       await tx.rsvps.delete(rsvp.id);
+      return fillSpots(tx, event, now());
     });
     await signalDashboards(repos, rsvp.eventId);
+    await tellPromoted(jobs, promoted);
   }
 
   return {
@@ -134,7 +141,7 @@ export function createRsvpService(deps: ServiceDeps) {
       credential: RsvpCredential | null;
       deviceKey: string;
     }): Promise<{ rsvp: RsvpRecord; credential: RsvpCredential; created: boolean }> {
-      const event = await loadOpenEvent(input.eventId);
+      const event = assertOpen(await repos.events.findById(input.eventId));
       const values = applyEventRules(event, input.values);
 
       const hits = await repos.rateLimits.hit(
@@ -149,44 +156,45 @@ export function createRsvpService(deps: ServiceDeps) {
         );
       }
 
-      const fields = {
-        status: values.status,
-        name: values.name,
-        phone: values.phone || null,
-        email: values.email || null,
-        message: values.message || null,
-        plusOnes: values.plusOnes,
-        answers: values.answers,
-      };
+      const held = await findByCredential(event.id, input.credential);
+      const token = randomToken();
+      const { rsvp, before, promoted } = await transaction(async (tx) => {
+        // Everyone who answers takes the event's row lock, so two guests can't both take the
+        // last spot. What was read before the lock may be out of date: read it again.
+        const locked = assertOpen(await tx.events.lockById(event.id));
+        // Waiting guests come first, also for a spot that came free while nobody could take it.
+        const promoted = await fillSpots(tx, locked, now());
+        const before = held ? await tx.rsvps.findById(held.id) : null;
 
-      const existing = await findByCredential(event.id, input.credential);
-      if (existing && input.credential) {
-        const rsvp = await transaction(async (tx) => {
-          const updated = await tx.rsvps.update(existing.id, fields);
+        const status =
+          values.status === "going"
+            ? await placeGuest(tx, locked, before, values.plusOnes)
+            : values.status;
+        const fields = {
+          status,
+          name: values.name,
+          phone: values.phone || null,
+          email: values.email || null,
+          message: values.message || null,
+          plusOnes: values.plusOnes,
+          answers: values.answers,
+          waitlistedAt: status === "waitlisted" ? (before?.waitlistedAt ?? now()) : null,
+        };
+
+        if (before) {
+          const updated = await tx.rsvps.update(before.id, fields);
           await tx.activity.add({
             eventId: event.id,
-            rsvpId: existing.id,
+            rsvpId: before.id,
             type: "rsvp_updated",
-            data: { guestName: updated.name, from: existing.status, to: updated.status },
+            data: { guestName: updated.name, from: before.status, to: updated.status },
           });
-          return updated;
-        });
-        await signalDashboards(repos, event.id);
-        if (existing.status !== rsvp.status) {
-          await queueFollowUp(jobs, "host.rsvp-alert", {
-            eventId: event.id,
-            rsvpId: rsvp.id,
-            kind: "updated",
-            from: existing.status,
-          });
+          // Their change may have made room: for others, or for themselves if they bring fewer.
+          const movedUp = await fillSpots(tx, locked, now());
+          const current = movedUp.find((guest) => guest.id === updated.id) ?? updated;
+          return { rsvp: current, before, promoted: [...promoted, ...movedUp] };
         }
-        return { rsvp, credential: input.credential, created: false };
-      }
 
-      const token = randomToken();
-      const rsvp = await transaction(async (tx) => {
-        // Lock the event row so two guests can't both take the last free spot.
-        await tx.events.lockById(event.id);
         const count = await tx.rsvps.countByEvent(event.id);
         if (count >= LIMITS.responsesPerEvent) {
           throw new LimitReachedError("responsesPerEvent", LIMITS.responsesPerEvent);
@@ -202,15 +210,27 @@ export function createRsvpService(deps: ServiceDeps) {
           type: "rsvp_created",
           data: { guestName: created.name, to: created.status },
         });
-        return created;
+        return { rsvp: created, before, promoted };
       });
+
       await signalDashboards(repos, event.id);
-      await queueFollowUp(jobs, "host.rsvp-alert", {
-        eventId: event.id,
-        rsvpId: rsvp.id,
-        kind: "created",
-      });
-      return { rsvp, credential: { rsvpId: rsvp.id, token }, created: true };
+      await tellPromoted(jobs, promoted);
+      if (!before) {
+        await queueFollowUp(jobs, "host.rsvp-alert", {
+          eventId: event.id,
+          rsvpId: rsvp.id,
+          kind: "created",
+        });
+      } else if (before.status !== rsvp.status) {
+        await queueFollowUp(jobs, "host.rsvp-alert", {
+          eventId: event.id,
+          rsvpId: rsvp.id,
+          kind: "updated",
+          from: before.status,
+        });
+      }
+      const credential = before && input.credential ? input.credential : { rsvpId: rsvp.id, token };
+      return { rsvp, credential, created: !before };
     },
 
     /** Host removes a response (spam or mistakes). */
@@ -221,6 +241,21 @@ export function createRsvpService(deps: ServiceDeps) {
       const rsvp = await repos.rsvps.findById(rsvpId);
       if (!rsvp || rsvp.eventId !== eventId) throw new AppError("not_found");
       await removeResponse(rsvp, { bySelf: false });
+    },
+
+    /** Host gives one waiting guest a spot, full or not. They get an email if they left one. */
+    async promoteByHost(hostId: string, eventId: string, rsvpId: string): Promise<void> {
+      const promoted = await transaction(async (tx) => {
+        const event = await tx.events.lockById(eventId);
+        if (!event) throw new AppError("not_found");
+        if (event.hostId !== hostId) throw new AppError("forbidden");
+        if (event.status === "cancelled") throw new AppError("event_cancelled");
+        if (!canFillSpots(event, now())) throw new AppError("rsvp_closed");
+        return promoteByHand(tx, event, rsvpId, now());
+      });
+      if (!promoted) return;
+      await signalDashboards(repos, eventId);
+      await tellPromoted(jobs, [promoted]);
     },
 
     /**
@@ -262,10 +297,20 @@ export function createRsvpService(deps: ServiceDeps) {
           answers: event.customQuestions
             .filter((question) => rsvp.answers[question.id])
             .map((question) => ({ question: question.label, answer: rsvp.answers[question.id] })),
+          waitingSince: rsvp.waitlistedAt?.toISOString() ?? null,
           submittedAt: rsvp.createdAt.toISOString(),
           updatedAt: rsvp.updatedAt.toISOString(),
         },
       };
+    },
+
+    /** How many people are coming and how many wait, for the host's edit form. */
+    async headcount(hostId: string, eventId: string): Promise<{ coming: number; waiting: number }> {
+      const event = await repos.events.findById(eventId);
+      if (!event) throw new AppError("not_found");
+      if (event.hostId !== hostId) throw new AppError("forbidden");
+      const stats = await repos.rsvps.statsByEvent(eventId);
+      return { coming: stats.guests, waiting: stats.waitlisted };
     },
 
     /** Everything the host dashboard shows for one event. */
@@ -279,6 +324,17 @@ export function createRsvpService(deps: ServiceDeps) {
         repos.activity.listByEvent(eventId, 50),
       ]);
       return { event, responses, stats, activity };
+    },
+
+    /**
+     * How many spots are left, for the invite; null when the event has no limit. When the host
+     * hides the numbers, guests only learn whether it is full: `"some"` or 0.
+     */
+    async publicSpotsLeft(event: EventRecord): Promise<number | "some" | null> {
+      if (event.capacity === null) return null;
+      const { guests } = await repos.rsvps.statsByEvent(event.id);
+      const left = Math.max(0, event.capacity - guests);
+      return left > 0 && event.guestListVisibility === "hidden" ? "some" : left;
     },
 
     /** Public guest list, following the host's visibility setting. */

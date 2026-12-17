@@ -5,13 +5,15 @@ import { persist } from "zustand/middleware";
 import type { RsvpStatusValue } from "@/features/rsvp/schema";
 
 export type ResponseSort = "newest" | "oldest" | "name";
+/** Guests on the waitlist have their own list, so there is no filter for them. */
+export type StatusFilter = RsvpStatusValue | "all";
 
 type ResponseFiltersState = {
   search: string;
-  status: RsvpStatusValue | "all";
+  status: StatusFilter;
   sort: ResponseSort;
   setSearch: (search: string) => void;
-  setStatus: (status: RsvpStatusValue | "all") => void;
+  setStatus: (status: StatusFilter) => void;
   setSort: (sort: ResponseSort) => void;
 };
 

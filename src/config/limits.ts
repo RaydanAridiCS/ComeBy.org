@@ -54,6 +54,8 @@ export const LIMITS = {
 
 /** Field length limits that aren't part of the published free-tier table. */
 export const FIELD_LIMITS = {
+  /** The highest guest limit a host can set: every response, each bringing the most people. */
+  capacityMax: LIMITS.responsesPerEvent * (1 + LIMITS.maxPlusOnesPerGuest),
   titleMaxLength: 120,
   hostNameMaxLength: 60,
   guestNameMaxLength: 80,

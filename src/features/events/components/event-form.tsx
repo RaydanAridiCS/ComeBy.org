@@ -58,7 +58,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { LIMITS } from "@/config/limits";
+import { FIELD_LIMITS, LIMITS } from "@/config/limits";
 import { SITE } from "@/config/site";
 import type { ActionResult } from "@/lib/result";
 import { useServerCall } from "@/lib/use-server-call";
@@ -89,6 +89,8 @@ type EventFormProps =
       eventId: string;
       defaultValues: EventFormInput;
       coverUrl: string | null;
+      /** People coming (+1s included) and guests on the waitlist, for the guest limit's hints. */
+      headcount: { coming: number; waiting: number };
       updateEmailsRemaining: number;
     };
 
@@ -114,6 +116,9 @@ function Section({ step, title, children }: { step: number; title: string; child
     </section>
   );
 }
+
+/** What the guest limit starts at when the host switches it on. They change it right there. */
+const STARTING_CAPACITY = 20;
 
 /** An optional section that stays collapsed (with a one-line summary) until opened. */
 function OptionalSection({
@@ -287,7 +292,11 @@ export function EventForm(props: EventFormProps) {
   const linkSummary = [
     watched.slug ? `${SITE.domain}/${watched.slug}` : t("summaryAutoLink"),
     watched.rsvpDeadline ? t("summaryDeadline") : t("summaryNoDeadline"),
+    watched.capacity ? t("summaryLimit", { count: watched.capacity }) : t("summaryNoLimit"),
   ].join(" · ");
+  // Null is "no limit". A cleared field is not a number, but the limit is still on.
+  const limited = (watched.capacity ?? null) !== null;
+  const { coming, waiting } = props.mode === "edit" ? props.headcount : { coming: 0, waiting: 0 };
 
   function applyServerErrors(result: ActionResult<unknown>) {
     if (result.ok) return;
@@ -332,7 +341,8 @@ export function EventForm(props: EventFormProps) {
       if (!result.ok) return applyServerErrors(result);
       releaseUnsaved();
       afterSave.current = () => form.reset(form.getValues());
-      toast.success(t("saved"));
+      const { promoted } = result.data;
+      toast.success(promoted > 0 ? t("savedPromoted", { count: promoted }) : t("saved"));
       router.push(`/dashboard/events/${props.eventId}`, { transitionTypes: NAV_BACK });
     });
   }, focusFirstInvalid);
@@ -359,7 +369,8 @@ export function EventForm(props: EventFormProps) {
     else toast.error(result.error.message);
   }
 
-  const err = (message: string | undefined) => translateError(message);
+  const err = (message: string | undefined, params?: Record<string, number>) =>
+    translateError(message, params);
   /** Ties one control to its error (and to its hint, if it has one). */
   const a11y = (name: keyof EventFormInput & string, hint = false) =>
     fieldA11y(name, { invalid: Boolean(errors[name]), hint });
@@ -374,6 +385,7 @@ export function EventForm(props: EventFormProps) {
   const onlineUrlField = a11y("onlineUrl");
   const slugField = a11y("slug", !errors.slug);
   const rsvpDeadlineField = a11y("rsvpDeadline", !errors.rsvpDeadline);
+  const capacityField = a11y("capacity", true);
   const preview = (
     <InvitePreview
       values={previewValues}
@@ -728,7 +740,7 @@ export function EventForm(props: EventFormProps) {
         <OptionalSection
           title={t("sectionLink")}
           summary={linkSummary}
-          forceOpen={Boolean(errors.slug || errors.rsvpDeadline)}
+          forceOpen={Boolean(errors.slug || errors.rsvpDeadline || errors.capacity)}
         >
           <FieldGroup>
             <Field data-invalid={Boolean(errors.slug)}>
@@ -747,7 +759,12 @@ export function EventForm(props: EventFormProps) {
                 />
               </InputGroup>
               {errors.slug ? (
-                <FieldError id={slugField.errorId}>{err(errors.slug.message)}</FieldError>
+                <FieldError id={slugField.errorId}>
+                  {err(errors.slug.message, {
+                    min: FIELD_LIMITS.slugMinLength,
+                    max: FIELD_LIMITS.slugMaxLength,
+                  })}
+                </FieldError>
               ) : (
                 <FieldDescription id={slugField.hintId}>{t("slugHint")}</FieldDescription>
               )}
@@ -769,6 +786,51 @@ export function EventForm(props: EventFormProps) {
                 </FieldDescription>
               )}
             </Field>
+            <div className="flex flex-col divide-y rounded-2xl border">
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-4 py-2 text-sm">
+                {t("limitGuests")}
+                <Switch
+                  checked={limited}
+                  onCheckedChange={(checked) =>
+                    setValue("capacity", checked ? STARTING_CAPACITY : null, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                />
+              </label>
+              {limited ? (
+                <Field
+                  data-invalid={Boolean(errors.capacity)}
+                  className="animate-pop gap-2 px-4 py-4"
+                >
+                  <FieldLabel htmlFor="capacity">{t("capacity")}</FieldLabel>
+                  <Input
+                    {...capacityField.control}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={FIELD_LIMITS.capacityMax}
+                    step={1}
+                    className="w-28 tabular-nums"
+                    {...register("capacity", { valueAsNumber: true })}
+                  />
+                  <FieldError id={capacityField.errorId}>
+                    {err(errors.capacity?.message, { max: FIELD_LIMITS.capacityMax })}
+                  </FieldError>
+                  <FieldDescription id={capacityField.hintId}>
+                    {watched.capacity && watched.capacity < coming
+                      ? t("capacityBelowGoing", { count: coming })
+                      : t("capacityHint")}
+                  </FieldDescription>
+                </Field>
+              ) : null}
+              {waiting > 0 ? (
+                <p className="px-4 py-3 text-muted-foreground text-sm">
+                  {t("capacityWaiting", { count: waiting })}
+                </p>
+              ) : null}
+            </div>
           </FieldGroup>
         </OptionalSection>
 

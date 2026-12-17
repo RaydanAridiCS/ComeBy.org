@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, HelpCircle, Pencil } from "lucide-react";
+import { Check, HelpCircle, Hourglass, Pencil } from "lucide-react";
 import { domAnimation, LazyMotion, MotionConfig, m } from "motion/react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef } from "react";
 import { EASE_OUT, SPRING_PRESS } from "@/lib/motion";
-import type { RsvpStatusValue } from "../schema";
+import type { RsvpOutcome } from "../schema";
 import { Celebration } from "./celebration";
 import { inviteSecondaryButton } from "./invite-buttons";
 import { RsvpTicket, ticketStampClass } from "./rsvp-ticket";
@@ -17,14 +17,17 @@ import { RsvpTicket, ticketStampClass } from "./rsvp-ticket";
 export function RsvpSuccess({
   status,
   emailed,
+  hasEmail,
   hostName,
   ticket,
   confettiColors,
   afterSuccess,
   onChange,
 }: {
-  status: RsvpStatusValue;
+  status: RsvpOutcome;
   emailed: boolean;
+  /** Whether we can write to them when they get a spot. */
+  hasEmail: boolean;
   hostName: string;
   ticket: { title: string; date: string; name: string; plusOnes: number };
   confettiColors: string[];
@@ -37,9 +40,11 @@ export function RsvpSuccess({
       ? t("doneGoingTitle")
       : status === "maybe"
         ? t("doneMaybeTitle")
-        : t("doneNotGoingTitle", { host: hostName });
+        : status === "waitlisted"
+          ? t("doneWaitlistTitle")
+          : t("doneNotGoingTitle", { host: hostName });
   // A plain check for "can't go" too: they did the host a favour by saying so.
-  const Icon = status === "maybe" ? HelpCircle : Check;
+  const Icon = status === "maybe" ? HelpCircle : status === "waitlisted" ? Hourglass : Check;
   const rootRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -104,7 +109,13 @@ export function RsvpSuccess({
             >
               {title}
             </h2>
-            <p className="text-invite-muted">{t("doneBody", { host: hostName })}</p>
+            <p className="text-invite-muted">
+              {status !== "waitlisted"
+                ? t("doneBody", { host: hostName })
+                : hasEmail
+                  ? t("waitlistBodyEmail")
+                  : t("waitlistBody")}
+            </p>
             <p className="text-invite-muted text-sm">
               {emailed ? t("editLinkSent") : t("changeHint")}
             </p>

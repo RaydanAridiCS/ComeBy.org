@@ -19,7 +19,7 @@ export type RenderableEmail = {
   attachments?: EmailAttachment[];
 };
 
-export type RsvpStatus = "going" | "maybe" | "not_going";
+export type RsvpStatus = "going" | "maybe" | "not_going" | "waitlisted";
 
 export function verifyEmail(props: { name: string; url: string }): RenderableEmail {
   const t = getServerTranslator();
@@ -93,7 +93,8 @@ export function rsvpConfirmation(props: {
   const t = getServerTranslator();
   const palette = emailPalette(props.theme);
   const values = { status: props.status, event: props.eventTitle };
-  const calendar = props.status === "not_going" ? undefined : props.calendar;
+  const calendar =
+    props.status === "going" || props.status === "maybe" ? props.calendar : undefined;
   return {
     subject: t("emails.rsvpConfirmSubject", values),
     attachments: calendar
@@ -112,6 +113,42 @@ export function rsvpConfirmation(props: {
         {calendar ? (
           <Text style={emailStyles.paragraph}>{t("emails.rsvpConfirmCalendar")}</Text>
         ) : null}
+      </EmailLayout>
+    ),
+  };
+}
+
+/** A guest on the waitlist has a spot now: the event again, and how to pass the spot on. */
+export function guestPromoted(props: {
+  guestName: string;
+  eventTitle: string;
+  plusOnes: number;
+  when: string;
+  where: string | null;
+  eventUrl: string;
+  theme: ThemeId;
+  /** The event as an .ics file. */
+  calendar: { filename: string; content: string };
+}): RenderableEmail {
+  const t = getServerTranslator();
+  const palette = emailPalette(props.theme);
+  const body = t("emails.promotedBody", { event: props.eventTitle, count: props.plusOnes });
+  return {
+    subject: t("emails.promotedSubject", { event: props.eventTitle }),
+    attachments: [
+      { ...props.calendar, contentType: "text/calendar; charset=utf-8; method=PUBLISH" },
+    ],
+    element: (
+      <EmailLayout
+        palette={palette}
+        preview={body}
+        heading={t("emails.promotedHeading", { name: props.guestName })}
+        action={{ label: t("emails.promotedButton"), href: props.eventUrl }}
+        footnote={t("emails.promotedChange")}
+      >
+        <Text style={emailStyles.paragraph}>{body}</Text>
+        <EventDetails when={props.when} where={props.where} palette={palette} />
+        <Text style={emailStyles.paragraph}>{t("emails.rsvpConfirmCalendar")}</Text>
       </EmailLayout>
     ),
   };
@@ -139,11 +176,11 @@ export function rsvpDeleted(props: { eventTitle: string }): RenderableEmail {
 export function hostRsvpAlert(props: {
   guestName: string;
   eventTitle: string;
-  /** The answer key ("going", "maybe", "not_going"): the strings word each one their own way. */
+  /** The answer key ("going", "waitlisted"…): the strings word each one their own way. */
   status: string;
   from?: string;
   message: string | null;
-  totals: { going: number; maybe: number; notGoing: number };
+  totals: { going: number; maybe: number; notGoing: number; waitlisted: number };
   dashboardUrl: string;
   unsubscribeUrl?: string;
 }): RenderableEmail {

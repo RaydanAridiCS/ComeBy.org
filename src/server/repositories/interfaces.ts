@@ -71,6 +71,8 @@ export interface RsvpRepository {
   statsByEvent(eventId: string): Promise<RsvpStats>;
   /** Names of guests who said "going" (for public guest lists), oldest first. */
   listGoingNames(eventId: string, limit: number): Promise<string[]>;
+  /** Guests waiting for a spot, the one who has waited longest first. */
+  listWaitlisted(eventId: string): Promise<RsvpRecord[]>;
   /** Guests who left an email for updates. */
   listEmailRecipients(eventId: string): Promise<Pick<RsvpRecord, "id" | "name" | "email">[]>;
   /** Guests who said "maybe" and left an email. */

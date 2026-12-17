@@ -13,9 +13,12 @@ import type { RsvpStats } from "@/server/repositories/types";
  */
 export function StatsCards({
   stats,
+  guestLimit,
   capacity,
 }: {
   stats: RsvpStats;
+  /** The host's own limit on how many people can come, if they set one. */
+  guestLimit: number | null;
   capacity: { used: number; max: number };
 }) {
   const t = useTranslations("eventDashboard");
@@ -64,6 +67,7 @@ export function StatsCards({
           </div>
         ))}
       </dl>
+      {guestLimit !== null ? <Spots taken={stats.guests} limit={guestLimit} /> : null}
       {nearLimit(capacity.used, capacity.max) ? (
         <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-muted-foreground text-xs">
           <Progress
@@ -77,5 +81,26 @@ export function StatsCards({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** How full the event is, against the limit the host set. */
+function Spots({ taken, limit }: { taken: number; limit: number }) {
+  const t = useTranslations("eventDashboard");
+  const used = t("spotsUsed", { used: taken, max: limit });
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl border bg-card px-4 py-3 text-sm">
+      <span className="font-semibold tabular-nums">{used}</span>
+      <Progress
+        value={Math.min(100, (taken / limit) * 100)}
+        className="order-last basis-full sm:order-none sm:flex-1 sm:basis-0"
+        aria-label={used}
+      />
+      <span className="text-muted-foreground tabular-nums">
+        {taken > limit
+          ? t("spotsOver", { count: taken - limit })
+          : t("spotsLeft", { count: limit - taken })}
+      </span>
+    </div>
   );
 }

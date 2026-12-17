@@ -421,7 +421,7 @@
     align-items: center;
     grid-template-columns: 2rem minmax(0, 1fr) auto;
     grid-template-areas:
-      "avatar name remove"
+      "avatar name actions"
       "phone phone phone"
       "details details details"
       "time time time";
@@ -430,7 +430,7 @@
     .response-row {
       grid-template-columns: 2rem minmax(0, 1fr) auto auto;
       grid-template-areas:
-        "avatar name phone remove"
+        "avatar name phone actions"
         ". details details details"
         ". time time time";
     }
@@ -438,7 +438,7 @@
   @media (width >= 64rem) {
     .response-row {
       grid-template-columns: 2rem minmax(0, 14rem) minmax(0, 1fr) auto 10rem auto;
-      grid-template-areas: "avatar name details phone time remove";
+      grid-template-areas: "avatar name details phone time actions";
     }
   }
 }

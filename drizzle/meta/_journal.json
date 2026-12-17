@@ -50,6 +50,13 @@
       "when": 1797542189309,
       "tag": "0006_suspend_hosts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797543283249,
+      "tag": "0007_guest_limit_and_waitlist",
+      "breakpoints": true
     }
   ]
 }

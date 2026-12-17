@@ -35,16 +35,19 @@ export async function createEventAction(input: unknown): Promise<ActionResult<{ 
 
 export async function updateEventAction(
   input: unknown,
-): Promise<ActionResult<{ changes: string[]; emailed: boolean; slug: string }>> {
+): Promise<ActionResult<{ changes: string[]; emailed: boolean; promoted: number; slug: string }>> {
   return runAction("updateEvent", async () => {
     const user = await requireUser();
     const { eventId, values, notifyGuests } = updateEventSchema.parse(input);
     const before = await eventService.getOwned(user.id, eventId);
-    const { event, changes, emailed } = await eventService.update(user.id, eventId, values, {
-      notifyGuests,
-    });
+    const { event, changes, emailed, promoted } = await eventService.update(
+      user.id,
+      eventId,
+      values,
+      { notifyGuests },
+    );
     invalidate(event.id, before.slug, event.slug);
-    return { changes, emailed, slug: event.slug };
+    return { changes, emailed, promoted, slug: event.slug };
   });
 }
 
@@ -160,6 +163,17 @@ export async function removeRsvpAction(eventId: string, rsvpId: string): Promise
     await rsvpService.removeByHost(user.id, eventIdSchema.parse(eventId), z.uuid().parse(rsvpId));
     const event = await eventService.getOwned(user.id, eventId);
     invalidate(event.id, event.slug);
+    return undefined;
+  });
+}
+
+/** Gives one waiting guest a spot, also when that goes over the limit. */
+export async function promoteGuestAction(eventId: string, rsvpId: string): Promise<ActionResult> {
+  return runAction("promoteGuest", async () => {
+    const user = await requireUser();
+    const id = eventIdSchema.parse(eventId);
+    await rsvpService.promoteByHost(user.id, id, z.uuid().parse(rsvpId));
+    refresh();
     return undefined;
   });
 }

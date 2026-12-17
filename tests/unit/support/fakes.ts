@@ -46,6 +46,7 @@ export function makeEvent(overrides: Partial<EventRecord> = {}): EventRecord {
     allowPlusOnes: false,
     maxPlusOnes: 0,
     customQuestions: [],
+    capacity: null,
     rsvpDeadline: null,
     rsvpClosed: false,
     updateEmailsSent: 0,
@@ -115,6 +116,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
       going: going.length,
       maybe: list.filter((r) => r.status === "maybe").length,
       notGoing: list.filter((r) => r.status === "not_going").length,
+      waitlisted: list.filter((r) => r.status === "waitlisted").length,
       total: list.length,
       guests: going.length + going.reduce((sum, r) => sum + r.plusOnes, 0),
     };
@@ -216,6 +218,10 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
           .filter((r) => r.eventId === eventId && r.status === "going")
           .slice(0, limit)
           .map((r) => r.name),
+      listWaitlisted: async (eventId) =>
+        [...rsvps.values()]
+          .filter((r) => r.eventId === eventId && r.status === "waitlisted")
+          .sort((a, b) => (a.waitlistedAt?.getTime() ?? 0) - (b.waitlistedAt?.getTime() ?? 0)),
       listEmailRecipients: async (eventId) =>
         [...rsvps.values()]
           .filter((r) => r.eventId === eventId && r.email)
@@ -245,6 +251,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
           plusOnes: input.plusOnes ?? 0,
           answers: input.answers ?? {},
           editTokenHash: input.editTokenHash,
+          waitlistedAt: input.waitlistedAt ?? null,
           reminderSentAt: null,
           createdAt: now,
           updatedAt: now,

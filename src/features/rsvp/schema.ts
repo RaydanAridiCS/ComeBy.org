@@ -3,6 +3,8 @@ import { FIELD_LIMITS, LIMITS } from "@/config/limits";
 
 export const RSVP_STATUSES = ["going", "maybe", "not_going"] as const;
 export type RsvpStatusValue = (typeof RSVP_STATUSES)[number];
+/** What an answer turned into: "going" becomes `waitlisted` while the event is full. */
+export type RsvpOutcome = RsvpStatusValue | "waitlisted";
 
 /**
  * A guest's response. Rules that depend on the event (is the phone required? which

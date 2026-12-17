@@ -92,7 +92,14 @@ describe("events repository", () => {
     await addRsvp(event.id, { status: "not_going", plusOnes: 3 });
 
     const [listed] = await repos.events.listByHostWithStats(host.id);
-    expect(listed?.stats).toEqual({ going: 2, maybe: 1, notGoing: 1, total: 4, guests: 4 });
+    expect(listed?.stats).toEqual({
+      going: 2,
+      maybe: 1,
+      notGoing: 1,
+      waitlisted: 0,
+      total: 4,
+      guests: 4,
+    });
   });
 
   it("blocks a second transaction from locking an event until the first finishes", async () => {

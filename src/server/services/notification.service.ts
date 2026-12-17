@@ -6,12 +6,14 @@ import {
   eventHiddenAlert,
   eventUpdated,
   guestNudge,
+  guestPromoted,
   guestReminder,
   hostDigest,
   hostRsvpAlert,
 } from "@/emails/templates";
 import { isHidden } from "@/features/events/state";
 import { getServerTranslator } from "@/i18n/config";
+import { eventCalendarFile } from "@/lib/calendar";
 import { formatEventWhen } from "@/lib/dates";
 import { logger } from "@/lib/logger";
 import { absoluteUrl, eventUrl } from "@/lib/share";
@@ -23,6 +25,7 @@ import { signalDashboards } from "./dashboard-signal";
 import { DAY_MS, HOUR_MS, type ServiceDeps } from "./deps";
 import { queueEmail, unsubscribeLinks } from "./email.service";
 import { collectNudgeRecipients } from "./nudge-recipients";
+import { canFillSpots } from "./waitlist";
 
 /** Events checked per reminder sweep. The sweep runs every few minutes, so a backlog drains fast. */
 const REMINDER_EVENTS_PER_SWEEP = 200;
@@ -93,10 +96,44 @@ export function createNotificationService(deps: ServiceDeps) {
           status,
           ...(payload.from ? { from: payload.from } : {}),
           message: rsvp.message,
-          totals: { going: stats.going, maybe: stats.maybe, notGoing: stats.notGoing },
+          totals: {
+            going: stats.going,
+            maybe: stats.maybe,
+            notGoing: stats.notGoing,
+            waitlisted: stats.waitlisted,
+          },
           dashboardUrl: absoluteUrl(dashboardPath),
         }),
         { category: "host-alert", oneClickUnsubscribeUrl: links.oneClick },
+      );
+    },
+
+    /**
+     * A guest moved up from the waitlist: tell them, with the event for their calendar. They
+     * asked for this by joining the waitlist, so it is sent like the receipt for their answer.
+     */
+    async handlePromotion(payload: JobPayloads["guest.promoted"]): Promise<void> {
+      const [event, guest] = await Promise.all([
+        repos.events.findById(payload.eventId),
+        repos.rsvps.findById(payload.rsvpId),
+      ]);
+      // They may have changed their mind, or the event been called off, since they moved up.
+      if (!event || !canFillSpots(event, now())) return;
+      if (guest?.status !== "going" || !guest.email) return;
+      const url = eventUrl(event.slug);
+      await queueEmail(
+        jobs,
+        guest.email,
+        guestPromoted({
+          theme: event.theme,
+          guestName: guest.name,
+          eventTitle: event.title,
+          plusOnes: guest.plusOnes,
+          when: formatEventWhen(event.startsAt, event.endsAt, event.timezone),
+          where: locationLabel(event),
+          eventUrl: url,
+          calendar: eventCalendarFile(event, url),
+        }),
       );
     },
 

@@ -48,6 +48,7 @@ export function createAccountService(deps: ServiceDeps) {
             customQuestions: event.customQuestions,
             createdAt: event.createdAt.toISOString(),
             reminderEmails: event.reminderEnabled,
+            guestLimit: event.capacity,
             nudgeSentAt: event.nudgeSentAt?.toISOString() ?? null,
             /** Addresses pasted for the one-time nudge. */
             invitees,
@@ -59,6 +60,7 @@ export function createAccountService(deps: ServiceDeps) {
               email: response.email,
               message: response.message,
               answers: response.answers,
+              waitingSince: response.waitlistedAt?.toISOString() ?? null,
               submittedAt: response.createdAt.toISOString(),
               updatedAt: response.updatedAt.toISOString(),
             })),

@@ -9,6 +9,7 @@ import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
 import { queueFollowUp } from "./follow-up";
 import { collectNudgeRecipients } from "./nudge-recipients";
+import { fillSpots, tellPromoted } from "./waitlist";
 
 /** Changes guests should hear about. Used for the "Updated" banner and update emails. */
 export type NotableChange = "time" | "location" | "title" | "details";
@@ -54,6 +55,7 @@ export function formValuesToColumns(values: EventFormValues) {
     })),
     guestListVisibility: values.guestListVisibility,
     reminderEnabled: values.reminderEnabled,
+    capacity: values.capacity,
     rsvpDeadline,
   } satisfies EventPatch;
 }
@@ -217,7 +219,13 @@ export function createEventService(deps: ServiceDeps) {
       eventId: string,
       values: EventFormValues,
       options: { notifyGuests: boolean },
-    ): Promise<{ event: EventRecord; changes: NotableChange[]; emailed: boolean }> {
+    ): Promise<{
+      event: EventRecord;
+      changes: NotableChange[];
+      emailed: boolean;
+      /** Waiting guests who got a spot because the limit went up or away. */
+      promoted: number;
+    }> {
       const existing = await getOwned(hostId, eventId);
       const columns = formValuesToColumns(values);
       const slug = values.slug
@@ -226,7 +234,8 @@ export function createEventService(deps: ServiceDeps) {
       const changes = detectNotableChanges(existing, columns);
       const at = now();
 
-      const event = await transaction(async (tx) => {
+      const { event, promoted } = await transaction(async (tx) => {
+        await tx.events.lockById(eventId);
         const updated = await tx.events.update(eventId, {
           ...columns,
           slug,
@@ -235,16 +244,18 @@ export function createEventService(deps: ServiceDeps) {
             : {}),
         });
         await tx.activity.add({ eventId, type: "event_updated", data: { changes } });
-        return updated;
+        // A higher limit, or none, makes room. A lower one never takes a spot away.
+        return { event: updated, promoted: await fillSpots(tx, updated, at) };
       });
       await signalDashboards(repos, eventId);
+      await tellPromoted(jobs, promoted);
 
       const emailed =
         options.notifyGuests &&
         changes.length > 0 &&
         event.status === "active" &&
         (await queueGuestUpdate(event, "updated", changes));
-      return { event, changes, emailed };
+      return { event, changes, emailed, promoted: promoted.length };
     },
 
     async cancel(hostId: string, eventId: string, message: string): Promise<EventRecord> {
@@ -346,6 +357,7 @@ export function createEventService(deps: ServiceDeps) {
           maxPlusOnes: source.maxPlusOnes,
           customQuestions: source.customQuestions,
           reminderEnabled: source.reminderEnabled,
+          capacity: source.capacity,
           rsvpDeadline: null,
         });
         await tx.activity.add({ eventId: copy.id, type: "event_created" });

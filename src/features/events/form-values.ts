@@ -23,6 +23,7 @@ export function newEventDefaults(hostName: string): EventFormInput {
     customQuestions: [],
     guestListVisibility: "count",
     reminderEnabled: true,
+    capacity: null,
     slug: "",
     rsvpDeadline: "",
   };
@@ -55,6 +56,7 @@ export function eventToFormValues(event: EventRecord): EventFormInput {
     })),
     guestListVisibility: event.guestListVisibility,
     reminderEnabled: event.reminderEnabled,
+    capacity: event.capacity,
     slug: event.slug,
     rsvpDeadline: event.rsvpDeadline ? dateToZonedInput(event.rsvpDeadline, event.timezone) : "",
   };

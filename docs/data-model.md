@@ -41,6 +41,7 @@ erDiagram
         text timezone
         theme theme
         event_status status
+        integer capacity
         timestamptz hidden_at
         timestamptz suspended_at
         timestamptz guest_data_purged_at
@@ -53,6 +54,7 @@ erDiagram
         text phone
         text email
         smallint plus_ones
+        timestamptz waitlisted_at
         text edit_token_hash
         timestamptz reminder_sent_at
     }
@@ -118,20 +120,21 @@ One row per event. The columns fall into groups:
 | Where | `location_type` (`physical`, `online`, `tbd`), `location_name`, `location_address`, `online_url` |
 | Look | `theme` (one of ten), `cover_image_key` (a key in file storage) |
 | State | `status` (`active`, `cancelled`), `cancel_message`, `rsvp_deadline`, `rsvp_closed` |
+| Guest limit | `capacity`: how many people can come, counting +1s and not counting maybes. Null means no limit ([ADR 0021](adr/0021-waitlist-oldest-who-fits.md)) |
 | Guest form | `guest_list_visibility` (`hidden`, `count`, `names`), `phone_mode` (`required`, `optional`, `hidden`), `allow_message`, `allow_plus_ones`, `max_plus_ones`, `custom_questions` (JSON array, up to 3) |
 | Email | `update_emails_sent` (capped at 5), `reminder_enabled`, `nudge_sent_at` (set once; a nudge goes out once per event), `last_notable_update_at` and `last_notable_update_summary` (drive the "Updated" banner) |
 | Moderation | `report_count`, `hidden_at` (reported too often), `suspended_at` (a copy of the host's, so reading an invite needs no join). Either one hides the event: `isHidden` in `src/features/events/state.ts` |
 | Privacy | `guest_data_purged_at` |
 
-An event has exactly one host. There is no capacity column: the only cap is the platform limit of 200 responses.
+An event has exactly one host. Besides the host's own `capacity`, every event takes at most 200 responses, waiting guests included.
 
 Indexes: unique on `slug`; `(host_id, starts_at)` for the host's list; `starts_at` for the reminder sweep; `(starts_at, guest_data_purged_at)` for the purge.
 
 ### `rsvps`
 
-One row per guest response: `status` (`going`, `maybe`, `not_going`), `name`, optional `phone`, `email` and `message`, `plus_ones`, and `answers` (a JSON object keyed by custom-question id).
+One row per guest response: `status` (`going`, `maybe`, `not_going`, or `waitlisted`, which is what "going" becomes while the event is full), `name`, optional `phone`, `email` and `message`, `plus_ones`, and `answers` (a JSON object keyed by custom-question id).
 
-`edit_token_hash` is the SHA-256 of the secret that lets the guest edit the response ([security.md](security.md#guest-credentials)). After the 90-day purge it holds the literal string `purged`, and `phone` and `email` are null. `reminder_sent_at` guarantees one reminder per guest.
+`edit_token_hash` is the SHA-256 of the secret that lets the guest edit the response ([security.md](security.md#guest-credentials)). After the 90-day purge it holds the literal string `purged`, and `phone` and `email` are null. `reminder_sent_at` guarantees one reminder per guest. `waitlisted_at` is set when a guest joins the waitlist and is their place in it; it is null for everyone else, and an edit keeps it unless they leave the waitlist.
 
 ### `event_invitees`
 
@@ -139,7 +142,7 @@ Addresses a host pasted to be nudged, for people who haven't responded. Lower-ca
 
 ### `event_activity`
 
-The host's timeline. `type` is one of `event_created`, `event_updated`, `event_cancelled`, `rsvp_created`, `rsvp_updated`, `rsvp_removed`, `update_email_sent`, `nudge_sent`. `data` is a small JSON object: a guest name, a status change (`from`, `to`), the list of changed fields, or the number of people nudged (never their addresses).
+The host's timeline. `type` is one of `event_created`, `event_updated`, `event_cancelled`, `rsvp_created`, `rsvp_updated`, `rsvp_removed`, `update_email_sent`, `nudge_sent`, `rsvp_promoted` (a guest moved up from the waitlist). `data` is a small JSON object: a guest name, a status change (`from`, `to`), the list of changed fields, or the number of people nudged (never their addresses).
 
 `rsvp_id` becomes null when the response is deleted, so the entry survives. When a guest deletes their own response, `guestName` is removed from every entry that pointed at it.
 

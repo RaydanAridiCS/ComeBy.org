@@ -38,7 +38,8 @@ export const guestListVisibilityEnum = pgEnum("guest_list_visibility", [
   "names",
 ]);
 export const phoneModeEnum = pgEnum("phone_mode", ["required", "optional", "hidden"]);
-export const rsvpStatusEnum = pgEnum("rsvp_status", ["going", "maybe", "not_going"]);
+/** Guests choose the first three. `waitlisted` is what "going" becomes while the event is full. */
+export const rsvpStatusEnum = pgEnum("rsvp_status", ["going", "maybe", "not_going", "waitlisted"]);
 export const activityTypeEnum = pgEnum("activity_type", [
   "event_created",
   "event_updated",
@@ -48,6 +49,7 @@ export const activityTypeEnum = pgEnum("activity_type", [
   "rsvp_removed",
   "update_email_sent",
   "nudge_sent",
+  "rsvp_promoted",
 ]);
 export const emailAlertModeEnum = pgEnum("email_alert_mode", ["instant", "daily", "off"]);
 export const reportReasonEnum = pgEnum("report_reason", ["spam", "scam", "inappropriate", "other"]);
@@ -139,6 +141,8 @@ export const events = pgTable(
     allowPlusOnes: boolean().notNull().default(false),
     maxPlusOnes: smallint().notNull().default(0),
     customQuestions: jsonb().$type<CustomQuestion[]>().notNull().default([]),
+    /** How many people can come, counting the ones guests bring. Null means no limit. */
+    capacity: integer(),
     rsvpDeadline: timestamp({ withTimezone: true }),
     rsvpClosed: boolean().notNull().default(false),
     updateEmailsSent: smallint().notNull().default(0),
@@ -188,6 +192,8 @@ export const rsvps = pgTable(
     answers: jsonb().$type<CustomAnswers>().notNull().default({}),
     /** SHA-256 of the secret that lets the guest edit this response later. */
     editTokenHash: text().notNull(),
+    /** When the guest joined the waitlist, which is their place in it. Null for everyone else. */
+    waitlistedAt: timestamp({ withTimezone: true }),
     /** Set when the pre-event reminder went out, so a guest never gets two. */
     reminderSentAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

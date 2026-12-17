@@ -243,6 +243,12 @@ async function ResponseLine({ stats }: { stats: EventWithStats["stats"] }) {
               {t("withPlusOnes", { count: stats.guests })}
             </span>
           ) : null}
+          {stats.waitlisted > 0 ? (
+            <span className="text-muted-foreground">
+              {" · "}
+              {t("waitingCount", { count: stats.waitlisted })}
+            </span>
+          ) : null}
         </span>
         <span className="text-muted-foreground">{t("responsesCount", { count: stats.total })}</span>
       </p>

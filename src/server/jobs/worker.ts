@@ -31,6 +31,8 @@ async function runJob<K extends JobName>(name: K, data: JobPayloads[K]): Promise
     }
     case "host.rsvp-alert":
       return notificationService.handleRsvpAlert(data as JobPayloads["host.rsvp-alert"]);
+    case "guest.promoted":
+      return notificationService.handlePromotion(data as JobPayloads["guest.promoted"]);
     case "guests.event-update":
       return notificationService.handleEventUpdate(data as JobPayloads["guests.event-update"]);
     case "guests.reminders-due":
@@ -59,6 +61,7 @@ const SCHEDULES: { name: JobName; cron: string }[] = [
 const WORKER_NAMES: JobName[] = [
   "email.send",
   "host.rsvp-alert",
+  "guest.promoted",
   "guests.event-update",
   "guests.reminders-due",
   "guests.nudge",

@@ -22,6 +22,7 @@ Queued when something happens:
 |---|---|---|
 | `email.send` | Any email is sent | Checks the suppression list, then hands the already-rendered email to the provider |
 | `host.rsvp-alert` | A guest responds, or changes their answer | Push notification and, if the host is on "instant", an email. After 50 alert emails in a day the host gets the daily digest instead |
+| `guest.promoted` | A guest moves up from the waitlist (someone dropped out, the host raised the limit or let them in) | Emails that guest, if they still have the spot and left an email |
 | `guests.event-update` | A host changes the time, place or details in a way guests should notice, or cancels | Emails every guest who left an email |
 | `guests.nudge` | A host sends the one-time nudge | Emails guests who answered "maybe" and the addresses the host pasted, then records it in the timeline |
 | `moderation.event-hidden` | An event is hidden automatically after 3 reports | Emails every operator in `ADMIN_EMAILS` |

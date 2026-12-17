@@ -66,6 +66,8 @@ export type RsvpStats = {
   going: number;
   maybe: number;
   notGoing: number;
+  /** Guests waiting for a spot, when the host set a limit. */
+  waitlisted: number;
   total: number;
   /** People attending including +1s. */
   guests: number;

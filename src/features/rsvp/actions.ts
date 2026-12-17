@@ -20,11 +20,11 @@ import { locationLabel } from "@/server/services/notification.service";
 import { formatCredential } from "@/server/services/rsvp.service";
 import { eventCacheTag } from "../events/queries";
 import { clearRsvpCredential, deviceId, readRsvpCredential, writeRsvpCredential } from "./cookies";
-import { reportSchema, submitRsvpSchema } from "./schema";
+import { type RsvpOutcome, reportSchema, submitRsvpSchema } from "./schema";
 
 export async function submitRsvpAction(
   input: unknown,
-): Promise<ActionResult<{ status: string; created: boolean; emailed: boolean }>> {
+): Promise<ActionResult<{ status: RsvpOutcome; created: boolean; emailed: boolean }>> {
   return runAction("submitRsvp", async () => {
     const { eventId, values, turnstileToken } = submitRsvpSchema.parse(input);
     if (!(await verifyTurnstileToken(turnstileToken))) throw new AppError("bot_check_failed");

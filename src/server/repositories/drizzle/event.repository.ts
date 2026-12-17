@@ -58,6 +58,9 @@ export function createEventRepository(db: DatabaseOrTransaction): EventRepositor
           notGoing: sql<number>`count(*) filter (where ${rsvps.status} = 'not_going')`.mapWith(
             Number,
           ),
+          waitlisted: sql<number>`count(*) filter (where ${rsvps.status} = 'waitlisted')`.mapWith(
+            Number,
+          ),
           plusOnes:
             sql<number>`coalesce(sum(${rsvps.plusOnes}) filter (where ${rsvps.status} = 'going'), 0)`.mapWith(
               Number,
@@ -69,12 +72,13 @@ export function createEventRepository(db: DatabaseOrTransaction): EventRepositor
         .groupBy(events.id)
         .orderBy(desc(events.startsAt));
 
-      return rows.map(({ event, going, maybe, notGoing, plusOnes }): EventWithStats => {
+      return rows.map(({ event, going, maybe, notGoing, waitlisted, plusOnes }): EventWithStats => {
         const stats: RsvpStats = {
           going,
           maybe,
           notGoing,
-          total: going + maybe + notGoing,
+          waitlisted,
+          total: going + maybe + notGoing + waitlisted,
           guests: going + plusOnes,
         };
         return { ...event, stats };

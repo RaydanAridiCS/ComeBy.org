@@ -96,7 +96,7 @@ describe("host and account emails", () => {
         eventTitle: "Rooftop dinner",
         status: "going",
         message: "See you there",
-        totals: { going: 1, maybe: 0, notGoing: 0 },
+        totals: { going: 1, maybe: 0, notGoing: 0, waitlisted: 0 },
         dashboardUrl: "https://comeby.org/dashboard",
       }),
     );
@@ -112,7 +112,7 @@ describe("host and account emails", () => {
         status,
         ...(from ? { from } : {}),
         message: null,
-        totals: { going: 1, maybe: 0, notGoing: 0 },
+        totals: { going: 1, maybe: 0, notGoing: 0, waitlisted: 0 },
         dashboardUrl: "https://comeby.org/dashboard",
       }).subject;
     expect(alert("going")).toBe("Mia is going to Rooftop dinner");
@@ -128,7 +128,7 @@ describe("host and account emails", () => {
         status: "maybe",
         from: "going",
         message: null,
-        totals: { going: 0, maybe: 1, notGoing: 0 },
+        totals: { going: 0, maybe: 1, notGoing: 0, waitlisted: 0 },
         dashboardUrl: "https://comeby.org/dashboard",
       }),
     );

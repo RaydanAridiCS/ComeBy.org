@@ -92,6 +92,14 @@ export const eventFormSchema = z
     customQuestions: z.array(customQuestionSchema).max(LIMITS.customQuestionsPerEvent),
     guestListVisibility: z.enum(GUEST_LIST_VISIBILITIES),
     reminderEnabled: z.boolean().default(true),
+    /** How many people can come, +1s included. Null means no limit. */
+    capacity: z
+      .number({ message: "eventForm.errorCapacity" })
+      .int({ message: "eventForm.errorCapacity" })
+      .min(1, { message: "eventForm.errorCapacity" })
+      .max(FIELD_LIMITS.capacityMax, { message: "eventForm.errorCapacityTooBig" })
+      .nullable()
+      .default(null),
     slug: z
       .string()
       .trim()

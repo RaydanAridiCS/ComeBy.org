@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUp,
   Ban,
   BellRing,
   type LucideIcon,
@@ -20,13 +21,14 @@ import { LIST_ITEM } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { DashboardActivity } from "../dto";
 
-const STATUSES = new Set(["going", "maybe", "not_going"]);
+const STATUSES = new Set(["going", "maybe", "not_going", "waitlisted"]);
 const CHANGES = new Set(["time", "location", "title", "details"]);
 
 const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   rsvp_created: { icon: UserPlus, tone: "text-success-ink" },
   rsvp_updated: { icon: Repeat2, tone: "text-brand-700" },
   rsvp_removed: { icon: UserMinus, tone: "text-muted-foreground" },
+  rsvp_promoted: { icon: ArrowUp, tone: "text-success-ink" },
   event_created: { icon: Sparkles, tone: "text-brand-700" },
   event_updated: { icon: Pencil, tone: "text-brand-700" },
   event_cancelled: { icon: Ban, tone: "text-danger-ink" },

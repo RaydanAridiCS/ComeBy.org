@@ -26,6 +26,8 @@ export type JobPayloads = {
     kind: "created" | "updated";
     from?: string;
   };
+  /** Tell a guest who was on the waitlist that they have a spot. */
+  "guest.promoted": { eventId: string; rsvpId: string };
   /** Email opted-in guests that an event changed or was cancelled. */
   "guests.event-update": { eventId: string; kind: "updated" | "cancelled"; changes: string[] };
   /** Sweep (every 15 minutes) that sends the one pre-event reminder to going and maybe guests. */
@@ -47,6 +49,7 @@ export type JobName = keyof JobPayloads;
 export const JOB_NAMES: readonly JobName[] = [
   "email.send",
   "host.rsvp-alert",
+  "guest.promoted",
   "guests.event-update",
   "guests.reminders-due",
   "guests.nudge",

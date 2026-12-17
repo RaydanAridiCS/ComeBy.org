@@ -12,6 +12,7 @@ import type {
 } from "@/server/repositories/types";
 import { isEventOver } from "@/server/services/event.service";
 import { rsvpBlockReason } from "@/server/services/rsvp.service";
+import { canFillSpots } from "@/server/services/waitlist";
 
 /*
  * Plain, JSON-safe data for the host dashboard. Used both for the first server
@@ -27,6 +28,8 @@ export type DashboardResponse = {
   message: string | null;
   plusOnes: number;
   answers: { label: string; value: string }[];
+  /** Their place on the waitlist, from 1. Null for a guest who isn't waiting. */
+  waitlistPlace: number | null;
   createdAt: string;
   updatedAt: string;
   changed: boolean;
@@ -65,8 +68,13 @@ export type DashboardData = {
     phoneMode: EventRecord["phoneMode"];
     /** Whether the host already used the one-time nudge. */
     nudgeSent: boolean;
+    /** The host's own limit on how many people can come, +1s included. Null without one. */
+    guestLimit: number | null;
+    /** Whether a waiting guest can still be given a spot (not once it's over or called off). */
+    canFillSpots: boolean;
   };
   stats: RsvpStats;
+  /** Responses against the platform's limit per event, which is not the host's own limit. */
   capacity: { used: number; max: number };
   responses: DashboardResponse[];
   activity: DashboardActivity[];
@@ -85,6 +93,16 @@ export function toDashboardData(
 ): DashboardData {
   const { event } = input;
   const questionLabels = new Map(event.customQuestions.map((q) => [q.id, q.label]));
+  const waitlistPlaces = new Map(
+    input.responses
+      .filter((rsvp) => rsvp.status === "waitlisted")
+      .sort(
+        (a, b) =>
+          (a.waitlistedAt?.getTime() ?? 0) - (b.waitlistedAt?.getTime() ?? 0) ||
+          a.id.localeCompare(b.id),
+      )
+      .map((rsvp, index) => [rsvp.id, index + 1]),
+  );
   return {
     event: {
       id: event.id,
@@ -108,6 +126,8 @@ export function toDashboardData(
       hasQuestions: event.customQuestions.length > 0,
       phoneMode: event.phoneMode,
       nudgeSent: Boolean(event.nudgeSentAt),
+      guestLimit: event.capacity,
+      canFillSpots: canFillSpots(event, now),
     },
     stats: input.stats,
     capacity: { used: input.responses.length, max: LIMITS.responsesPerEvent },
@@ -122,6 +142,7 @@ export function toDashboardData(
       answers: Object.entries(rsvp.answers)
         .filter(([id]) => questionLabels.has(id))
         .map(([id, value]) => ({ label: questionLabels.get(id) ?? id, value })),
+      waitlistPlace: waitlistPlaces.get(rsvp.id) ?? null,
       createdAt: rsvp.createdAt.toISOString(),
       updatedAt: rsvp.updatedAt.toISOString(),
       changed: rsvp.updatedAt.getTime() - rsvp.createdAt.getTime() > 1000,

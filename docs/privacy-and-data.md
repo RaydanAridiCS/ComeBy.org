@@ -26,6 +26,7 @@ Guests have no account. A response holds:
 |---|---|---|
 | Name | Always | The host. Other guests too, if the host chose to show names |
 | Going / Maybe / Can't go, and number of +1s | Always | The host. Counts are public if the host shows the guest list |
+| Whether they are on the waitlist, and since when | When the host set a guest limit and it was full | The host, who sees the order. The guest sees only that they are waiting |
 | Phone number | If the host asks for it | The host only |
 | Email | Optional | The host only |
 | Message to the host | Optional | The host only |
