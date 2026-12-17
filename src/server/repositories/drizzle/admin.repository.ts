@@ -1,12 +1,20 @@
-import { desc, eq, gt, inArray, or, sql } from "drizzle-orm";
+import { desc, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "@/db/client";
-import { adminAuditLog, events, reports, user } from "@/db/schema";
+import { adminAuditLog, events, reports, session, user } from "@/db/schema";
 import type { AdminRepository } from "../interfaces";
 import type { ModerationItem, ReportReason } from "../types";
 
 const DETAILS_PER_EVENT = 3;
 
 export function createAdminRepository(db: DatabaseOrTransaction): AdminRepository {
+  const setEventsSuspended = (hostId: string, suspendedAt: Date | null) =>
+    db
+      .update(events)
+      // Not something the host changed, so "last updated" stays as it was.
+      .set({ suspendedAt, updatedAt: sql`${events.updatedAt}` })
+      .where(eq(events.hostId, hostId))
+      .returning({ id: events.id, slug: events.slug });
+
   return {
     async listModerationQueue(limit) {
       const rows = await db
@@ -19,6 +27,7 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
           hostEmail: user.email,
           reportCount: events.reportCount,
           hiddenAt: events.hiddenAt,
+          hostSuspended: sql<boolean>`${user.suspendedAt} is not null`,
           createdAt: events.createdAt,
         })
         .from(events)
@@ -69,6 +78,33 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
 
     async listAudit(limit) {
       return db.select().from(adminAuditLog).orderBy(desc(adminAuditLog.createdAt)).limit(limit);
+    },
+
+    async suspendHost(hostId, now) {
+      // The host first: it makes an event being created at this moment finish, or be refused.
+      await db.update(user).set({ suspendedAt: now }).where(eq(user.id, hostId));
+      await db.delete(session).where(eq(session.userId, hostId));
+      return setEventsSuspended(hostId, now);
+    },
+
+    async liftSuspension(hostId) {
+      await db.update(user).set({ suspendedAt: null }).where(eq(user.id, hostId));
+      return setEventsSuspended(hostId, null);
+    },
+
+    async listSuspendedHosts(limit) {
+      const rows = await db
+        .select({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          suspendedAt: sql<Date>`${user.suspendedAt}`.mapWith(user.suspendedAt),
+        })
+        .from(user)
+        .where(isNotNull(user.suspendedAt))
+        .orderBy(desc(user.suspendedAt))
+        .limit(limit);
+      return rows;
     },
   };
 }

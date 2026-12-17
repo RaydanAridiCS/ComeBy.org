@@ -43,6 +43,13 @@
       "when": 1793036712094,
       "tag": "0005_reminders_and_nudges",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797542189309,
+      "tag": "0006_suspend_hosts",
+      "breakpoints": true
     }
   ]
 }

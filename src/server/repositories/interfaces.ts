@@ -1,6 +1,7 @@
 import type {
   ActivityRecord,
   AuditEntryRecord,
+  EventAddress,
   EventPatch,
   EventRecord,
   EventWithStats,
@@ -17,6 +18,7 @@ import type {
   RsvpRecord,
   RsvpStats,
   SuppressionReason,
+  SuspendedHost,
   UserSettingsRecord,
 } from "./types";
 
@@ -111,6 +113,11 @@ export interface ActivityRepository {
 export interface UserRepository {
   findById(id: string): Promise<HostSummary | null>;
   findByEmail(email: string): Promise<HostSummary | null>;
+  /**
+   * Whether the host is suspended. Inside a transaction this also makes a suspension wait until
+   * the transaction ends, so an event created at that moment is suspended with the others.
+   */
+  lockSuspension(id: string): Promise<boolean>;
   /** Hosts with at least one RSVP change on any of their events since `since`. */
   listIdsWithRsvpActivitySince(since: Date): Promise<string[]>;
 }
@@ -149,6 +156,11 @@ export interface AdminRepository {
   restoreEvent(eventId: string): Promise<void>;
   addAudit(entry: NewAuditEntryRecord): Promise<void>;
   listAudit(limit: number): Promise<AuditEntryRecord[]>;
+  /** Marks the host and all their events, and ends their sessions. Returns the events. */
+  suspendHost(hostId: string, now: Date): Promise<EventAddress[]>;
+  /** Undoes `suspendHost`, except the sessions. Returns the events. */
+  liftSuspension(hostId: string): Promise<EventAddress[]>;
+  listSuspendedHosts(limit: number): Promise<SuspendedHost[]>;
 }
 
 export interface RateLimitRepository {

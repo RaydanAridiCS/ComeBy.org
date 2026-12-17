@@ -58,6 +58,7 @@ export function GoogleButton({ next, newUserNext }: { next: string; newUserNext:
             provider: "google",
             callbackURL: next,
             newUserCallbackURL: newUserNext,
+            errorCallbackURL: "/login",
           });
           // On success the browser is already leaving for Google; keep the spinner.
           if (!error) return;

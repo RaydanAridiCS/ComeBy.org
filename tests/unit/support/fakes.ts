@@ -54,12 +54,17 @@ export function makeEvent(overrides: Partial<EventRecord> = {}): EventRecord {
     lastNotableUpdateAt: null,
     lastNotableUpdateSummary: null,
     hiddenAt: null,
+    suspendedAt: null,
     reportCount: 0,
     guestDataPurgedAt: null,
     createdAt: now,
     updatedAt: now,
     ...overrides,
   };
+}
+
+export function makeHost(overrides: Partial<HostSummary> = {}): HostSummary {
+  return { id: "host-1", name: "Lina", email: "lina@example.com", suspendedAt: null, ...overrides };
 }
 
 export type FakeWorld = {
@@ -113,6 +118,14 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
       total: list.length,
       guests: going.length + going.reduce((sum, r) => sum + r.plusOnes, 0),
     };
+  };
+
+  const setSuspended = (hostId: string, suspendedAt: Date | null) => {
+    const host = users.get(hostId);
+    if (host) users.set(hostId, { ...host, suspendedAt });
+    const mine = [...events.values()].filter((event) => event.hostId === hostId);
+    for (const event of mine) events.set(event.id, { ...event, suspendedAt });
+    return mine.map(({ id, slug }) => ({ id, slug }));
   };
 
   const repos: Repositories = {
@@ -174,6 +187,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
               e.status === "active" &&
               e.reminderEnabled &&
               !e.hiddenAt &&
+              !e.suspendedAt &&
               !e.guestDataPurgedAt &&
               e.startsAt > at &&
               e.startsAt <= windowEnd &&
@@ -304,6 +318,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
     users: {
       findById: async (id) => users.get(id) ?? null,
       findByEmail: async (email) => [...users.values()].find((u) => u.email === email) ?? null,
+      lockSuspension: async (id) => Boolean(users.get(id)?.suspendedAt),
       listIdsWithRsvpActivitySince: async (since) => [
         ...new Set(
           activity
@@ -371,6 +386,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
             hostEmail: users.get(e.hostId)?.email ?? "",
             reportCount: e.reportCount,
             hiddenAt: e.hiddenAt,
+            hostSuspended: Boolean(users.get(e.hostId)?.suspendedAt),
             createdAt: e.createdAt,
             reasons: {},
             recentDetails: [],
@@ -388,13 +404,20 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
           adminId: entry.adminId ?? null,
           adminEmail: entry.adminEmail,
           action: entry.action,
-          eventId: entry.eventId,
-          eventTitle: entry.eventTitle,
-          eventSlug: entry.eventSlug,
+          eventId: entry.eventId ?? null,
+          eventTitle: entry.eventTitle ?? null,
+          eventSlug: entry.eventSlug ?? null,
+          hostEmail: entry.hostEmail ?? null,
           createdAt: now,
         });
       },
       listAudit: async (limit) => [...audit].reverse().slice(0, limit),
+      suspendHost: async (hostId, at) => setSuspended(hostId, at),
+      liftSuspension: async (hostId) => setSuspended(hostId, null),
+      listSuspendedHosts: async (limit) =>
+        [...users.values()]
+          .flatMap((host) => (host.suspendedAt ? [{ ...host, suspendedAt: host.suspendedAt }] : []))
+          .slice(0, limit),
     },
     emailSuppressions: {
       find: async (email) => suppressions.get(email) ?? null,

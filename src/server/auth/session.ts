@@ -19,7 +19,7 @@ export type CurrentUser = {
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return null;
+  if (!session || session.user.suspendedAt) return null;
   const { id, name, email, emailVerified, image } = session.user;
   return { id, name, email, emailVerified, image: image ?? null };
 });

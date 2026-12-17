@@ -51,7 +51,12 @@ export const activityTypeEnum = pgEnum("activity_type", [
 ]);
 export const emailAlertModeEnum = pgEnum("email_alert_mode", ["instant", "daily", "off"]);
 export const reportReasonEnum = pgEnum("report_reason", ["spam", "scam", "inappropriate", "other"]);
-export const adminActionEnum = pgEnum("admin_action", ["restore_event", "delete_event"]);
+export const adminActionEnum = pgEnum("admin_action", [
+  "restore_event",
+  "delete_event",
+  "suspend_host",
+  "lift_suspension",
+]);
 export const suppressionReasonEnum = pgEnum("suppression_reason", [
   "unsubscribed",
   "bounced",
@@ -146,6 +151,11 @@ export const events = pgTable(
     lastNotableUpdateSummary: text(),
     /** Set when enough reports arrive; hidden events show a "under review" page. */
     hiddenAt: timestamp({ withTimezone: true }),
+    /**
+     * Set while the event's host is suspended, which hides it in the same way. Kept apart from
+     * `hiddenAt`, so lifting a suspension never shows an event that was hidden for its reports.
+     */
+    suspendedAt: timestamp({ withTimezone: true }),
     reportCount: integer().notNull().default(0),
     guestDataPurgedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -278,8 +288,9 @@ export const emailSuppressions = pgTable("email_suppressions", {
 });
 
 /**
- * What admins did to events, kept after the event is gone. The event title and link are
- * copied in because the event row may no longer exist.
+ * What admins did, kept after the event or the host is gone, so what is needed to recognise
+ * them is copied in. A suspension names the host, and the event that led to it. Lifting one
+ * names only the host.
  */
 export const adminAuditLog = pgTable(
   "admin_audit_log",
@@ -288,9 +299,10 @@ export const adminAuditLog = pgTable(
     adminId: text().references(() => user.id, { onDelete: "set null" }),
     adminEmail: text().notNull(),
     action: adminActionEnum().notNull(),
-    eventId: uuid().notNull(),
-    eventTitle: text().notNull(),
-    eventSlug: text().notNull(),
+    eventId: uuid(),
+    eventTitle: text(),
+    eventSlug: text(),
+    hostEmail: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("admin_audit_log_created_at_idx").on(table.createdAt)],

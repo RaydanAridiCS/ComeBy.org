@@ -1,6 +1,6 @@
 import { isValidPhoneNumber } from "libphonenumber-js/min";
 import { LIMITS } from "@/config/limits";
-import { type EventState, eventState } from "@/features/events/state";
+import { type EventState, eventState, isHidden } from "@/features/events/state";
 import type { RsvpFormValues } from "@/features/rsvp/schema";
 import { AppError, LimitReachedError } from "../errors";
 import type { EventRecord, RsvpRecord } from "../repositories/types";
@@ -13,7 +13,7 @@ import { queueFollowUp } from "./follow-up";
 export function rsvpBlockReason(
   event: Pick<
     EventRecord,
-    "status" | "rsvpClosed" | "rsvpDeadline" | "startsAt" | "endsAt" | "hiddenAt"
+    "status" | "rsvpClosed" | "rsvpDeadline" | "startsAt" | "endsAt" | "hiddenAt" | "suspendedAt"
   >,
   now: Date,
 ): Exclude<EventState, "live"> | null {
@@ -92,7 +92,7 @@ export function createRsvpService(deps: ServiceDeps) {
 
   async function loadOpenEvent(eventId: string): Promise<EventRecord> {
     const event = await repos.events.findById(eventId);
-    if (!event || event.hiddenAt) throw new AppError("not_found");
+    if (!event || isHidden(event)) throw new AppError("not_found");
     const blocked = rsvpBlockReason(event, now());
     if (blocked === "cancelled") throw new AppError("event_cancelled");
     if (blocked) throw new AppError("rsvp_closed");

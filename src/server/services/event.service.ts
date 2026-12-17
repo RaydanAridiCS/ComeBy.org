@@ -3,6 +3,7 @@ import type { EventFormValues } from "@/features/events/schema";
 import { startOfUtcMonth, zonedInputToDate } from "@/lib/dates";
 import { generateSlug } from "@/lib/slug";
 import { AppError, LimitReachedError } from "../errors";
+import type { Repositories } from "../repositories/interfaces";
 import type { EventPatch, EventRecord, NewEventRecord } from "../repositories/types";
 import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
@@ -86,6 +87,11 @@ export function detectNotableChanges(
 export function isEventOver(event: Pick<EventRecord, "startsAt" | "endsAt">, now: Date): boolean {
   const end = event.endsAt ?? new Date(event.startsAt.getTime() + 6 * 60 * 60 * 1000);
   return end.getTime() <= now.getTime();
+}
+
+/** A suspended host has no session, but a request of theirs may still be under way. */
+async function assertNotSuspended(tx: Repositories, hostId: string): Promise<void> {
+  if (await tx.users.lockSuspension(hostId)) throw new AppError("forbidden");
 }
 
 export function createEventService(deps: ServiceDeps) {
@@ -199,6 +205,7 @@ export function createEventService(deps: ServiceDeps) {
       const columns = formValuesToColumns(values);
       const slug = await resolveSlug(values.slug, values.title);
       return transaction(async (tx) => {
+        await assertNotSuspended(tx, hostId);
         const event = await tx.events.create({ ...columns, hostId, slug } satisfies NewEventRecord);
         await tx.activity.add({ eventId: event.id, type: "event_created" });
         return event;
@@ -316,6 +323,7 @@ export function createEventService(deps: ServiceDeps) {
       await assertCanCreate(hostId);
       const slug = await resolveSlug("", source.title);
       return transaction(async (tx) => {
+        await assertNotSuspended(tx, hostId);
         const copy = await tx.events.create({
           hostId,
           slug,

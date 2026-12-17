@@ -9,6 +9,7 @@ function event(overrides: Partial<Parameters<typeof eventState>[0]> = {}) {
   return {
     status: "active" as const,
     hiddenAt: null,
+    suspendedAt: null,
     rsvpClosed: false,
     rsvpDeadline: null,
     startsAt: new Date(NOW.getTime() + 48 * HOUR),
@@ -53,6 +54,12 @@ describe("eventState", () => {
     expect(eventState({ ...everything, hiddenAt: null }, NOW)).toBe("cancelled");
     expect(eventState({ ...everything, hiddenAt: null, status: "active" }, NOW)).toBe("ended");
     expect(eventState(event({ rsvpClosed: true, status: "active" }), NOW)).toBe("closed");
+  });
+
+  it("is hidden while the host is suspended, whatever else applies", () => {
+    expect(eventState(event({ suspendedAt: NOW }), NOW)).toBe("hidden");
+    expect(eventState(event({ suspendedAt: NOW, status: "cancelled" }), NOW)).toBe("hidden");
+    expect(rsvpBlockReason(event({ suspendedAt: NOW }), NOW)).toBe("hidden");
   });
 
   it("says who closed a closed event, and nothing for other states", () => {

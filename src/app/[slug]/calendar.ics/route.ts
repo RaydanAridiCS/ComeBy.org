@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getPublicEvent } from "@/features/events/queries";
+import { isHidden } from "@/features/events/state";
 import { eventCalendarFile } from "@/lib/calendar";
 import { eventUrl } from "@/lib/share";
 
@@ -7,7 +8,7 @@ import { eventUrl } from "@/lib/share";
 export async function GET(_request: Request, context: RouteContext<"/[slug]/calendar.ics">) {
   const { slug } = await context.params;
   const event = await getPublicEvent(slug.toLowerCase());
-  if (!event || event.hiddenAt) return new NextResponse("Not found", { status: 404 });
+  if (!event || isHidden(event)) return new NextResponse("Not found", { status: 404 });
 
   const file = eventCalendarFile(event, eventUrl(event.slug));
   return new NextResponse(file.content, {

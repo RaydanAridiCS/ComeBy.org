@@ -11,5 +11,5 @@ Events that are reported three times are hidden automatically, and someone has t
 ## Consequences
 - No role column, no migration, no "first user becomes admin" trap. Changing operators means changing an environment variable and restarting.
 - There is no per-admin permission model. Add a `role` column if different operator powers are ever needed.
-- Suspending a host's account is not part of this change: the actions are restore and delete.
+- Suspending a host's account was not part of this change. It was added in December 2026 and follows the same list: an address in `ADMIN_EMAILS` can't be suspended.
 - Because the guard runs inside a streamed page, an unauthorised visit to `/admin` shows the 404 page with HTTP 200 rather than a 404 status. The page is `noindex`.

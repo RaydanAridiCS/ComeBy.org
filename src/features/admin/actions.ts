@@ -7,18 +7,27 @@ import type { ActionResult } from "@/lib/result";
 import { runAction } from "@/server/actions/run-action";
 import { getFileStorage } from "@/server/adapters/storage";
 import { requireAdmin } from "@/server/auth/admin";
+import type { EventAddress } from "@/server/repositories/types";
 import { adminService } from "@/server/services";
 
 const eventIdSchema = z.uuid();
+const hostIdSchema = z.string().min(1).max(64);
+
+/** Makes the invite pages of these events show what is true now. */
+function refreshEvents(events: EventAddress[]): void {
+  for (const { id, slug } of events) {
+    updateTag(eventCacheTag(id));
+    updateTag(slugCacheTag(slug));
+  }
+  refresh();
+}
 
 /** Un-hides a reported event and clears its reports. */
 export async function restoreEventAction(eventId: string): Promise<ActionResult> {
   return runAction("restoreEvent", async () => {
     const admin = await requireAdmin();
     const event = await adminService.restore(admin, eventIdSchema.parse(eventId));
-    updateTag(eventCacheTag(event.id));
-    updateTag(slugCacheTag(event.slug));
-    refresh();
+    refreshEvents([event]);
     return undefined;
   });
 }
@@ -33,9 +42,25 @@ export async function deleteEventAsAdminAction(eventId: string): Promise<ActionR
       const storage = await getFileStorage();
       await storage.delete(coverImageKey).catch(() => undefined);
     }
-    updateTag(eventCacheTag(id));
-    updateTag(slugCacheTag(slug));
-    refresh();
+    refreshEvents([{ id, slug }]);
+    return undefined;
+  });
+}
+
+/** Suspends the host of a reported event: signed out, and all their invites under review. */
+export async function suspendHostAction(eventId: string): Promise<ActionResult> {
+  return runAction("suspendHost", async () => {
+    const admin = await requireAdmin();
+    refreshEvents(await adminService.suspendHost(admin, eventIdSchema.parse(eventId)));
+    return undefined;
+  });
+}
+
+/** Lets a suspended host back in and shows their events again. */
+export async function liftSuspensionAction(hostId: string): Promise<ActionResult> {
+  return runAction("liftSuspension", async () => {
+    const admin = await requireAdmin();
+    refreshEvents(await adminService.liftSuspension(admin, hostIdSchema.parse(hostId)));
     return undefined;
   });
 }

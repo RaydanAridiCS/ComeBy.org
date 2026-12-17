@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { nearLimit } from "@/config/limits";
 import type { ThemeId } from "@/features/events/schema";
+import { isHidden } from "@/features/events/state";
 import { formatDateParts, formatEventWhen } from "@/lib/dates";
 import { fileUrl } from "@/server/adapters/storage";
 import { requireUser } from "@/server/auth/session";
@@ -339,7 +340,7 @@ async function EventGrid({
   showNext?: boolean;
 }) {
   const [first, ...others] = events;
-  const next = showNext && first && first.status !== "cancelled" && !first.hiddenAt ? first : null;
+  const next = showNext && first && first.status !== "cancelled" && !isHidden(first) ? first : null;
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {next ? <NextEvent event={next} now={now} /> : null}

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LIMITS } from "@/config/limits";
 import { describeUserAgent } from "@/lib/user-agent";
 import { createAccountService } from "@/server/services/account.service";
-import { createFakeWorld, type FakeWorld, makeEvent } from "./support/fakes";
+import { createFakeWorld, type FakeWorld, makeEvent, makeHost } from "./support/fakes";
 
 describe("account export", () => {
   let world: FakeWorld;
@@ -11,8 +11,11 @@ describe("account export", () => {
   beforeEach(() => {
     world = createFakeWorld();
     service = createAccountService(world.deps);
-    world.users.set("host-1", { id: "host-1", name: "Lina", email: "lina@example.com" });
-    world.users.set("host-2", { id: "host-2", name: "Karim", email: "karim@example.com" });
+    world.users.set("host-1", makeHost());
+    world.users.set(
+      "host-2",
+      makeHost({ id: "host-2", name: "Karim", email: "karim@example.com" }),
+    );
   });
 
   const addResponse = (eventId: string, name: string, email: string) => {

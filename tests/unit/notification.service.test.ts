@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { LIMITS } from "@/config/limits";
 import { DAY_MS } from "@/server/services/deps";
 import { createNotificationService } from "@/server/services/notification.service";
-import { createFakeWorld, type FakeWorld, makeEvent } from "./support/fakes";
+import { createFakeWorld, type FakeWorld, makeEvent, makeHost } from "./support/fakes";
 
 type EmailJob = {
   to: string;
@@ -22,7 +22,7 @@ describe("notification service", () => {
   beforeEach(() => {
     world = createFakeWorld();
     service = createNotificationService(world.deps);
-    world.users.set("host-1", { id: "host-1", name: "Lina", email: "lina@example.com" });
+    world.users.set("host-1", makeHost());
     world.events.set("event-1", makeEvent({ id: "event-1", hostId: "host-1", title: "Picnic" }));
     world.settings.set("host-1", {
       userId: "host-1",
@@ -48,6 +48,32 @@ describe("notification service", () => {
     });
     return rsvp;
   }
+
+  it("sends nothing to or for a suspended host", async () => {
+    const rsvp = await guestResponds("Omar", "omar@example.com");
+    const at = world.deps.now();
+    await world.deps.repos.admin.suspendHost("host-1", at);
+    world.settings.set("host-1", {
+      userId: "host-1",
+      emailAlerts: "daily",
+      pushAlerts: false,
+      createdAt: at,
+      updatedAt: at,
+    });
+
+    await service.handleRsvpAlert({ eventId: "event-1", rsvpId: rsvp.id, kind: "created" });
+    await service.handleDailyDigest();
+    await service.handleEventUpdate({ eventId: "event-1", kind: "updated", changes: ["time"] });
+    await service.handleNudge({ eventId: "event-1" });
+    world.setNow(new Date("2026-10-20T08:00:00Z"));
+    await service.handleRemindersDue();
+    expect(emailJobs(world)).toEqual([]);
+
+    // The same guest is owed the reminder again once the suspension is lifted.
+    await world.deps.repos.admin.liftSuspension("host-1");
+    await service.handleRemindersDue();
+    expect(emailJobs(world).map((email) => email.to)).toEqual(["omar@example.com"]);
+  });
 
   describe("host alerts", () => {
     it("emails the host about a new response, with an unsubscribe link", async () => {

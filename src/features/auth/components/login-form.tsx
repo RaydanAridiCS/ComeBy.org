@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { SITE } from "@/config/site";
 import { authErrorKey, signIn } from "@/lib/auth-client";
 import { firstRunNext, safeNext } from "../safe-next";
 import { GoogleButton } from "./google-button";
@@ -25,17 +26,30 @@ const loginSchema = z.object({
   email: z.email({ message: "auth.emailInvalid" }),
   password: z.string().min(1, { message: "auth.passwordRequired" }),
 });
+/** The code `src/server/auth/auth.ts` answers with. */
+const SUSPENDED = "ACCOUNT_SUSPENDED";
+
 type LoginValues = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
   const t = useTranslations("auth");
   const translateError = useTranslateError();
   const router = useRouter();
-  const requested = useSearchParams().get("next");
+  const search = useSearchParams();
+  const requested = search.get("next");
   const next = safeNext(requested);
   // A link sent from here to an unconfirmed account opens the first run, like sign-up's.
   const afterConfirm = firstRunNext(requested);
-  const [formError, setFormError] = useState<string | null>(null);
+  const suspended = t("suspended", { email: SITE.contactEmail });
+  // Google sends a refused sign-in back here with the reason. Closing Google's page is not one.
+  const refused = search.get("error");
+  const [formError, setFormError] = useState<string | null>(
+    refused === SUSPENDED
+      ? suspended
+      : refused && refused !== "access_denied"
+        ? t("googleFailed")
+        : null,
+  );
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const focusFirstInvalid = useFocusFirstInvalid(formRef);
@@ -61,7 +75,8 @@ export function LoginForm() {
       setFormError(t("invalidCredentials"));
       // The button was disabled while sending, which drops focus: put it where the fix is.
       form.setFocus("password", { shouldSelect: true });
-    } else setFormError(translateError(authErrorKey(error)) ?? null);
+    } else if (error.code === SUSPENDED) setFormError(suspended);
+    else setFormError(translateError(authErrorKey(error)) ?? null);
   }, focusFirstInvalid);
 
   const { errors, isSubmitting } = form.formState;

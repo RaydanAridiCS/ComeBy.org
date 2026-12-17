@@ -4,24 +4,33 @@ import { eventActivity, events, user, userSettings } from "@/db/schema";
 import type { UserRepository, UserSettingsRepository } from "../interfaces";
 import type { UserSettingsRecord } from "../types";
 
+const hostSummary = {
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  suspendedAt: user.suspendedAt,
+};
+
 export function createUserRepository(db: DatabaseOrTransaction): UserRepository {
   return {
     async findById(id) {
-      const [row] = await db
-        .select({ id: user.id, name: user.name, email: user.email })
-        .from(user)
-        .where(eq(user.id, id))
-        .limit(1);
+      const [row] = await db.select(hostSummary).from(user).where(eq(user.id, id)).limit(1);
       return row ?? null;
     },
 
     async findByEmail(email) {
-      const [row] = await db
-        .select({ id: user.id, name: user.name, email: user.email })
-        .from(user)
-        .where(eq(user.email, email))
-        .limit(1);
+      const [row] = await db.select(hostSummary).from(user).where(eq(user.email, email)).limit(1);
       return row ?? null;
+    },
+
+    async lockSuspension(id) {
+      const [row] = await db
+        .select({ suspendedAt: user.suspendedAt })
+        .from(user)
+        .where(eq(user.id, id))
+        .limit(1)
+        .for("share");
+      return Boolean(row?.suspendedAt);
     },
 
     async listIdsWithRsvpActivitySince(since) {

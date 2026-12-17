@@ -20,9 +20,9 @@ test.beforeEach(async () => {
   await withDatabase((sql) => sql`DELETE FROM "user" WHERE email = ${adminEmail ?? ""}`);
 });
 
-/** Three different visitors report the event, which hides it automatically. */
-async function reportUntilHidden(browser: Browser, inviteHref: string) {
-  for (let i = 0; i < 3; i++) {
+/** Different visitors report the event. The third report hides it automatically. */
+async function report(browser: Browser, inviteHref: string, visitors = 3) {
+  for (let i = 0; i < visitors; i++) {
     // Reports count once per network, so each reporter gets their own address.
     const context = await browser.newContext({
       extraHTTPHeaders: { "x-forwarded-for": `10.99.${i}.${Math.floor(Math.random() * 250) + 1}` },
@@ -53,7 +53,7 @@ test("a reported event is hidden, the admin is told, and can restore it", async 
   await signUpHost(page, { email: adminEmail ?? "" });
   const { eventId, inviteHref } = await createInvite(page, `Totally legit giveaway ${run}`);
 
-  await reportUntilHidden(browser, inviteHref);
+  await report(browser, inviteHref);
 
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
@@ -96,7 +96,7 @@ test("a reported event is hidden, the admin is told, and can restore it", async 
 test("an admin deletes a reported event for good", async ({ page, browser }) => {
   await signUpHost(page, { email: adminEmail ?? "" });
   const { inviteHref } = await createInvite(page, `Phishing party ${run}`);
-  await reportUntilHidden(browser, inviteHref);
+  await report(browser, inviteHref);
 
   await page.goto("/admin");
   const card = page.getByRole("listitem").filter({ hasText: `Phishing party ${run}` });
@@ -110,4 +110,66 @@ test("an admin deletes a reported event for good", async ({ page, browser }) => 
   await guest.goto(inviteHref);
   await expect(guest.getByRole("heading", { name: "Invite not found" })).toBeVisible();
   await guestContext.close();
+});
+
+test("an admin suspends a host and lets them back in", async ({ page, browser }) => {
+  await signUpHost(page, { email: adminEmail ?? "" });
+  const hostContext = await browser.newContext({
+    extraHTTPHeaders: { "x-forwarded-for": `10.98.0.${Math.floor(Math.random() * 250) + 1}` },
+  });
+  const host = await hostContext.newPage();
+  const { email } = await signUpHost(host, { name: "Rami" });
+  const reported = await createInvite(host, `Free concert tickets ${run}`);
+  const other = await createInvite(host, `Quiet dinner ${run}`);
+  // One report is enough to reach the queue; the invite itself is still up.
+  await report(browser, reported.inviteHref, 1);
+
+  await page.goto("/admin");
+  const card = page.getByRole("listitem").filter({ hasText: `Free concert tickets ${run}` });
+  await expect(card.getByText("Visible")).toBeVisible();
+  await card.getByRole("button", { name: "Suspend host" }).click();
+  await expect(page.getByRole("heading", { name: "Suspend Rami?" })).toBeVisible();
+  await page.getByRole("button", { name: "Suspend host" }).last().click();
+  await expect(page.getByText("Host suspended.")).toBeVisible();
+  await expect(card.getByText("Host suspended")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Suspend host" })).toHaveCount(0);
+
+  // Both invites are under review, also the one nobody reported.
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  for (const { inviteHref } of [reported, other]) {
+    await guest.goto(inviteHref);
+    await expect(guest.getByRole("heading", { name: "This event is under review" })).toBeVisible();
+  }
+
+  // The host is signed out everywhere, and told why when they try again.
+  await host.goto("/dashboard");
+  await expect(host).toHaveURL(/\/login/);
+  const signIn = async () => {
+    await host.getByLabel("Email").fill(email);
+    await host.getByLabel("Password").fill("correct-horse-battery");
+    await host.getByRole("button", { name: "Sign in", exact: true }).click();
+  };
+  await host.waitForLoadState("networkidle");
+  await signIn();
+  await expect(host.getByText(/This account is suspended.*hello@comeby\.org/)).toBeVisible();
+
+  const suspended = page.getByRole("region", { name: "Suspended hosts" });
+  await suspended
+    .getByRole("listitem")
+    .filter({ hasText: email })
+    .getByRole("button", { name: "Lift suspension" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Let Rami back in?" })).toBeVisible();
+  await page.getByRole("button", { name: "Lift suspension" }).last().click();
+  await expect(page.getByText("Suspension lifted.")).toBeVisible();
+  await expect(suspended.getByText(email)).toHaveCount(0);
+  await expect(page.getByText(`lifted the suspension of ${email}`)).toBeVisible();
+
+  await signIn();
+  await expect(host).toHaveURL(/\/dashboard$/);
+  await guest.goto(other.inviteHref);
+  await expect(guest.getByRole("heading", { name: `Quiet dinner ${run}` })).toBeVisible();
+  await guestContext.close();
+  await hostContext.close();
 });

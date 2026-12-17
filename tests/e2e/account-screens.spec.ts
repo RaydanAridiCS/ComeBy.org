@@ -84,3 +84,15 @@ test("sign-in says what is missing, and points at it", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "don't match" })).toBeVisible();
   await expect(password).toBeFocused();
 });
+
+test("a sign-in Google or we refused comes back to the form with the reason", async ({ page }) => {
+  const message = page.locator("form").getByRole("alert");
+  await page.goto("/login?error=ACCOUNT_SUSPENDED");
+  await expect(message).toContainText("This account is suspended");
+  await page.goto("/login?error=unable_to_link_account");
+  await expect(message).toContainText("Signing in with Google didn't work");
+  // Closing Google's window is a choice, not a failure.
+  await page.goto("/login?error=access_denied");
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(message).toHaveCount(0);
+});

@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { getPublicEvent } from "@/features/events/queries";
+import { isHidden } from "@/features/events/state";
 import { eventUrl } from "@/lib/share";
 
 /** A printable QR code (PNG) that opens the invite. Generated on our own server. */
 export async function GET(_request: Request, context: RouteContext<"/[slug]/qr">) {
   const { slug } = await context.params;
   const event = await getPublicEvent(slug.toLowerCase());
-  if (!event || event.hiddenAt) return new NextResponse("Not found", { status: 404 });
+  if (!event || isHidden(event)) return new NextResponse("Not found", { status: 404 });
 
   const png = await QRCode.toBuffer(eventUrl(event.slug), {
     type: "png",

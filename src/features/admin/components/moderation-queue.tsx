@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, EyeOff, RotateCcw, Trash2 } from "lucide-react";
+import { Ban, ExternalLink, EyeOff, RotateCcw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { ConfirmDialog, outcomeOf } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useServerCall } from "@/lib/use-server-call";
-import { deleteEventAsAdminAction, restoreEventAction } from "../actions";
+import { deleteEventAsAdminAction, restoreEventAction, suspendHostAction } from "../actions";
 
 /** What the page passes down: plain values only, so it can cross the server/client boundary. */
 export type QueueItem = {
@@ -21,6 +21,9 @@ export type QueueItem = {
   hostEmail: string;
   reportCount: number;
   hidden: boolean;
+  hostSuspended: boolean;
+  /** Operators can't be suspended, so their events don't offer it. */
+  canSuspendHost: boolean;
   /** Reason key (e.g. `spam`) and how many reports gave it. */
   reasons: { reason: "spam" | "scam" | "inappropriate" | "other"; count: number }[];
   recentDetails: string[];
@@ -33,13 +36,46 @@ const REASON_LABEL = {
   other: "reasonOther",
 } as const;
 
+type Kind = "restore" | "delete" | "suspend";
+type Choice = { kind: Kind; item: QueueItem };
+
+const ACTIONS = {
+  restore: restoreEventAction,
+  delete: deleteEventAsAdminAction,
+  suspend: suspendHostAction,
+} as const;
+
+const DONE = { restore: "restored", delete: "deleted", suspend: "suspended" } as const;
+
 export function ModerationQueue({ items }: { items: QueueItem[] }) {
   const t = useTranslations("admin");
   const call = useServerCall();
   const tReport = useTranslations("report");
-  const [dialog, setDialog] = useState<{ kind: "restore" | "delete"; item: QueueItem } | null>(
-    null,
-  );
+  // The choice outlives `open`, so the words don't change while the dialog closes.
+  const [dialog, setDialog] = useState<Choice | null>(null);
+  const [open, setOpen] = useState(false);
+  const ask = (kind: Kind, item: QueueItem) => {
+    setDialog({ kind, item });
+    setOpen(true);
+  };
+
+  const words = (choice: Choice | null) => {
+    if (!choice) return { title: "", description: "", confirmLabel: "" };
+    const { kind, item } = choice;
+    if (kind === "suspend") {
+      return {
+        title: t("suspendTitle", { name: item.hostName }),
+        description: t("suspendBody", { email: item.hostEmail }),
+        confirmLabel: t("suspend"),
+      };
+    }
+    const body = kind === "delete" ? t("deleteBody") : t("restoreBody");
+    return {
+      title: kind === "delete" ? t("deleteTitle") : t("restoreTitle"),
+      description: `${item.title}. ${body}`,
+      confirmLabel: t(kind),
+    };
+  };
 
   if (items.length === 0) {
     return (
@@ -65,9 +101,15 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
                     <EyeOff aria-hidden="true" />
                     {t("hidden")}
                   </Badge>
-                ) : (
+                ) : item.hostSuspended ? null : (
                   <Badge variant="secondary">{t("visible")}</Badge>
                 )}
+                {item.hostSuspended ? (
+                  <Badge variant="destructive">
+                    <Ban aria-hidden="true" />
+                    {t("hostSuspended")}
+                  </Badge>
+                ) : null}
                 {item.status === "cancelled" ? (
                   <Badge variant="outline">{t("cancelled")}</Badge>
                 ) : null}
@@ -102,48 +144,34 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
                   {t("viewInvite")}
                 </Link>
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setDialog({ kind: "restore", item })}
-              >
+              <Button variant="outline" size="sm" onClick={() => ask("restore", item)}>
                 <RotateCcw />
                 {t("restore")}
               </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => setDialog({ kind: "delete", item })}
-              >
+              <Button variant="destructive" size="sm" onClick={() => ask("delete", item)}>
                 <Trash2 />
                 {t("delete")}
               </Button>
+              {item.canSuspendHost && !item.hostSuspended ? (
+                <Button variant="destructive" size="sm" onClick={() => ask("suspend", item)}>
+                  <Ban />
+                  {t("suspend")}
+                </Button>
+              ) : null}
             </div>
           </li>
         ))}
       </ul>
 
       <ConfirmDialog
-        open={dialog !== null}
-        onOpenChange={(open) => !open && setDialog(null)}
-        variant={dialog?.kind === "delete" ? "destructive" : "default"}
-        title={dialog?.kind === "delete" ? t("deleteTitle") : t("restoreTitle")}
-        description={
-          <>
-            {dialog?.item.title}
-            {" — "}
-            {dialog?.kind === "delete" ? t("deleteBody") : t("restoreBody")}
-          </>
-        }
-        confirmLabel={dialog?.kind === "delete" ? t("delete") : t("restore")}
+        open={open}
+        onOpenChange={setOpen}
+        variant={dialog?.kind === "restore" ? "default" : "destructive"}
+        {...words(dialog)}
         onConfirm={async () => {
           if (!dialog) return { ok: true };
-          const { kind, item } = dialog;
-          const result =
-            kind === "delete"
-              ? await call(() => deleteEventAsAdminAction(item.id))
-              : await call(() => restoreEventAction(item.id));
-          if (result.ok) toast.success(kind === "delete" ? t("deleted") : t("restored"));
+          const result = await call(() => ACTIONS[dialog.kind](dialog.item.id));
+          if (result.ok) toast.success(t(DONE[dialog.kind]));
           return outcomeOf(result);
         }}
       />

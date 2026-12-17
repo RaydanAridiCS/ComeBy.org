@@ -16,7 +16,7 @@ How Comeby protects hosts, guests and their data, and where the protection stops
 | Visitor with an invite link | The link itself | See the invite, respond, report it. See other guests only as far as the host allows |
 | Guest who responded | An edit credential (cookie or emailed link) | Change, download or delete their own response |
 | Host | A session | Everything on their own events and account |
-| Operator | A session, plus a verified email listed in `ADMIN_EMAILS` | Review, restore or delete reported events |
+| Operator | A session, plus a verified email listed in `ADMIN_EMAILS` | Review, restore or delete reported events, and suspend their hosts |
 
 There are no roles in the database and no API keys.
 
@@ -85,6 +85,7 @@ Better Auth's limiter keeps counters in memory, so they reset when the app resta
 - Cloudflare Turnstile on sign-up, password reset and every RSVP submission, when keys are set. For RSVPs, if Cloudflare cannot be reached the submission is rejected rather than allowed (`src/server/security/turnstile.ts`).
 - Hard limits on everything that costs money: responses per event (200), update emails per event (5), one nudge per event to at most 100 pasted addresses, cover image size (5 MB).
 - Every invite has a report button. Three reports from different networks hide the event and email the operators.
+- An operator can suspend a host from a reported event. It ends their sessions, refuses every new one (password, Google or an emailed link) where Better Auth creates it, puts all their invites under review, and stops emails, pushes and reminders for them. Operators can't be suspended. See [admin.md](admin.md#suspending-a-host).
 - The suppression list stops email to addresses that bounced, complained or unsubscribed.
 
 ## Browser protections
@@ -131,7 +132,7 @@ Stated plainly so nobody assumes more than is there:
 - An unauthorised visit to `/admin` shows the not-found page with HTTP status 200, because the check runs inside a streamed page. The page is `noindex`. `robots.txt` does not mention it: that file is public, and a page it blocks can't show its `noindex`.
 - Client addresses are only trustworthy behind Cloudflare.
 - Auth rate limits are per process and in memory.
-- There is no account suspension: operators can remove events, not hosts.
+- A suspended person can sign up again with another address. The limits on new accounts and events slow that down; nothing stops it.
 - There is no two-factor authentication.
 - The origin is only safe once the firewall in [deployment.md](deployment.md#locking-the-origin-to-cloudflare) is in place and the forged-request check there has passed.
 

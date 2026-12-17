@@ -3,8 +3,9 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ModerationQueue, type QueueItem } from "@/features/admin/components/moderation-queue";
+import { SuspendedHosts } from "@/features/admin/components/suspended-hosts";
 import { requireAdmin } from "@/server/auth/admin";
-import { isAdmin } from "@/server/auth/admin-policy";
+import { adminEmails, isAdmin } from "@/server/auth/admin-policy";
 import { getCurrentUser } from "@/server/auth/session";
 import { adminService } from "@/server/services";
 
@@ -15,14 +16,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("admin.title") };
 }
 
+const AUDIT_LABEL = {
+  restore_event: "auditRestore",
+  delete_event: "auditDelete",
+  suspend_host: "auditSuspend",
+  lift_suspension: "auditLift",
+} as const;
+
+/** Operators work in different places, so times are UTC and say so. */
+const utcMinute = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+
 async function AdminContent() {
   await requireAdmin();
-  const [queue, actions, t] = await Promise.all([
+  const [queue, suspended, actions, t] = await Promise.all([
     adminService.queue(),
+    adminService.suspendedHosts(),
     adminService.recentActions(),
     getTranslations("admin"),
   ]);
 
+  const operators = adminEmails();
   const items: QueueItem[] = queue.map((item) => ({
     id: item.id,
     slug: item.slug,
@@ -32,6 +45,8 @@ async function AdminContent() {
     hostEmail: item.hostEmail,
     reportCount: item.reportCount,
     hidden: Boolean(item.hiddenAt),
+    hostSuspended: item.hostSuspended,
+    canSuspendHost: !operators.includes(item.hostEmail.toLowerCase()),
     reasons: Object.entries(item.reasons).map(([reason, count]) => ({
       reason: reason as QueueItem["reasons"][number]["reason"],
       count: count ?? 0,
@@ -53,6 +68,18 @@ async function AdminContent() {
         <ModerationQueue items={items} />
       </section>
 
+      <section className="flex flex-col gap-4" aria-labelledby="suspended-heading">
+        <h2 id="suspended-heading" className="heading text-xl">
+          {t("suspendedTitle")}
+        </h2>
+        <SuspendedHosts
+          hosts={suspended.map(({ suspendedAt, ...host }) => ({
+            ...host,
+            since: utcMinute(suspendedAt),
+          }))}
+        />
+      </section>
+
       <section className="flex flex-col gap-4" aria-labelledby="audit-heading">
         <h2 id="audit-heading" className="heading text-xl">
           {t("auditTitle")}
@@ -64,13 +91,14 @@ async function AdminContent() {
             {actions.map((entry) => (
               <li key={entry.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm">
                 <span>
-                  {t(entry.action === "delete_event" ? "auditDelete" : "auditRestore", {
+                  {t(AUDIT_LABEL[entry.action], {
                     admin: entry.adminEmail,
-                    event: entry.eventTitle,
+                    event: entry.eventTitle ?? "",
+                    host: entry.hostEmail ?? "",
                   })}
                 </span>
                 <time dateTime={entry.createdAt.toISOString()} className="text-muted-foreground">
-                  {entry.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC
+                  {utcMinute(entry.createdAt)}
                 </time>
               </li>
             ))}

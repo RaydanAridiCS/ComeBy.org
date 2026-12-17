@@ -30,6 +30,7 @@ erDiagram
         text name
         text email UK
         boolean email_verified
+        timestamptz suspended_at
     }
     events {
         uuid id PK
@@ -41,6 +42,7 @@ erDiagram
         theme theme
         event_status status
         timestamptz hidden_at
+        timestamptz suspended_at
         timestamptz guest_data_purged_at
     }
     rsvps {
@@ -87,6 +89,7 @@ erDiagram
         text admin_id FK
         admin_action action
         uuid event_id
+        text host_email
     }
 ```
 
@@ -96,7 +99,7 @@ Three tables stand alone, with no foreign keys: `rate_limits`, `email_suppressio
 
 ### `user`, `session`, `account`, `verification`
 
-Better Auth's tables. `user` is a host; guests never get a row. `session` holds one row per signed-in device, with the token, expiry, IP address and user agent. `account` holds the password hash for email sign-in, or the provider link and tokens for Google. `verification` holds short-lived tokens for confirming an email, resetting a password and changing email.
+Better Auth's tables. `user` is a host; guests never get a row. One column is ours: `suspended_at`, set while an operator keeps the host out. `session` holds one row per signed-in device, with the token, expiry, IP address and user agent. `account` holds the password hash for email sign-in, or the provider link and tokens for Google. `verification` holds short-lived tokens for confirming an email, resetting a password and changing email.
 
 Deleting a `user` cascades to their sessions, accounts, settings, push subscriptions and events.
 
@@ -117,7 +120,7 @@ One row per event. The columns fall into groups:
 | State | `status` (`active`, `cancelled`), `cancel_message`, `rsvp_deadline`, `rsvp_closed` |
 | Guest form | `guest_list_visibility` (`hidden`, `count`, `names`), `phone_mode` (`required`, `optional`, `hidden`), `allow_message`, `allow_plus_ones`, `max_plus_ones`, `custom_questions` (JSON array, up to 3) |
 | Email | `update_emails_sent` (capped at 5), `reminder_enabled`, `nudge_sent_at` (set once; a nudge goes out once per event), `last_notable_update_at` and `last_notable_update_summary` (drive the "Updated" banner) |
-| Moderation | `report_count`, `hidden_at` |
+| Moderation | `report_count`, `hidden_at` (reported too often), `suspended_at` (a copy of the host's, so reading an invite needs no join). Either one hides the event: `isHidden` in `src/features/events/state.ts` |
 | Privacy | `guest_data_purged_at` |
 
 An event has exactly one host. There is no capacity column: the only cap is the platform limit of 200 responses.
@@ -158,7 +161,7 @@ Addresses that must not be emailed: the lower-cased `email` is the primary key, 
 
 ### `admin_audit_log`
 
-What operators did: `admin_id` (set to null if that account is later deleted), `admin_email`, `action` (`restore_event` or `delete_event`), and a copy of the event's id, title and slug. `event_id` is deliberately not a foreign key, because the event may be gone.
+What operators did: `admin_id` (set to null if that account is later deleted), `admin_email`, `action` (`restore_event`, `delete_event`, `suspend_host` or `lift_suspension`), a copy of the event's id, title and slug, and `host_email` for the last two. A lifted suspension names no event. `event_id` is deliberately not a foreign key, because the event may be gone.
 
 ## What deleting does
 

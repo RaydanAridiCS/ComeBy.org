@@ -1,7 +1,7 @@
 import "server-only";
 
 import { LIMITS } from "@/config/limits";
-import { closedBy, type EventState, eventState } from "@/features/events/state";
+import { closedBy, type EventState, eventState, isHidden } from "@/features/events/state";
 import { formatEventWhen } from "@/lib/dates";
 import { eventDisplayUrl, eventUrl } from "@/lib/share";
 import type {
@@ -102,7 +102,7 @@ export function toDashboardData(
       state: eventState(event, now),
       closedBy: closedBy(event, now),
       over: isEventOver(event, now),
-      hidden: Boolean(event.hiddenAt),
+      hidden: isHidden(event),
       cancelMessage: event.cancelMessage,
       lastNotableUpdateSummary: event.lastNotableUpdateSummary,
       hasQuestions: event.customQuestions.length > 0,

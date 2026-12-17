@@ -25,7 +25,7 @@ export function EventStatusBadges({
 }: {
   event: Pick<
     EventRecord,
-    "status" | "hiddenAt" | "rsvpClosed" | "rsvpDeadline" | "startsAt" | "endsAt"
+    "status" | "hiddenAt" | "suspendedAt" | "rsvpClosed" | "rsvpDeadline" | "startsAt" | "endsAt"
   >;
   now: Date;
 }) {

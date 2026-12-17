@@ -8,7 +8,7 @@ import {
 import { verifyBearerSecret, verifySvixSignature } from "@/server/security/webhook-signature";
 import { queueEmail, unsubscribeLinks } from "@/server/services/email.service";
 import { createSuppressionService, isSendAllowed } from "@/server/services/suppression.service";
-import { createFakeWorld, type FakeWorld } from "./support/fakes";
+import { createFakeWorld, type FakeWorld, makeHost } from "./support/fakes";
 
 describe("isSendAllowed", () => {
   it("sends to addresses that were never suppressed", () => {
@@ -47,7 +47,7 @@ describe("suppression service", () => {
   });
 
   it("turns a host's email alerts off instead of suppressing their address", async () => {
-    world.users.set("host-1", { id: "host-1", name: "Lina", email: "lina@example.com" });
+    world.users.set("host-1", makeHost());
     await service.unsubscribe("host", "lina@example.com");
     expect((await world.deps.repos.userSettings.get("host-1")).emailAlerts).toBe("off");
     expect(await service.canSend("lina@example.com", "transactional")).toBe(true);

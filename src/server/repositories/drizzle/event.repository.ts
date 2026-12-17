@@ -161,6 +161,7 @@ export function createEventRepository(db: DatabaseOrTransaction): EventRepositor
             eq(events.status, "active"),
             eq(events.reminderEnabled, true),
             isNull(events.hiddenAt),
+            isNull(events.suspendedAt),
             isNull(events.guestDataPurgedAt),
             sql`${events.startsAt} > ${now.toISOString()}::timestamptz`,
             lte(events.startsAt, windowEnd),

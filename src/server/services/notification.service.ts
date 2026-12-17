@@ -10,6 +10,7 @@ import {
   hostDigest,
   hostRsvpAlert,
 } from "@/emails/templates";
+import { isHidden } from "@/features/events/state";
 import { getServerTranslator } from "@/i18n/config";
 import { formatEventWhen } from "@/lib/dates";
 import { logger } from "@/lib/logger";
@@ -50,7 +51,7 @@ export function createNotificationService(deps: ServiceDeps) {
         repos.userSettings.get(event.hostId),
         repos.rsvps.statsByEvent(event.id),
       ]);
-      if (!host) return;
+      if (!host || host.suspendedAt) return;
       const t = getServerTranslator();
       // The strings pick their own wording from the answer ("Omar can't go").
       const status = rsvp.status;
@@ -112,7 +113,7 @@ export function createNotificationService(deps: ServiceDeps) {
           if (sent <= LIMITS.instantAlertEmailsPerHostPerDay) continue;
         }
         const host = await repos.users.findById(hostId);
-        if (!host) continue;
+        if (!host || host.suspendedAt) continue;
         const activity = await repos.activity.listRsvpActivityForHostSince(hostId, since);
         if (activity.length === 0) continue;
         const perEvent = new Map<string, number>();
@@ -137,7 +138,7 @@ export function createNotificationService(deps: ServiceDeps) {
     /** Emails every opted-in guest that the event changed or was cancelled. */
     async handleEventUpdate(payload: JobPayloads["guests.event-update"]): Promise<void> {
       const event = await repos.events.findById(payload.eventId);
-      if (!event) return;
+      if (!event || event.suspendedAt) return;
       const recipients = await repos.rsvps.listEmailRecipients(event.id);
       const t = getServerTranslator();
       const changes = payload.changes
@@ -226,7 +227,7 @@ export function createNotificationService(deps: ServiceDeps) {
     /** The host's one-time nudge to "maybe" guests and pasted invitees who haven't answered. */
     async handleNudge(payload: JobPayloads["guests.nudge"]): Promise<void> {
       const event = await repos.events.findById(payload.eventId);
-      if (!event || event.status !== "active" || event.hiddenAt || event.guestDataPurgedAt) return;
+      if (!event || event.status !== "active" || isHidden(event) || event.guestDataPurgedAt) return;
       const recipients = await collectNudgeRecipients(repos, event.id);
       const when = formatEventWhen(event.startsAt, event.endsAt, event.timezone);
       const where = locationLabel(event);

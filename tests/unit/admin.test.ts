@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LIMITS } from "@/config/limits";
+import { isHidden } from "@/features/events/state";
 import { isAdmin } from "@/server/auth/admin-policy";
 import { createAdminService } from "@/server/services/admin.service";
+import { createEventService } from "@/server/services/event.service";
 import { createNotificationService } from "@/server/services/notification.service";
 import { createReportService } from "@/server/services/report.service";
-import { createFakeWorld, type FakeWorld, makeEvent } from "./support/fakes";
+import { createFakeWorld, type FakeWorld, makeEvent, makeHost } from "./support/fakes";
 
 // `env` is read once at import time, so tests swap the whole module to change ADMIN_EMAILS.
 const mockEnv = vi.hoisted(() => ({
@@ -41,7 +43,7 @@ describe("admin service", () => {
   beforeEach(() => {
     world = createFakeWorld();
     service = createAdminService(world.deps);
-    world.users.set("host-1", { id: "host-1", name: "Lina", email: "lina@example.com" });
+    world.users.set("host-1", makeHost());
     world.events.set(
       "e1",
       makeEvent({
@@ -93,6 +95,93 @@ describe("admin service", () => {
     await expect(service.restore(admin, "missing")).rejects.toMatchObject({ code: "not_found" });
     await expect(service.remove(admin, "missing")).rejects.toMatchObject({ code: "not_found" });
     expect(await service.recentActions()).toHaveLength(0);
+  });
+});
+
+describe("suspending a host", () => {
+  let world: FakeWorld;
+  let service: ReturnType<typeof createAdminService>;
+  const admin = { id: "admin-1", email: "ops@example.com" };
+  const reported = new Date("2026-10-17T11:00:00Z");
+
+  beforeEach(() => {
+    world = createFakeWorld();
+    service = createAdminService(world.deps);
+    world.users.set("host-1", makeHost());
+    world.users.set("host-2", makeHost({ id: "host-2", email: "karim@example.com" }));
+    world.users.set("admin-1", makeHost({ id: "admin-1", email: "Ops@example.com" }));
+    world.users.set("admin-2", makeHost({ id: "admin-2", email: "boss@example.com" }));
+    world.events.set(
+      "e1",
+      makeEvent({ id: "e1", slug: "scam-party", title: "Free money", hiddenAt: reported }),
+    );
+    world.events.set("e2", makeEvent({ id: "e2", slug: "other-party" }));
+    world.events.set("theirs", makeEvent({ id: "theirs", hostId: "host-2" }));
+  });
+
+  const shown = (id: string) => {
+    const event = world.events.get(id);
+    return event ? !isHidden(event) : false;
+  };
+
+  it("puts all the host's events under review, and nobody else's", async () => {
+    const touched = await service.suspendHost(admin, "e1");
+    expect(touched).toEqual([
+      { id: "e1", slug: "scam-party" },
+      { id: "e2", slug: "other-party" },
+    ]);
+    expect(world.users.get("host-1")?.suspendedAt).toEqual(world.deps.now());
+    expect([shown("e1"), shown("e2"), shown("theirs")]).toEqual([false, false, true]);
+    expect((await service.suspendedHosts()).map((host) => host.id)).toEqual(["host-1"]);
+    expect(world.audit[0]).toMatchObject({
+      action: "suspend_host",
+      adminEmail: "ops@example.com",
+      hostEmail: "lina@example.com",
+      eventTitle: "Free money",
+    });
+  });
+
+  it("can be undone, and events hidden for their own reports stay hidden", async () => {
+    await service.suspendHost(admin, "e2");
+    expect(await service.liftSuspension(admin, "host-1")).toHaveLength(2);
+    expect([shown("e1"), shown("e2")]).toEqual([false, true]);
+    expect(await service.suspendedHosts()).toEqual([]);
+    expect(world.audit.at(-1)).toMatchObject({
+      action: "lift_suspension",
+      hostEmail: "lina@example.com",
+      eventTitle: null,
+    });
+  });
+
+  it("restoring one event does not show it while its host is suspended", async () => {
+    await service.suspendHost(admin, "e1");
+    await service.restore(admin, "e1");
+    expect(shown("e1")).toBe(false);
+    await service.liftSuspension(admin, "host-1");
+    expect(shown("e1")).toBe(true);
+  });
+
+  it("refuses to suspend an operator, or the one doing it", async () => {
+    world.events.set("mine", makeEvent({ id: "mine", hostId: "admin-1" }));
+    world.events.set("colleague", makeEvent({ id: "colleague", hostId: "admin-2" }));
+    for (const id of ["mine", "colleague"]) {
+      await expect(service.suspendHost(admin, id)).rejects.toMatchObject({ code: "forbidden" });
+    }
+    expect(world.audit).toEqual([]);
+  });
+
+  it("does nothing the second time", async () => {
+    await service.suspendHost(admin, "e1");
+    expect(await service.suspendHost(admin, "e2")).toEqual([]);
+    await service.liftSuspension(admin, "host-1");
+    expect(await service.liftSuspension(admin, "host-1")).toEqual([]);
+    expect(world.audit).toHaveLength(2);
+  });
+
+  it("lets no new event in from a request that was already under way", async () => {
+    await service.suspendHost(admin, "e1");
+    const events = createEventService(world.deps);
+    await expect(events.duplicate("host-1", "e2")).rejects.toMatchObject({ code: "forbidden" });
   });
 });
 

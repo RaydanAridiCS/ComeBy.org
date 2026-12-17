@@ -64,6 +64,11 @@ export const auth = betterAuth({
     accountLinking: { enabled: true, trustedProviders: ["google"] },
   },
   user: {
+    additionalFields: {
+      // Read with the session, so a suspension also ends one that slipped through. `input: false`
+      // keeps it out of every sign-up and profile request.
+      suspendedAt: { type: "date", required: false, input: false },
+    },
     // Two steps, so a stolen session can't quietly move the account: the current address
     // approves first, then the new address is verified (Better Auth's own verification email).
     changeEmail: {
@@ -107,6 +112,23 @@ export const auth = betterAuth({
       "/send-verification-email": { window: 60, max: 2 },
       "/change-password": { window: 60, max: 5 },
       "/change-email": { window: 60, max: 3 },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        // Every way in (password, Google, a confirmation link) ends with a new session. By then
+        // the person has proved who they are, so saying why is safe.
+        before: async (session) => {
+          const host = await repositories.users.findById(session.userId);
+          if (host?.suspendedAt) {
+            throw new APIError("FORBIDDEN", {
+              message: "This account is suspended",
+              code: "ACCOUNT_SUSPENDED",
+            });
+          }
+        },
+      },
     },
   },
   hooks: {

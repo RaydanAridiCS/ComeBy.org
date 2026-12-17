@@ -26,7 +26,7 @@ The host is not told who reported them, and reports store only a keyed hash of t
 
 ## The moderation page
 
-`/admin` has two parts.
+`/admin` has three parts.
 
 **The queue** lists up to 100 events that have at least one report or are hidden. Hidden events come first, then the most-reported. Each row shows:
 
@@ -36,24 +36,41 @@ The host is not told who reported them, and reports store only a keyed hash of t
 - the three most recent pieces of free text reporters wrote,
 - whether the event is currently hidden.
 
-For each event there are two actions:
+For each event there are three actions:
 
 | Action | What it does | When to use it |
 |---|---|---|
 | **Restore** | Deletes the event's reports, sets the count back to zero and shows the event again | The reports were a mistake, or were themselves abuse |
 | **Delete** | Deletes the event for good, with its responses, timeline and cover image | The event really is spam, a scam or otherwise breaks the terms |
+| **Suspend host** | Stops the person, not only this event (see below) | They keep doing it, or the event is bad enough that you don't want to wait for the next one |
 
 Delete cannot be undone, and the host is not notified by the app.
 
+**Suspended hosts** lists everyone who is suspended now, since when, and a button to lift it.
+
 **Recent actions** shows the last 30 operator actions: who did what to which event, and when (UTC).
+
+## Suspending a host
+
+Suspending takes effect at once and can be undone:
+
+- They are signed out on every device and can't sign in again. The sign-in page tells them the account is suspended and to write to hello@comeby.org. The app sends them no email about it, so write to them yourself if they should know why.
+- All their invites, also the ones nobody reported, show "under review". Nobody can respond to them.
+- No alerts, summaries, updates or reminders go out, to the host or to their guests.
+
+**Lift suspension** brings all of it back. An event that was hidden for its own reports stays hidden until you restore it, and restoring one while its host is suspended doesn't show it yet.
+
+Suspending deletes nothing. Delete the reported event as well if it should be gone. You can't suspend yourself or another operator: their events don't offer the button.
+
+The button is on events in the queue. To suspend a host who has no reported event, report one of their invites yourself first.
 
 ## The audit log
 
-Every restore and delete is written to the `admin_audit_log` table in the same transaction as the action: the operator's id and email, the action, and a copy of the event's id, title and link. The copy is there because a deleted event no longer exists to look up. Entries are kept indefinitely, and survive the operator's own account being deleted.
+Every restore, delete, suspension and lifted suspension is written to the `admin_audit_log` table in the same transaction as the action: the operator's id and email, the action, and a copy of the event's id, title and link. A suspension also keeps the host's email. The copies are there because a deleted event or account no longer exists to look up. Entries are kept indefinitely, and survive the operator's own account being deleted.
 
 ## What operators cannot do
 
-- **Suspend or ban a host.** Only events can be removed. A host whose event was deleted can create another, within the normal limits (5 an hour, 20 a month).
+- **Keep someone out for good.** A suspended person can make a new account with another address.
 - **See or edit guests' responses.** The queue shows the event and its reports, not its guest list.
 - **Hide an event by hand** before it reaches three reports. If something needs to go immediately, delete it from the queue once it has one report, or, in an emergency, set `hidden_at` in the database:
 
@@ -67,4 +84,4 @@ Every restore and delete is written to the `admin_audit_log` table in the same t
 
 - Act on "event hidden" emails the same day. A hidden event is offline for a real host until someone looks.
 - Glance at the queue weekly for events with one or two reports that never reached three.
-- When deleting for a scam, note the host's email from the queue first; there is no other record of who created a deleted event beyond the audit entry.
+- When deleting for a scam, suspend the host first: the suspension records their email, while deleting alone doesn't say who created the event.

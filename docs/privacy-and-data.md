@@ -43,7 +43,8 @@ Also stored per response: a SHA-256 hash of the secret that lets the guest edit 
 | Abuse reports | `reports` | The reason, optional free text, and a keyed hash of the reporter's network. No name or IP |
 | Rate-limit counters | `rate_limits` | Keys built from keyed hashes of the network or device. No raw IP |
 | Emails waiting to be sent, and recently sent | `pgboss` job tables | The full message and the recipient's address |
-| Operator actions | `admin_audit_log` | The operator's email, and the title and link of the event |
+| Operator actions | `admin_audit_log` | The operator's email, the title and link of the event, and for a suspension the host's email |
+| Suspension | `user.suspended_at`, `events.suspended_at` | When an operator suspended the host. Cleared when it is lifted |
 
 Cookies: one session cookie for signed-in hosts, one cookie per invite holding the guest's edit credential, one random device id used only for rate limiting, and, for hosts, `comeby_first_event_tip`, which remembers that the tip on the first new-event form was closed (no personal data, one year). All are `httpOnly`. There are no advertising or tracking cookies.
 
@@ -67,7 +68,7 @@ IP addresses are never written to the application tables in the clear, with one 
 | Sent email jobs | 24 hours |
 | Rate-limit counters | Their window ends (an hour or a day); cleaned hourly |
 | Do-not-email list | Indefinitely. This is deliberate: forgetting an opt-out would mean emailing the person again |
-| Operator audit log | Indefinitely |
+| Operator audit log | Indefinitely, including the email of a host who was suspended, so that a repeat can be recognised |
 | Database backups | 30 days at most. This is an operations setting, not code: see [operations.md](operations.md#backups) |
 
 ### The 90-day purge
@@ -127,10 +128,10 @@ If someone writes in asking for something the screens don't cover:
 
 - A guest who lost their device and left no email cannot prove which response is theirs. Ask the host to remove it, or remove it by id in the database after confirming the details with the requester.
 - To remove someone from pasted invitee addresses before the purge: `delete from event_invitees where email = '<lower-cased address>'`.
+- A suspended host can't sign in, so they can't download or delete their data themselves. They still have the right to both: confirm it's them by email, then lift the suspension for as long as it takes, or delete the `user` row in the database. The audit entry stays.
 - To stop all email to an address: add it to `email_suppressions` ([operations.md](operations.md#routine-tasks)).
 
 ## Known gaps
 
 - There is no host-facing way to shorten or extend the 90-day period for one event.
 - Guest names in old events are kept until the host deletes them.
-- Suspending or banning a host account is not built; operators can only hide, restore or delete events.

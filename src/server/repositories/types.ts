@@ -46,6 +46,7 @@ export type ModerationItem = {
   hostEmail: string;
   reportCount: number;
   hiddenAt: Date | null;
+  hostSuspended: boolean;
   createdAt: Date;
   /** How many reports gave each reason. */
   reasons: Partial<Record<ReportReason, number>>;
@@ -53,7 +54,12 @@ export type ModerationItem = {
   recentDetails: string[];
 };
 
-export type HostSummary = { id: string; name: string; email: string };
+export type HostSummary = { id: string; name: string; email: string; suspendedAt: Date | null };
+
+export type SuspendedHost = { id: string; name: string; email: string; suspendedAt: Date };
+
+/** What a cache needs to forget an event: its id and its link. */
+export type EventAddress = Pick<EventRecord, "id" | "slug">;
 
 /** Headcount for an event. `guests` adds everyone's +1s to the "going" count. */
 export type RsvpStats = {

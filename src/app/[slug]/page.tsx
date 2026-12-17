@@ -20,7 +20,7 @@ import { StatusMessage } from "@/components/layout/status-message";
 import { StatusPage } from "@/components/layout/status-page";
 import { Button } from "@/components/ui/button";
 import { getPublicEvent } from "@/features/events/queries";
-import { type EventState, eventState } from "@/features/events/state";
+import { type EventState, eventState, isHidden } from "@/features/events/state";
 import { CalendarMenu } from "@/features/rsvp/components/calendar-menu";
 import { Countdown } from "@/features/rsvp/components/countdown";
 import { GuestSection } from "@/features/rsvp/components/guest-section";
@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
       robots: { index: false },
     };
   }
-  if (event.hiddenAt) {
+  if (isHidden(event)) {
     const t = await getTranslations("eventPage");
     return { title: t("hiddenTitle"), robots: { index: false } };
   }
@@ -251,7 +251,7 @@ async function Invite({ params }: { params: Promise<{ slug: string }> }) {
   if (!event) notFound();
   const t = await getTranslations();
 
-  if (event.hiddenAt) {
+  if (isHidden(event)) {
     return (
       <StatusPage>
         <StatusMessage title={t("eventPage.hiddenTitle")} body={t("eventPage.hiddenBody")}>

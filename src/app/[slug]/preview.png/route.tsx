@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { LOGO_PATH } from "@/components/brand/logo";
 import { SITE } from "@/config/site";
 import { getPublicEvent } from "@/features/events/queries";
-import { eventState } from "@/features/events/state";
+import { eventState, isHidden } from "@/features/events/state";
 import { getServerTranslator } from "@/i18n/config";
 import { formatDateParts, formatEventDay, formatEventTime } from "@/lib/dates";
 import { THEME_TOKENS, type ThemeTokens } from "@/themes";
@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: RouteContext<"/[slug]/prev
   const t = getServerTranslator();
   const event = await getPublicEvent(slug.toLowerCase());
   const theme = THEME_TOKENS[event?.theme ?? "confetti"];
-  const visible = event && !event.hiddenAt;
+  const visible = event && !isHidden(event);
 
   const title = visible ? event.title : SITE.name;
   const when = visible

@@ -1,11 +1,13 @@
 import { logger } from "@/lib/logger";
+import { adminEmails } from "../auth/admin-policy";
 import { AppError } from "../errors";
-import type { EventRecord } from "../repositories/types";
+import type { EventAddress, EventRecord } from "../repositories/types";
 import { signalDashboards } from "./dashboard-signal";
 import type { ServiceDeps } from "./deps";
 
 const QUEUE_LIMIT = 100;
 const AUDIT_LIMIT = 30;
+const SUSPENDED_LIMIT = 100;
 
 /** The admin performing an action, recorded in the audit log. */
 export type AdminActor = { id: string; email: string };
@@ -27,6 +29,61 @@ export function createAdminService(deps: ServiceDeps) {
 
     recentActions() {
       return repos.admin.listAudit(AUDIT_LIMIT);
+    },
+
+    suspendedHosts() {
+      return repos.admin.listSuspendedHosts(SUSPENDED_LIMIT);
+    },
+
+    /**
+     * Stops the host behind an event: signed out everywhere, can't sign in again, all their
+     * invites show "under review", and no email or push goes out for them. Returns the events
+     * this touched, so the caller can refresh them.
+     */
+    async suspendHost(actor: AdminActor, eventId: string): Promise<EventAddress[]> {
+      const event = await getEvent(eventId);
+      const host = await repos.users.findById(event.hostId);
+      if (!host) throw new AppError("not_found");
+      // Nobody who can open this page can be locked out of it by mistake, themselves included.
+      if (host.id === actor.id || adminEmails().includes(host.email.toLowerCase())) {
+        throw new AppError("forbidden");
+      }
+      if (host.suspendedAt) return [];
+      const touched = await transaction(async (tx) => {
+        const events = await tx.admin.suspendHost(host.id, deps.now());
+        await tx.admin.addAudit({
+          adminId: actor.id,
+          adminEmail: actor.email,
+          action: "suspend_host",
+          hostEmail: host.email,
+          eventId: event.id,
+          eventTitle: event.title,
+          eventSlug: event.slug,
+        });
+        return events;
+      });
+      logger.warn({ hostId: host.id, adminId: actor.id }, "Admin suspended host");
+      for (const { id } of touched) await signalDashboards(repos, id);
+      return touched;
+    },
+
+    /** Lets the host back in. Events that were hidden for their own reports stay hidden. */
+    async liftSuspension(actor: AdminActor, hostId: string): Promise<EventAddress[]> {
+      const host = await repos.users.findById(hostId);
+      if (!host) throw new AppError("not_found");
+      if (!host.suspendedAt) return [];
+      const touched = await transaction(async (tx) => {
+        const events = await tx.admin.liftSuspension(host.id);
+        await tx.admin.addAudit({
+          adminId: actor.id,
+          adminEmail: actor.email,
+          action: "lift_suspension",
+          hostEmail: host.email,
+        });
+        return events;
+      });
+      logger.info({ hostId: host.id, adminId: actor.id }, "Admin lifted suspension");
+      return touched;
     },
 
     /** Clears the reports and shows the event again (e.g. it was reported by mistake or abuse). */
