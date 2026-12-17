@@ -63,7 +63,7 @@ export function ShareCard({ event }: { event: ShareEvent }) {
 
 function Card({ title, body, children }: { title: string; body: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
+    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-1">
         <h2 className="heading text-xl">{title}</h2>
         <p className="text-pretty text-muted-foreground text-sm">{body}</p>
@@ -83,7 +83,7 @@ function CopyLinkField({ event, className }: { event: ShareEvent; className?: st
       onClick={copyLink}
       aria-label={`${t("copyLink")}: ${event.displayUrl}`}
       className={cn(
-        "group flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border bg-muted/50 ps-3.5 pe-1 text-start font-medium text-sm outline-none press hover:border-brand-200 hover:bg-brand-50/60 focus-visible:ring-3 focus-visible:ring-ring/40 sm:h-10",
+        "group flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-xl border bg-muted/50 ps-3.5 pe-1 text-start font-medium text-sm outline-none press hover:border-foreground/60 focus-visible:ring-3 focus-visible:ring-ring/40 sm:h-10",
         className,
       )}
     >
@@ -91,7 +91,7 @@ function CopyLinkField({ event, className }: { event: ShareEvent; className?: st
         {event.displayUrl}
       </span>
       <span
-        className="relative flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-lg bg-card px-3 font-semibold text-foreground shadow-xs sm:h-8"
+        className="relative flex h-9 shrink-0 items-center gap-1.5 overflow-hidden rounded-lg bg-card px-3 font-semibold text-foreground sm:h-8"
         aria-live="polite"
       >
         <CopyLinkLabel copied={copied} />
@@ -214,7 +214,7 @@ function PasteMessage({
   return (
     <section
       className={cn(
-        "flex flex-col gap-3 bg-brand-50 text-brand-950 ring-1 ring-brand-200 ring-inset",
+        "flex flex-col gap-3 bg-brand-50 text-brand-950",
         nested ? "rounded-2xl p-4" : "rounded-3xl p-5",
       )}
     >

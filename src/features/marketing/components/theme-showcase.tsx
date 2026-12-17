@@ -51,12 +51,12 @@ export function ThemeShowcase() {
             {near ? (
               <InviteMini
                 theme={theme.id}
-                className="aspect-[3/4] w-full rounded-3xl shadow-lg ring-1 ring-black/5"
+                className="aspect-[3/4] w-full rounded-3xl ring-1 ring-black/5"
               />
             ) : (
               // Same size and colour, so nothing moves when the invite is drawn in.
               <div
-                className="aspect-[3/4] w-full rounded-3xl shadow-lg ring-1 ring-black/5"
+                className="aspect-[3/4] w-full rounded-3xl ring-1 ring-black/5"
                 style={{ background: theme.background }}
                 aria-hidden="true"
               />

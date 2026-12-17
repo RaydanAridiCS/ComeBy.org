@@ -11,13 +11,13 @@ import { bricolage } from "../brand-font";
 const FANNED: { theme: ThemeId; className: string }[] = [
   {
     theme: "sunset",
-    className: "-rotate-[12deg] -translate-x-[72%] translate-y-6 animate-float-delayed",
+    className: "-rotate-[12deg] -translate-x-[72%] translate-y-6",
   },
   {
     theme: "midnight",
-    className: "rotate-[12deg] translate-x-[72%] translate-y-6 animate-float-delayed",
+    className: "rotate-[12deg] translate-x-[72%] translate-y-6",
   },
-  { theme: "confetti", className: "z-10 animate-float" },
+  { theme: "confetti", className: "z-10" },
 ];
 
 /** Split layout: brand panel on large screens, a clean single column on phones. */
@@ -38,9 +38,7 @@ function AuthShell({ children }: { children: ReactNode }) {
   ];
   return (
     <div className={`${bricolage.variable} grid min-h-dvh flex-1 lg:grid-cols-[1.05fr_1fr]`}>
-      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-brand-gradient p-10 text-white lg:flex">
-        <div className="surface-noise absolute inset-0 -z-10 opacity-25 mix-blend-overlay" />
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.12)_1px,transparent_1.3px)] bg-size-[22px_22px] [mask-image:radial-gradient(60%_50%_at_50%_45%,black,transparent)]" />
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-block p-10 text-block-foreground lg:flex">
         <Logo tone="inverse" />
         <div
           className="relative mx-auto flex h-80 w-full max-w-md items-center justify-center"
@@ -49,7 +47,7 @@ function AuthShell({ children }: { children: ReactNode }) {
           {FANNED.map((item) => (
             <div
               key={item.theme}
-              className={`absolute w-44 overflow-hidden rounded-3xl shadow-xl ring-1 ring-white/20 ${item.className}`}
+              className={`absolute w-44 overflow-hidden rounded-3xl ${item.className}`}
             >
               <InviteMini theme={item.theme} className="aspect-[3/4] w-full" />
             </div>
@@ -57,8 +55,8 @@ function AuthShell({ children }: { children: ReactNode }) {
         </div>
         <div className="flex max-w-md flex-col gap-4">
           <h2 className="heading text-headline">{t("auth.panelTitle")}</h2>
-          <p className="text-white/80">{t("auth.panelBody")}</p>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85">
+          <p className="text-block-muted">{t("auth.panelBody")}</p>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-block-muted">
             {trust.map((item) => (
               <li key={item} className="flex items-center gap-1.5">
                 <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
@@ -69,7 +67,7 @@ function AuthShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-col bg-[radial-gradient(70%_40%_at_50%_0%,var(--brand-50),transparent_70%)] lg:bg-background">
+      <div className="flex min-w-0 flex-col">
         <header className="flex items-center justify-between gap-3 px-5 pt-[calc(1.25rem+var(--safe-top))] sm:px-8 sm:pt-[calc(1.75rem+var(--safe-top))]">
           <Logo className="lg:invisible" />
           <Link

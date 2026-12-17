@@ -43,11 +43,11 @@ const STATUS_BADGE: Record<DashboardResponse["status"], "success" | "warning" | 
 };
 
 const AVATAR_TONES = [
-  "bg-brand-50 text-brand-800",
-  "bg-[#fde7ef] text-[#9c1442]",
-  "bg-[#e3f4e8] text-[#1f6b3a]",
-  "bg-[#fff1d6] text-[#7a4a00]",
-  "bg-[#efe7fd] text-[#5b2fc2]",
+  "bg-brand-100 text-brand-900",
+  "bg-danger-soft text-danger-ink",
+  "bg-success-soft text-success-ink",
+  "bg-warning-soft text-warning-ink",
+  "bg-secondary text-secondary-foreground",
 ];
 
 function avatarTone(name: string): string {
@@ -75,7 +75,7 @@ function PhoneLinks({ phone, name }: { phone: string; name: string }) {
         href={`https://wa.me/${digits}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="relative hit-area inline-flex size-8 items-center justify-center rounded-full bg-[#e7f8ee] text-[#128c4a] transition-colors hover:bg-[#d2f2df]"
+        className="relative hit-area inline-flex size-8 items-center justify-center rounded-full bg-success-soft text-success-ink transition-colors hover:bg-success/30"
         aria-label={t("whatsappGuest", { name })}
       >
         <MessageCircle className="size-4" aria-hidden="true" />
@@ -396,7 +396,7 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
   );
 
   return (
-    <section className="flex flex-col gap-4 rounded-3xl border bg-card p-4 shadow-xs sm:gap-5 sm:p-6">
+    <section className="flex flex-col gap-4 rounded-3xl border bg-card p-4 sm:gap-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 ref={headingRef} tabIndex={-1} className="heading text-xl outline-none">
           {t("eventDashboard.responsesTitle")}
@@ -478,7 +478,7 @@ export function ResponsesTable({ data }: { data: DashboardData }) {
                       <m.span
                         layoutId={`response-filter-${data.event.id}`}
                         transition={SPRING_LAYOUT}
-                        className="absolute inset-0 -z-10 rounded-lg bg-card shadow-sm"
+                        className="absolute inset-0 -z-10 rounded-lg bg-card"
                       />
                     ) : null}
                     {filter.label}

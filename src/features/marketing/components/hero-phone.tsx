@@ -73,10 +73,8 @@ export function HeroPhone() {
 
   return (
     <div className="relative mx-auto flex w-full max-w-[22rem] flex-col items-center gap-5">
-      <div className="absolute inset-x-0 top-10 -z-10 mx-auto aspect-square w-[130%] -translate-x-[11%] rounded-full bg-[radial-gradient(circle,oklch(0.68_0.14_264/0.32),transparent_68%)] rtl:translate-x-[11%]" />
-
       <div
-        className="relative aspect-[9/18.5] w-[16.5rem] rounded-[3rem] bg-[#0b0d17] p-2.5 shadow-xl ring-1 ring-black/10 sm:w-[18rem]"
+        className="relative aspect-[9/18.5] w-[16.5rem] rounded-[3rem] bg-[#0b0d17] p-2.5 ring-1 ring-black/10 sm:w-[18rem]"
         aria-hidden="true"
       >
         <div className="relative size-full overflow-hidden rounded-[2.45rem] [clip-path:inset(0_round_2.45rem)]">
@@ -106,7 +104,7 @@ export function HeroPhone() {
       </div>
 
       <div
-        className="animate-float absolute top-[11%] -start-4 flex items-center gap-2.5 rounded-2xl border bg-card/95 py-2.5 ps-2.5 pe-4 shadow-lg sm:-start-14"
+        className="absolute top-[11%] -start-4 flex items-center gap-2.5 rounded-2xl border bg-card/95 py-2.5 ps-2.5 pe-4 sm:-start-14"
         aria-hidden="true"
       >
         <span className="flex size-9 items-center justify-center rounded-full bg-success-soft font-bold text-sm text-success-ink">
@@ -122,7 +120,7 @@ export function HeroPhone() {
       </div>
 
       <div
-        className="animate-float-delayed absolute -end-3 bottom-[26%] flex items-center gap-2 rounded-full border bg-card/95 py-2 ps-2 pe-4 shadow-lg sm:-end-12"
+        className="absolute -end-3 bottom-[26%] flex items-center gap-2 rounded-full border bg-card/95 py-2 ps-2 pe-4 sm:-end-12"
         aria-hidden="true"
       >
         <span className="flex -space-x-2 rtl:space-x-reverse">

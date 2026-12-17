@@ -5,22 +5,26 @@ import { createInvite, expect, respondAsGuest, signUpHost, test } from "./suppor
 // Entrance animations make colours mid-fade, which axe would misread as low contrast.
 test.use({ reducedMotion: "reduce" });
 
-/** Fails on serious and critical WCAG A/AA problems; lists them readably. */
+/** Fails on serious and critical WCAG A/AA problems, in light and in dark; lists them readably. */
 async function expectNoSeriousViolations(page: Page, label: string) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
-    .analyze();
-  const serious = results.violations.filter(
-    (violation) => violation.impact === "serious" || violation.impact === "critical",
-  );
-  expect(
-    serious.map((violation) => ({
-      page: label,
-      rule: violation.id,
-      impact: violation.impact,
-      nodes: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")),
-    })),
-  ).toEqual([]);
+  for (const colorScheme of ["dark", "light"] as const) {
+    // An open page follows the device, so the same state is checked in both.
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
+      .analyze();
+    const serious = results.violations.filter(
+      (violation) => violation.impact === "serious" || violation.impact === "critical",
+    );
+    expect(
+      serious.map((violation) => ({
+        page: `${label} (${colorScheme})`,
+        rule: violation.id,
+        impact: violation.impact,
+        nodes: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")),
+      })),
+    ).toEqual([]);
+  }
 }
 
 test("public pages have no serious accessibility violations", async ({ page }) => {

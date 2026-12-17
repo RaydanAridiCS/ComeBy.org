@@ -114,7 +114,7 @@ export function CoverPicker({
               size="sm"
               disabled={busy}
               onClick={() => inputRef.current?.click()}
-              className="bg-card/90 backdrop-blur"
+              className="bg-card"
             >
               <RefreshCw />
               {t("coverReplace")}
@@ -128,7 +128,7 @@ export function CoverPicker({
                 if (file) onFileChange(null);
                 else onRemoveCurrent?.();
               }}
-              className="bg-card/90 backdrop-blur"
+              className="bg-card"
             >
               <Trash2 />
               {t("coverRemove")}
@@ -142,11 +142,11 @@ export function CoverPicker({
           className={cn(
             "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center press [--press-scale:0.99] peer-focus-visible:ring-3 peer-focus-visible:ring-ring/40",
             dragging
-              ? "border-brand-500 bg-brand-50"
-              : "border-border bg-muted/40 hover:border-brand-300 hover:bg-brand-50/50",
+              ? "border-brand bg-brand-50"
+              : "border-input hover:border-foreground/70 hover:bg-muted",
           )}
         >
-          <span className="flex size-11 items-center justify-center rounded-2xl bg-card text-brand-700 shadow-xs">
+          <span className="flex size-11 items-center justify-center rounded-2xl bg-card text-brand-700">
             <ImagePlus className="size-5" aria-hidden="true" />
           </span>
           <span className="font-semibold text-sm">{t("coverDrop")}</span>

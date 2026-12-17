@@ -4,6 +4,8 @@ import { CalendarDays, LogOut, MessageSquareText, Settings, ShieldCheck } from "
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { APPEARANCE_ICONS } from "@/components/appearance/appearance-switch";
+import { useColorMode } from "@/components/appearance/use-color-mode";
 import { useTranslateError } from "@/components/forms/use-translate-error";
 import { GuardedLink, useNavigationGuard } from "@/components/navigation/navigation-guard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,10 +15,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { authErrorKey, signOut } from "@/lib/auth-client";
+import { COLOR_MODES, type ColorMode, setColorMode } from "@/lib/color-mode";
 import { feedbackHref } from "@/lib/feedback";
 
 function initials(name: string): string {
@@ -42,6 +47,8 @@ export function UserMenuClient({
   showAdmin: boolean;
 }) {
   const t = useTranslations("nav");
+  const tCommon = useTranslations("common");
+  const colorMode = useColorMode();
   const translateError = useTranslateError();
   const router = useRouter();
   const guard = useNavigationGuard();
@@ -91,6 +98,28 @@ export function UserMenuClient({
             {t("feedback")}
           </a>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel id="appearance-label">{tCommon("appearance")}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          aria-labelledby="appearance-label"
+          value={colorMode ?? undefined}
+          onValueChange={(mode) => setColorMode(mode as ColorMode)}
+        >
+          {COLOR_MODES.map((mode) => {
+            const Icon = APPEARANCE_ICONS[mode];
+            return (
+              // The menu stays open, so the change can be seen and undone.
+              <DropdownMenuRadioItem
+                key={mode}
+                value={mode}
+                onSelect={(event) => event.preventDefault()}
+              >
+                <Icon />
+                {tCommon(`appearance_${mode}`)}
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() =>

@@ -22,7 +22,7 @@ export default function PrivacyPage() {
     <LegalPage
       titleKey="privacyTitle"
       sectionsKey="privacySections"
-      lastUpdated="November 16, 2026"
+      lastUpdated="December 17, 2026"
     />
   );
 }

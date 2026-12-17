@@ -19,7 +19,7 @@ export function LostEnvelope({
         strokeDasharray="2 8"
         strokeLinecap="round"
       />
-      <g className="animate-float">
+      <g>
         <g transform="rotate(-8 150 60)">
           <rect
             x="110"
@@ -38,7 +38,7 @@ export function LostEnvelope({
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
-          <circle cx="153" cy="66" r="13" fill="var(--brand-600)" />
+          <circle cx="153" cy="66" r="13" fill="var(--block)" />
           <text
             x="153"
             y="71.5"

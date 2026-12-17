@@ -18,6 +18,10 @@
     "working": "Working…",
     "tryAgain": "Try again",
     "more": "More options",
+    "appearance": "Appearance",
+    "appearance_device": "Device",
+    "appearance_light": "Light",
+    "appearance_dark": "Dark",
     "unsavedTitle": "Leave without saving?",
     "unsavedBody": "The changes you made on this page haven't been saved.",
     "unsavedStay": "Keep editing",
@@ -595,12 +599,15 @@
       "password": "Password",
       "sessions": "Sign-ins",
       "notifications": "Notifications",
+      "appearance": "Appearance",
       "app": "App",
       "plan": "Plan",
       "data": "Your data",
       "delete": "Delete account"
     },
     "profileTitle": "Profile",
+    "appearanceTitle": "Appearance",
+    "appearanceBody": "For this browser. Your invites always keep the look you chose for them.",
     "profileBody": "Your name on new events, and the email you sign in with.",
     "name": "Name",
     "email": "Email",
@@ -867,7 +874,7 @@
       },
       {
         "title": "Cookies",
-        "body": "We use a few essential cookies: one to keep hosts signed in, one per invite so your browser remembers your own response, one random ID used only to stop spam, and, for hosts, one that remembers you closed the tip on the new-event form. For hosts, your browser also remembers whether you said “Not now” to adding Comeby to your home screen, and a small offline helper (a service worker) shows a page when there's no connection; it stores none of your data. No advertising or tracking cookies. If analytics is enabled it is privacy-friendly and cookie-less."
+        "body": "We use a few essential cookies: one to keep hosts signed in, one per invite so your browser remembers your own response, one random ID used only to stop spam, and, for hosts, one that remembers you closed the tip on the new-event form. For hosts, your browser also remembers whether you said “Not now” to adding Comeby to your home screen, and a small offline helper (a service worker) shows a page when there's no connection; it stores none of your data. If you pick light or dark yourself, your browser remembers that too. No advertising or tracking cookies. If analytics is enabled it is privacy-friendly and cookie-less."
       },
       {
         "title": "Who processes data for us",

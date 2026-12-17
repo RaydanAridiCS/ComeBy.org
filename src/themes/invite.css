@@ -1,0 +1,162 @@
+/*
+ * Invites: the page a guest opens, its miniatures and the live preview. Colours come from the
+ * event's theme (src/themes/index.ts), applied as CSS variables on the wrapper. Blur, glow,
+ * grain and gradients are allowed here and nowhere else (tests/unit/design-rules.test.ts).
+ */
+/* Barely-there paper grain for theme art (inline SVG, < 1 kB). */
+@utility surface-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  .invite-page {
+    --focus-color: var(--invite-accent-ink);
+    background-color: var(--invite-bg-solid);
+    color: var(--invite-fg);
+  }
+  .invite-card {
+    background: var(--invite-card);
+    border: 1px solid var(--invite-card-border);
+    color: var(--invite-fg);
+  }
+  /* Standard property only: the CSS compiler adds the -webkit- prefix itself
+     (writing both makes it drop the unprefixed one). */
+  .invite-card[data-surface="glass"] {
+    backdrop-filter: blur(20px) saturate(1.5);
+  }
+  .invite-card[data-surface="paper"] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Soft, theme-tinted elevation for the invite card. */
+  .invite-elevated {
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.04),
+      0 12px 32px -14px color-mix(in oklab, var(--invite-accent) 40%, transparent),
+      0 40px 80px -36px rgb(10 10 40 / 0.28);
+  }
+  /* Fades a cover photo into the card below it. */
+  .invite-cover-fade {
+    background: linear-gradient(to top, var(--invite-card), transparent);
+  }
+  .invite-heading {
+    font-family: var(--invite-font);
+    font-weight: var(--invite-display-weight, 700);
+    letter-spacing: var(--invite-display-tracking, -0.02em);
+  }
+  .invite-title {
+    font-size: calc(
+      clamp(2.25rem, 1.5rem + 3.6vw, 3.25rem) *
+      var(--invite-display-scale, 1) *
+      var(--title-fit, 1)
+    );
+    line-height: 1.02;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  /* Longer titles step down (set by InviteCard from the title's length). */
+  .invite-title[data-fit="m"] {
+    --title-fit: 0.86;
+  }
+  .invite-title[data-fit="l"] {
+    --title-fit: 0.72;
+  }
+  .invite-title[data-fit="xl"] {
+    --title-fit: 0.6;
+  }
+  .invite-title[data-fit="xxl"] {
+    --title-fit: 0.5;
+  }
+  .invite-chip {
+    background: var(--invite-accent-soft);
+    color: var(--invite-fg);
+  }
+  .invite-link {
+    color: var(--invite-accent-ink);
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+  .invite-link:hover {
+    text-decoration: underline;
+  }
+  .invite-focus:focus-visible {
+    outline: 2px solid var(--invite-accent-ink);
+    outline-offset: 2px;
+  }
+  /* Form controls that adapt to light and dark themes. */
+  .invite-input {
+    border-color: color-mix(in oklab, var(--invite-fg) 18%, transparent);
+    background: color-mix(in oklab, var(--invite-accent-soft) 45%, var(--invite-card));
+    color: var(--invite-fg);
+  }
+  .invite-input::placeholder {
+    color: var(--invite-muted);
+  }
+  .invite-input:focus-visible {
+    outline: 2px solid var(--invite-accent-ink);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+  /* A field with an error keeps a red edge, focused or not (the same red as the message). */
+  .invite-input[aria-invalid="true"],
+  .invite-input[aria-invalid="true"]:focus-visible {
+    border-color: color-mix(in oklab, #e5484d 75%, var(--invite-fg));
+    box-shadow: 0 0 0 3px color-mix(in oklab, #e5484d 18%, transparent);
+  }
+}
+
+/* Ambient theme motion: compositor-friendly (opacity/transform only). */
+@keyframes invite-drift {
+  to {
+    transform: translate3d(0, -14px, 0) rotate(1.5deg);
+  }
+}
+@keyframes invite-twinkle {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes invite-sheen {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+@keyframes invite-bob {
+  to {
+    transform: translateY(4px);
+  }
+}
+@keyframes invite-glow {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invite-anim-drift {
+    animation: invite-drift 14s ease-in-out infinite alternate;
+  }
+  .invite-anim-twinkle-a {
+    animation: invite-twinkle 2.8s ease-in-out infinite alternate;
+  }
+  .invite-anim-twinkle-b {
+    animation: invite-twinkle 3.7s ease-in-out 1.2s infinite alternate-reverse;
+  }
+  .invite-anim-sheen {
+    animation: invite-sheen 6.5s cubic-bezier(0.45, 0, 0.2, 1) 1s infinite;
+  }
+  .invite-anim-bob {
+    animation: invite-bob 5s ease-in-out infinite alternate;
+  }
+  .invite-anim-glow {
+    animation: invite-glow 9s ease-in-out infinite;
+  }
+}

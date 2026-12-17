@@ -114,7 +114,7 @@ export function WhatsAppButton({
       asChild
       className={cn(
         // WhatsApp's green, darkened until white text on it reaches 4.5:1 (this is 4.7:1).
-        "bg-[#12853f] text-white shadow-[0_6px_16px_-6px_#12853f] hover:bg-[#0f7039]",
+        "bg-[#12853f] text-white hover:bg-[#0f7039]",
         className,
       )}
       {...props}

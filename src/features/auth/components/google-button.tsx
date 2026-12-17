@@ -73,7 +73,7 @@ export function GoogleButton({ next, newUserNext }: { next: string; newUserNext:
           {error}
         </p>
       ) : null}
-      <div className="flex items-center gap-3 text-muted-foreground text-xs uppercase">
+      <div className="flex items-center gap-3 text-muted-foreground text-sm">
         <span className="h-px flex-1 bg-border" />
         <span>{tCommon("or")}</span>
         <span className="h-px flex-1 bg-border" />

@@ -8,6 +8,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { useIsDark } from "@/components/appearance/use-color-mode";
 
 /**
  * Sonner's own gaps from the screen edge (24 px, 16 px on phones), plus the safe areas. Under
@@ -23,11 +24,11 @@ function edgeOffset(gap: number, belowHeader: boolean) {
   };
 }
 
-/** Toasts are light-only, like the rest of the app (there is no dark mode yet). */
 const Toaster = ({ belowHeader = false, ...props }: ToasterProps & { belowHeader?: boolean }) => {
+  const dark = useIsDark();
   return (
     <Sonner
-      theme="light"
+      theme={dark ? "dark" : "light"}
       className="toaster group"
       offset={edgeOffset(24, belowHeader)}
       mobileOffset={edgeOffset(16, belowHeader)}

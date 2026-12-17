@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { AppearanceSwitch } from "@/components/appearance/appearance-switch";
 import { Logo } from "@/components/brand/logo";
 import { SITE } from "@/config/site";
 
@@ -32,7 +33,7 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="border-t bg-card">
+    <footer className="border-t">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="flex flex-col gap-3">
           <Logo className="self-start text-foreground" />
@@ -62,9 +63,10 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t">
-        <p className="mx-auto max-w-6xl px-4 pt-5 pb-[calc(1.25rem+var(--safe-bottom))] text-muted-foreground text-xs sm:px-6">
-          {t("landing.footerMade")}
-        </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:px-6">
+          <p className="text-muted-foreground text-sm">{t("landing.footerMade")}</p>
+          <AppearanceSwitch />
+        </div>
       </div>
     </footer>
   );

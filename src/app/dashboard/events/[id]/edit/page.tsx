@@ -60,7 +60,7 @@ export default async function EditEventPage({ params }: PageProps<"/dashboard/ev
           fallback={
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
               <Skeleton className="h-[70vh] rounded-3xl" />
-              <Skeleton className="hidden h-[36rem] rounded-[2rem] lg:block" />
+              <Skeleton className="hidden h-[36rem] rounded-3xl lg:block" />
             </div>
           }
         >

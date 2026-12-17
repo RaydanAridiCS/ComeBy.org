@@ -21,11 +21,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     <NextIntlClientProvider messages={await clientMessages(DASHBOARD_NAMESPACES)}>
       <QueryProvider>
         <NavigationGuardProvider>
-          <div
-            className={`${bricolage.variable} flex min-h-dvh flex-1 flex-col bg-[radial-gradient(80%_40%_at_50%_0%,var(--brand-50),transparent_70%)]`}
-          >
-            <header className="sticky top-0 z-40 bg-[linear-gradient(var(--background)_var(--safe-top),transparent_var(--safe-top))] px-3 pt-[calc(0.75rem+var(--safe-top))] [view-transition-name:site-header] sm:px-4">
-              <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-2xl border border-border/70 bg-background ps-4 pe-2 shadow-sm">
+          <div className={`${bricolage.variable} flex min-h-dvh flex-1 flex-col`}>
+            <header className="sticky top-0 z-40 border-b bg-background pt-(--safe-top) [view-transition-name:site-header]">
+              <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 ps-4 pe-3 sm:px-6">
                 <div className="flex items-center gap-6">
                   <Logo href="/dashboard" link={GuardedLink} />
                   <nav aria-label={t("mainNav")} className="hidden items-center gap-1 sm:flex">
@@ -70,7 +68,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
                     <a
                       href={feedbackHref(t("feedbackSubject"), t("feedbackBody"))}
                       // Inline padding makes a 44 px target on phones without spacing out the lines.
-                      className="py-3 font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 sm:py-0"
+                      className="py-3.5 font-medium text-brand-700 underline underline-offset-4 hover:text-brand-800 sm:py-0"
                     >
                       {chunks}
                     </a>

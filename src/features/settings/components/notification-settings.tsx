@@ -46,7 +46,7 @@ export function EmailAlertSettings({ initial }: { initial: Mode }) {
         ).map(([value, label]) => (
           <label
             key={value}
-            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-sm press hover:border-input has-data-checked:border-brand-500 has-data-checked:bg-brand-50/60"
+            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-sm press hover:border-input has-data-checked:border-brand has-data-checked:bg-brand-50"
           >
             <RadioGroupItem value={value} />
             {label}

@@ -48,13 +48,11 @@ function GitHubIcon({ className }: { className?: string }) {
 }
 
 function SectionHeader({
-  eyebrow,
   title,
   body,
   align = "center",
   tone = "default",
 }: {
-  eyebrow: string;
   title: string;
   body?: string;
   align?: "center" | "start";
@@ -67,13 +65,13 @@ function SectionHeader({
         align === "center" ? "mx-auto items-center text-center" : "items-start",
       )}
     >
-      <p className={cn("eyebrow", tone === "inverse" ? "text-brand-300" : "text-brand-600")}>
-        {eyebrow}
-      </p>
       <h2 className="heading text-headline sm:text-title">{title}</h2>
       {body ? (
         <p
-          className={cn("text-lg", tone === "inverse" ? "text-white/75" : "text-muted-foreground")}
+          className={cn(
+            "text-lg",
+            tone === "inverse" ? "text-block-muted" : "text-muted-foreground",
+          )}
         >
           {body}
         </p>
@@ -85,7 +83,7 @@ function SectionHeader({
 function Vignette({ children }: { children: ReactNode }) {
   return (
     <div
-      className="relative flex h-44 flex-col justify-center gap-2.5 overflow-hidden rounded-2xl bg-[linear-gradient(160deg,var(--brand-50),var(--muted))] p-5 ring-1 ring-border/60 ring-inset"
+      className="relative flex h-44 flex-col justify-center gap-2.5 overflow-hidden rounded-2xl bg-brand-50 p-5"
       aria-hidden="true"
     >
       {children}
@@ -98,14 +96,12 @@ function Hero() {
   const trust = [t("heroTrustFree"), t("heroTrustGuests"), t("heroTrustOpen")];
   return (
     <section className="relative isolate overflow-hidden">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(70%_60%_at_80%_10%,oklch(0.88_0.065_264/0.7),transparent_70%),radial-gradient(50%_50%_at_0%_30%,oklch(0.94_0.04_300/0.6),transparent_70%)]" />
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,var(--border)_1px,transparent_1.3px)] bg-size-[22px_22px] [mask-image:radial-gradient(70%_60%_at_50%_30%,black,transparent)]" />
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-12 pb-20 sm:px-6 md:pt-20 lg:grid-cols-[1.08fr_1fr] lg:pb-28">
         <div className="flex min-w-0 flex-col items-start gap-7">
           <a
             href={SITE.repositoryUrl}
             rel="noopener"
-            className="group inline-flex min-h-11 animate-rise items-center gap-2 rounded-full border bg-card/90 py-1.5 ps-1.5 pe-3.5 sm:min-h-0 font-medium text-sm shadow-xs transition-colors hover:border-brand-200"
+            className="group inline-flex min-h-11 animate-rise items-center gap-2 rounded-full border bg-card/90 py-1.5 ps-1.5 pe-3.5 sm:min-h-0 font-medium text-sm transition-colors hover:border-brand-200"
           >
             <span className="flex size-6 items-center justify-center rounded-full bg-brand-50 text-brand-700">
               <GitHubIcon className="size-3.5" />
@@ -119,11 +115,7 @@ function Hero() {
           {/* Moves in without fading: it's the page's largest text (see animate-settle). */}
           <h1 className="heading animate-settle text-display" style={stagger(1)}>
             {t.rich("heroTitle", {
-              em: (chunks) => (
-                <em className="font-normal font-serif text-[1.08em] text-brand-600 tracking-[-0.02em]">
-                  {chunks}
-                </em>
-              ),
+              em: (chunks) => <em className="text-brand not-italic">{chunks}</em>,
             })}
           </h1>
           <p
@@ -179,7 +171,7 @@ function HowItWorks() {
       vignette: (
         <>
           <span className="font-medium text-muted-foreground text-xs">{t("eventForm.title")}</span>
-          <span className="flex h-11 items-center rounded-xl border bg-card px-3.5 font-medium text-sm shadow-xs">
+          <span className="flex h-11 items-center rounded-xl border bg-card px-3.5 font-medium text-sm">
             {t("landing.step1Sample")}
             <span className="ms-0.5 h-4 w-px animate-pulse bg-brand-600" />
           </span>
@@ -203,7 +195,7 @@ function HowItWorks() {
       title: t("landing.step2Title"),
       body: t("landing.step2Body"),
       vignette: (
-        <div className="ms-auto flex w-[88%] flex-col gap-1.5 rounded-2xl rounded-se-sm bg-[#e7f8d9] p-2 shadow-sm">
+        <div className="ms-auto flex w-[88%] flex-col gap-1.5 rounded-2xl rounded-se-sm bg-[#e7f8d9] p-2">
           <div className="flex overflow-hidden rounded-xl bg-white">
             <span className="w-16 shrink-0" style={{ background: confetti.background }} />
             <span className="flex min-w-0 flex-col gap-0.5 px-3 py-2">
@@ -221,10 +213,7 @@ function HowItWorks() {
       title: t("landing.step3Title"),
       body: t("landing.step3Body"),
       vignette: rows.map((row) => (
-        <span
-          key={row.name}
-          className="flex items-center gap-2.5 rounded-xl bg-card px-3 py-2 shadow-xs"
-        >
+        <span key={row.name} className="flex items-center gap-2.5 rounded-xl bg-card px-3 py-2">
           <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-bold text-brand-700 text-xs">
             {row.name.charAt(0)}
           </span>
@@ -237,12 +226,12 @@ function HowItWorks() {
   return (
     <section id="how-it-works" className="scroll-mt-24 border-y bg-card">
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6 md:py-28">
-        <SectionHeader eyebrow={t("landing.stepsEyebrow")} title={t("landing.stepsTitle")} />
+        <SectionHeader title={t("landing.stepsTitle")} />
         <ol className="grid gap-5 md:grid-cols-3">
           {steps.map((step, index) => (
             <li
               key={step.title}
-              className="flex min-w-0 flex-col gap-5 rounded-3xl border bg-background p-4 pb-6 shadow-xs"
+              className="flex min-w-0 flex-col gap-5 rounded-3xl border bg-background p-4 pb-6"
             >
               <Vignette>{step.vignette}</Vignette>
               <div className="flex flex-col gap-1.5 px-2">
@@ -267,11 +256,7 @@ function Themes() {
   return (
     <section id="themes" className="scroll-mt-24">
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6 md:py-28">
-        <SectionHeader
-          eyebrow={t("themesEyebrow")}
-          title={t("themesTitle")}
-          body={t("themesBody")}
-        />
+        <SectionHeader title={t("themesTitle")} body={t("themesBody")} />
         <ThemeShowcase />
         <ThemeShowcaseHint />
       </div>
@@ -303,9 +288,9 @@ function Features() {
   return (
     <section className="border-t bg-card">
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6 md:py-28">
-        <SectionHeader eyebrow={t("landing.featuresEyebrow")} title={t("landing.featuresTitle")} />
+        <SectionHeader title={t("landing.featuresTitle")} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="flex flex-col justify-between gap-8 overflow-hidden rounded-3xl border bg-background p-6 shadow-xs sm:col-span-2 lg:flex-row lg:items-center">
+          <div className="flex flex-col justify-between gap-8 overflow-hidden rounded-3xl border bg-background p-6 sm:col-span-2 lg:flex-row lg:items-center">
             <div className="flex max-w-sm flex-col gap-2">
               <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
                 <UserX className="size-5" aria-hidden="true" />
@@ -320,7 +305,7 @@ function Features() {
                   className={cn(
                     "flex flex-col items-center gap-1.5 rounded-2xl py-4 font-semibold text-sm",
                     index === 0
-                      ? "bg-brand-600 text-white shadow-brand"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-brand-50 text-brand-900",
                   )}
                 >
@@ -330,7 +315,7 @@ function Features() {
               ))}
             </div>
           </div>
-          <div className="flex flex-col gap-5 rounded-3xl border bg-background p-6 shadow-xs sm:col-span-2">
+          <div className="flex flex-col gap-5 rounded-3xl border bg-background p-6 sm:col-span-2">
             <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
               <Users className="size-5" aria-hidden="true" />
             </span>
@@ -352,7 +337,7 @@ function Features() {
           {small.map((feature) => (
             <div
               key={feature.title}
-              className="flex flex-col gap-4 rounded-3xl border bg-background p-6 shadow-xs"
+              className="flex flex-col gap-4 rounded-3xl border bg-background p-6"
             >
               <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
                 <feature.icon className="size-5" aria-hidden="true" />
@@ -381,32 +366,22 @@ function NoCatch() {
     { icon: Check, title: t("promisePaywallTitle"), body: t("promisePaywallBody") },
   ];
   return (
-    <section className="relative isolate overflow-hidden bg-brand-950 text-white">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_85%_0%,oklch(0.45_0.17_264/0.7),transparent_70%),radial-gradient(50%_60%_at_0%_100%,oklch(0.39_0.156_264/0.6),transparent_70%)]" />
-      <div className="surface-noise absolute inset-0 -z-10 opacity-20 mix-blend-overlay" />
+    <section className="relative isolate overflow-hidden bg-block text-block-foreground">
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6 md:py-28">
-        <SectionHeader
-          eyebrow={t("openSourceEyebrow")}
-          title={t("openSourceTitle")}
-          body={t("openSourceBody")}
-          tone="inverse"
-        />
+        <SectionHeader title={t("openSourceTitle")} body={t("openSourceBody")} tone="inverse" />
         <ul className="grid gap-4 md:grid-cols-3">
           {promises.map((promise) => (
-            <li
-              key={promise.title}
-              className="flex flex-col gap-3 rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur"
-            >
+            <li key={promise.title} className="flex flex-col gap-3 rounded-3xl bg-white/10 p-6">
               <span className="flex size-11 items-center justify-center rounded-2xl bg-white/10 text-brand-200">
                 <promise.icon className="size-5" aria-hidden="true" />
               </span>
               <h3 className="heading text-xl">{promise.title}</h3>
-              <p className="text-white/75">{promise.body}</p>
+              <p>{promise.body}</p>
             </li>
           ))}
         </ul>
         <div className="flex justify-center">
-          <Button asChild size="lg" className="bg-white text-brand-950 shadow-lg hover:bg-brand-50">
+          <Button asChild size="lg" variant="onBlock">
             <a href={SITE.repositoryUrl} rel="noopener">
               <GitHubIcon className="size-5" />
               {t("openSourceCta")}
@@ -434,12 +409,12 @@ function UseCases() {
   return (
     <section>
       <div className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-20 sm:px-6 md:py-28">
-        <SectionHeader eyebrow={t("useCasesEyebrow")} title={t("useCasesTitle")} />
+        <SectionHeader title={t("useCasesTitle")} />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {cases.map((item) => (
             <li
               key={item.title}
-              className="flex flex-col gap-4 overflow-hidden rounded-3xl border bg-card p-6 shadow-xs transition-shadow hover:shadow-md"
+              className="flex flex-col gap-4 overflow-hidden rounded-3xl border bg-card p-6 transition-shadow"
             >
               <span
                 className="flex size-12 items-center justify-center rounded-2xl"
@@ -481,8 +456,8 @@ function Faq() {
   return (
     <section id="faq" className="scroll-mt-24 border-t bg-card">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 md:grid-cols-[1fr_1.6fr] md:py-28">
-        <SectionHeader eyebrow={t("faqEyebrow")} title={t("faqTitle")} align="start" />
-        <div className="flex flex-col divide-y rounded-3xl border bg-background px-2 shadow-xs">
+        <SectionHeader title={t("faqTitle")} align="start" />
+        <div className="flex flex-col divide-y rounded-3xl border bg-background px-2">
           {items.map((item) => (
             <details key={item.q} className="group px-4 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 font-semibold focus-visible:text-brand-700">
@@ -505,12 +480,11 @@ function FinalCta() {
   const t = useTranslations("landing");
   return (
     <section className="px-4 py-20 sm:px-6 md:py-28">
-      <div className="relative isolate mx-auto flex max-w-5xl flex-col items-center gap-6 overflow-hidden rounded-[2rem] bg-brand-gradient px-6 py-16 text-center text-white shadow-xl sm:py-20">
-        <div className="surface-noise absolute inset-0 -z-10 opacity-25 mix-blend-overlay" />
-        <LogoTile className="size-14 bg-none bg-white/15 shadow-none ring-1 ring-white/25" />
+      <div className="relative isolate mx-auto flex max-w-5xl flex-col items-center gap-6 overflow-hidden rounded-[2rem] bg-block px-6 py-16 text-center text-block-foreground sm:py-20">
+        <LogoTile className="size-14 bg-white/15" />
         <h2 className="heading max-w-2xl text-title">{t("finalCtaTitle")}</h2>
-        <p className="max-w-md text-lg text-white/80">{t("finalCtaBody")}</p>
-        <Button asChild size="lg" className="bg-white text-brand-800 shadow-lg hover:bg-brand-50">
+        <p className="max-w-md text-block-muted text-lg">{t("finalCtaBody")}</p>
+        <Button asChild size="lg" variant="onBlock">
           <Link href="/signup">
             {t("finalCta")}
             <ArrowRight className="rtl:rotate-180" aria-hidden="true" />

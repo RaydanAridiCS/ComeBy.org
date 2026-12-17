@@ -26,7 +26,7 @@ function FormSkeleton() {
         <Skeleton className="h-52 rounded-3xl" />
         <Skeleton className="h-52 rounded-3xl" />
       </div>
-      <Skeleton className="hidden h-[36rem] rounded-[2rem] lg:block" />
+      <Skeleton className="hidden h-[36rem] rounded-3xl lg:block" />
     </div>
   );
 }

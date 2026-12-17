@@ -111,8 +111,7 @@ async function renderPng(): Promise<ArrayBuffer> {
         display: "flex",
         position: "relative",
         fontFamily: "Geist",
-        background:
-          "radial-gradient(circle at 85% 10%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 45%), linear-gradient(135deg, #426ed2 0%, #224bb2 48%, #102d78 100%)",
+        background: "#224bb2",
       }}
     >
       <div

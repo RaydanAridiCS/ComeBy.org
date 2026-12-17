@@ -51,10 +51,7 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
     <>
       <ul className="flex flex-col gap-3">
         {items.map((item) => (
-          <li
-            key={item.id}
-            className="flex flex-col gap-3 rounded-3xl border bg-card p-5 shadow-xs"
-          >
+          <li key={item.id} className="flex flex-col gap-3 rounded-3xl border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-1">
                 <h3 className="heading truncate text-lg">{item.title}</h3>

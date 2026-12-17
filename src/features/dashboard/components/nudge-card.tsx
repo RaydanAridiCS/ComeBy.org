@@ -66,7 +66,7 @@ export function NudgeCard({ event, maybe }: { event: DashboardData["event"]; may
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
+    <section className="flex flex-col gap-4 rounded-3xl border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-1">
         <h2 className="heading text-xl">{t("nudgeTitle")}</h2>
         {/* Once it's sent, how it works no longer matters: just say so. */}

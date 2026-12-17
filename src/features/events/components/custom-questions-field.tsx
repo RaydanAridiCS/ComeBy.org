@@ -127,11 +127,9 @@ export function CustomQuestionsField({
         return (
           <div
             key={field.id}
-            className="flex animate-pop flex-col gap-4 rounded-2xl border bg-background p-4 shadow-xs"
+            className="flex animate-pop flex-col gap-4 rounded-2xl border bg-background p-4"
           >
-            <p className="font-semibold text-muted-foreground text-xs uppercase tracking-[0.1em]">
-              {t("questionNumber", { number: index + 1 })}
-            </p>
+            <p className="font-semibold text-sm">{t("questionNumber", { number: index + 1 })}</p>
             <div className="flex items-start gap-2">
               <Field data-invalid={Boolean(error?.label)} className="flex-1">
                 <FieldLabel htmlFor={label.control.id}>{t("questionLabel")}</FieldLabel>

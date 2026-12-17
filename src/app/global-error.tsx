@@ -1,6 +1,7 @@
 "use client";
 
 import { NextIntlClientProvider, useTranslations } from "next-intl";
+import { AppearanceSync } from "@/components/appearance/appearance-sync";
 import { ErrorMessage } from "@/components/layout/error-message";
 import { StatusPage } from "@/components/layout/status-page";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           messages={{ common: en.common, errorPage: en.errorPage }}
           timeZone="UTC"
         >
+          <AppearanceSync />
           <Fallback error={error} retry={retry} />
         </NextIntlClientProvider>
       </body>

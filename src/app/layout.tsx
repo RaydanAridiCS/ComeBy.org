@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { AppearanceSync } from "@/components/appearance/appearance-sync";
 import { SITE } from "@/config/site";
 import { env } from "@/env";
 import { clientMessages, ROOT_NAMESPACES } from "@/i18n/client-messages";
+import { COLOR_MODE_SCRIPT, PAGE_COLORS } from "@/lib/color-mode";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -25,7 +27,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Lets pages reach under the notch and home bar; globals.css pads for them (--safe-*).
   viewportFit: "cover",
-  themeColor: "#224bb2",
+  // So the phone's status bar blends in with the page.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: PAGE_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: PAGE_COLORS.dark },
+  ],
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -37,18 +43,26 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const t = await getTranslations("common");
 
   return (
-    <html lang="en" className={`${fontVariables} h-full antialiased`}>
+    // The script below may add data-theme before React starts; that is not a mismatch.
+    <html lang="en" className={`${fontVariables} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant of ours, with no input
+          dangerouslySetInnerHTML={{ __html: COLOR_MODE_SCRIPT }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         {/* Every page's <main> has id="main" and tabIndex={-1}, so this moves focus there. */}
         <a
           href="#main"
-          className="sr-only z-[100] rounded-xl bg-primary font-semibold text-primary-foreground text-sm shadow-lg outline-none ring-4 ring-ring/40 focus:not-sr-only focus:fixed focus:start-[calc(0.75rem+var(--safe-left))] focus:top-[calc(0.75rem+var(--safe-top))] focus:px-4 focus:py-3"
+          className="sr-only z-[100] rounded-xl bg-primary font-semibold text-primary-foreground text-sm shadow-float outline-none ring-4 ring-ring/40 focus:not-sr-only focus:fixed focus:start-[calc(0.75rem+var(--safe-left))] focus:top-[calc(0.75rem+var(--safe-top))] focus:px-4 focus:py-3"
         >
           {t("skipToContent")}
         </a>
         <NextIntlClientProvider messages={await clientMessages(ROOT_NAMESPACES)}>
           {children}
         </NextIntlClientProvider>
+        <AppearanceSync />
         {umami ? (
           <Script src={umami.src} data-website-id={umami.id} strategy="afterInteractive" />
         ) : null}

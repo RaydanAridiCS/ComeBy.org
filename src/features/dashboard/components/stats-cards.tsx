@@ -29,14 +29,14 @@ export function StatsCards({
       dot: "bg-muted-foreground/40",
     },
     ...(stats.guests > stats.going
-      ? [{ key: "guests", label: t("statGuests"), value: stats.guests, dot: "bg-brand-600" }]
+      ? [{ key: "guests", label: t("statGuests"), value: stats.guests, dot: "bg-brand" }]
       : []),
   ];
   return (
     <section className="flex animate-rise flex-col gap-3 [--i:2]">
       <dl
         className={cn(
-          "grid divide-x divide-border overflow-hidden rounded-3xl border bg-card shadow-xs rtl:divide-x-reverse",
+          "grid divide-x divide-border overflow-hidden rounded-3xl border bg-card rtl:divide-x-reverse",
           cells.length === 4 ? "grid-cols-4" : "grid-cols-3",
         )}
       >
@@ -65,7 +65,7 @@ export function StatsCards({
         ))}
       </dl>
       {nearLimit(capacity.used, capacity.max) ? (
-        <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-muted-foreground text-xs shadow-xs">
+        <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-muted-foreground text-xs">
           <Progress
             value={(capacity.used / capacity.max) * 100}
             className="flex-1"

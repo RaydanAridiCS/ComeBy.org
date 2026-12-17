@@ -7,13 +7,14 @@ import {
   type LucideIcon,
   Sparkles,
 } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { InviteAppearance } from "@/components/appearance/invite-appearance";
 import { LogoMark } from "@/components/brand/logo";
 import { StatusMessage } from "@/components/layout/status-message";
 import { StatusPage } from "@/components/layout/status-page";
@@ -377,10 +378,10 @@ async function Invite({ params }: { params: Promise<{ slug: string }> }) {
 
 function InviteSkeleton() {
   return (
-    <div className="min-h-dvh bg-muted/60" aria-hidden="true">
+    <div className="always-light min-h-dvh" aria-hidden="true">
       <div className="mx-auto flex w-full max-w-[34rem] flex-col gap-4 px-3 pt-4 sm:px-4 sm:pt-12">
         <div className="overflow-hidden rounded-[2rem] bg-card shadow-lg">
-          <div className="aspect-[20/9] w-full animate-shimmer bg-[linear-gradient(100deg,var(--muted)_30%,color-mix(in_oklch,var(--muted),white_70%)_50%,var(--muted)_70%)] bg-size-[200%_100%] motion-reduce:animate-none" />
+          <div className="aspect-[20/9] w-full animate-pulse bg-muted" />
           <div className="flex flex-col gap-4 p-5 sm:p-8">
             <div className="h-5 w-36 animate-pulse rounded-full bg-muted" />
             <div className="h-11 w-4/5 animate-pulse rounded-xl bg-muted" />
@@ -393,9 +394,13 @@ function InviteSkeleton() {
   );
 }
 
+/** Invites keep one look, so one status bar colour (the app's follows the device). */
+export const viewport: Viewport = { themeColor: "#224bb2" };
+
 export default async function InvitePage({ params }: PageProps<"/[slug]">) {
   return (
     <NextIntlClientProvider messages={await clientMessages(INVITE_NAMESPACES)}>
+      <InviteAppearance />
       <Suspense fallback={<InviteSkeleton />}>
         <Invite params={params} />
       </Suspense>

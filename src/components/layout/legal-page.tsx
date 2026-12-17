@@ -55,7 +55,7 @@ export async function LegalPage({
               <li key={section.title}>
                 <a
                   href={`#${anchor(index)}`}
-                  className="-ms-px block border-transparent border-s-2 py-1.5 ps-4 text-muted-foreground text-sm transition-colors hover:border-brand-500 hover:text-foreground"
+                  className="-ms-px block border-transparent border-s-2 py-1.5 ps-4 text-muted-foreground text-sm transition-colors hover:border-brand hover:text-foreground"
                 >
                   {section.title}
                 </a>

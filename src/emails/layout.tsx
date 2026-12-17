@@ -24,9 +24,7 @@ export const emailStyles = {
   paragraph: { fontSize: "16px", lineHeight: "24px", color: colors.text, margin: "0 0 16px" },
   muted: { fontSize: "13px", lineHeight: "20px", color: colors.muted, margin: "0 0 12px" },
   detailLabel: {
-    fontSize: "12px",
-    textTransform: "uppercase" as const,
-    letterSpacing: "0.06em",
+    fontSize: "13px",
     color: colors.muted,
     fontWeight: 600,
     margin: "0 0 2px",

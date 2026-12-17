@@ -6,6 +6,7 @@ import {
   type LucideIcon,
   MonitorSmartphone,
   Smartphone,
+  SunMoon,
   TriangleAlert,
   UserRound,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { type CSSProperties, type ReactNode, Suspense } from "react";
+import { AppearanceSwitch } from "@/components/appearance/appearance-switch";
 import { PageTransition } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,7 +68,7 @@ function Card({
       id={id}
       aria-labelledby={`${id}-title`}
       className={cn(
-        "flex animate-rise scroll-mt-[calc(9.5rem+var(--safe-top))] flex-col gap-5 rounded-3xl border bg-card p-5 shadow-xs sm:p-6 lg:scroll-mt-[calc(6rem+var(--safe-top))]",
+        "flex animate-rise scroll-mt-[calc(9.5rem+var(--safe-top))] flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6 lg:scroll-mt-[calc(6rem+var(--safe-top))]",
         tone === "danger" && "border-danger/25",
       )}
       // The same stagger as the event list, capped so the last cards don't wait.
@@ -167,16 +169,25 @@ async function SettingsContent() {
           <PushSettings />
         </div>
       </Card>
-      <Card id="app" index={4} icon={Smartphone} title={t("appTitle")} body={t("appBody")}>
+      <Card
+        id="appearance"
+        index={4}
+        icon={SunMoon}
+        title={t("appearanceTitle")}
+        body={t("appearanceBody")}
+      >
+        <AppearanceSwitch />
+      </Card>
+      <Card id="app" index={5} icon={Smartphone} title={t("appTitle")} body={t("appBody")}>
         <InstallSettings />
       </Card>
-      <Card id="plan" index={5} icon={Gauge} title={t("planTitle")} body={t("planBody")}>
+      <Card id="plan" index={6} icon={Gauge} title={t("planTitle")} body={t("planBody")}>
         <UsageMeters meters={usageMeters(usage, tDashboard)} label={t("planTitle")} />
         <p className="text-muted-foreground text-sm">
           {t("planResponses", { max: LIMITS.responsesPerEvent })}
         </p>
       </Card>
-      <Card id="data" index={6} icon={Download} title={t("dataTitle")} body={t("dataBody")}>
+      <Card id="data" index={7} icon={Download} title={t("dataTitle")} body={t("dataBody")}>
         <Button asChild variant="outline" size="sm" className="self-start">
           <a href="/api/account/export" download>
             {t("dataButton")}
@@ -185,7 +196,7 @@ async function SettingsContent() {
       </Card>
       <Card
         id="delete"
-        index={7}
+        index={8}
         icon={TriangleAlert}
         title={t("dangerTitle")}
         body={t("dangerBody")}

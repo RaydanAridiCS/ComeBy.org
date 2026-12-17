@@ -64,7 +64,7 @@ export function InstallOffer() {
   return (
     <section
       aria-labelledby="install-offer-title"
-      className="relative flex animate-rise flex-col gap-3 rounded-3xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:gap-4 sm:p-5 sm:pe-14"
+      className="relative flex animate-rise flex-col gap-3 rounded-3xl border bg-card p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5 sm:pe-14"
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
         <Smartphone className="size-5" aria-hidden="true" />

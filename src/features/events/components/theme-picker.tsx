@@ -68,10 +68,10 @@ export function ThemePicker({
           >
             <span
               className={cn(
-                "relative block overflow-hidden rounded-2xl transition-shadow duration-300",
+                "relative block overflow-hidden rounded-2xl transition-shadow duration-200",
                 selected
-                  ? "shadow-lg ring-2 ring-brand-600 ring-offset-2 ring-offset-card"
-                  : "shadow-sm ring-1 ring-border group-hover:shadow-md",
+                  ? "ring-3 ring-brand ring-offset-2 ring-offset-card"
+                  : "ring-1 ring-border group-hover:ring-foreground/60",
                 "group-focus-visible:ring-4 group-focus-visible:ring-ring/40",
               )}
             >
@@ -80,7 +80,7 @@ export function ThemePicker({
                 <InviteMini theme={theme.id} title={previewTitle} className="aspect-[3/4] w-full" />
               </span>
               {selected ? (
-                <span className="absolute end-2 top-2 flex size-7 animate-pop items-center justify-center rounded-full bg-brand-600 text-white shadow-md">
+                <span className="absolute end-2 top-2 flex size-7 animate-pop items-center justify-center rounded-full bg-primary text-primary-foreground">
                   {/* Decoration: aria-checked on the button already says it is selected. */}
                   <Check className="size-4" strokeWidth={3} aria-hidden="true" />
                 </span>

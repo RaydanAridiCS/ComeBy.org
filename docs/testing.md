@@ -78,7 +78,7 @@ Playwright drives Chromium through real flows: signing up (reading the confirmat
 
 `tests/e2e/ergonomics.spec.ts` checks that the first Tab on a page shows "Skip to content" and that it moves focus into `<main>` (public pages, a not-found page, the event list, an invite), and, on the mobile project only, that every control on the main screens is at least 44 × 44 px, counting the invisible hit areas drawn with `::before`/`::after`. Text links inside a sentence are exempt, as WCAG allows.
 
-The colour contrast of every invite theme is checked separately by `pnpm run check:contrast`.
+Every accessibility check runs in light and in dark. The colour contrast of the app in both modes and of every invite theme is checked separately by `pnpm run check:contrast`, and `tests/unit/design-rules.test.ts` keeps banned effects out of the app ([design.md](design.md)).
 
 ### Running e2e safely
 

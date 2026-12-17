@@ -49,7 +49,7 @@ export function AuthStatus({
 /** The brand tile with an icon and a green tick, for "sent" and "done" screens. */
 export function StatusTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="relative flex size-20 items-center justify-center rounded-[1.75rem] bg-brand-gradient text-white shadow-brand">
+    <span className="relative flex size-20 items-center justify-center rounded-3xl bg-block text-block-foreground">
       <Icon className="size-9" aria-hidden="true" />
       <span className="absolute -end-1.5 -top-1.5 flex size-7 items-center justify-center rounded-full bg-success text-white ring-4 ring-background">
         <Check className="size-4" strokeWidth={3} aria-hidden="true" />

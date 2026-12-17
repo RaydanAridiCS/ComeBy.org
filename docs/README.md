@@ -18,6 +18,7 @@
 | [background-jobs.md](background-jobs.md) | Every job, its schedule and retries, and how to add one |
 | [email.md](email.md) | Providers, templates, categories, unsubscribes and bounces |
 | [testing.md](testing.md) | Unit, integration, end-to-end and accessibility tests |
+| [design.md](design.md) | How the app looks: colour, type, light and dark, and what is not allowed |
 | [themes.md](themes.md) | How invite themes work and how to add one |
 | [i18n.md](i18n.md) | How translations work, wording rules, and how to add a language |
 | [adr/](adr/) | Architecture decision records: short notes on big decisions |

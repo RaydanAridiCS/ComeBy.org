@@ -41,7 +41,7 @@ src/
     actions/           `runAction`: turns errors into translated results
   db/                  Drizzle schema, client and migration runner
   emails/              React Email templates
-  themes/              The ten invite themes (tokens + decorations)
+  themes/              The ten invite themes (tokens, styles, decorations)
   i18n/                next-intl setup and message catalogues
   config/              Limits, site constants, Content-Security-Policy, SEO rules
   components/          Shared UI (shadcn/ui in components/ui)

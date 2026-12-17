@@ -24,7 +24,7 @@ An invite's theme sets its colours, display font, card surface and art. There ar
   - confetti colours, avatar colours and the link-preview background.
 
   `themeStyle(id)` turns these into CSS variables (`--invite-*`) on the invite wrapper.
-- `src/app/globals.css` turns those variables into classes:
+- `src/themes/invite.css` turns those variables into classes:
   - Tailwind colours: `bg-invite-accent`, `text-invite-muted`…;
   - the `invite-page`, `invite-card` (with `data-surface`), `invite-heading`, `invite-title`, `invite-chip`, `invite-link`, `invite-input` and `invite-focus` classes;
   - the ambient animations (`invite-anim-*`), which only run without reduced motion.

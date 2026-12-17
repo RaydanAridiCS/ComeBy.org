@@ -135,7 +135,7 @@ export function EventDashboard({
             />
           ) : null}
 
-          <header className="animate-rise overflow-hidden rounded-[2rem] border bg-card shadow-sm [--i:1]">
+          <header className="animate-rise overflow-hidden rounded-3xl border bg-card [--i:1]">
             {coverUrl ? (
               // biome-ignore lint/performance/noImgElement: covers are already resized WebP files
               <img src={coverUrl} alt="" className="h-20 w-full object-cover sm:h-28" />

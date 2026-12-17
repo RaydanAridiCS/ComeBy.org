@@ -92,19 +92,19 @@ type EventFormProps =
     };
 
 const selectClass =
-  "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-base shadow-xs outline-none transition-colors hover:border-[color-mix(in_oklch,var(--input),var(--foreground)_12%)] focus-visible:border-brand-500 focus-visible:ring-4 focus-visible:ring-brand-500/15 sm:h-10 md:text-sm";
+  "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-base outline-none transition-colors hover:border-foreground/70 focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-ring/35 sm:h-10 md:text-sm";
 
 const optionCardClass =
-  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-sm press hover:border-input has-data-checked:border-brand-500 has-data-checked:bg-brand-50/60";
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border bg-card px-3.5 py-2.5 text-sm press hover:border-input has-data-checked:border-brand has-data-checked:bg-brand-50";
 
 // On a phone three side-by-side options are about 96 px each: the icon sits above the label,
 // or "Shared later" would run from border to border.
 const locationOptionClass =
-  "h-auto min-w-0 flex-col gap-1 px-1.5 py-2.5 data-[state=on]:border-brand-500 data-[state=on]:bg-brand-50 data-[state=on]:text-brand-800 sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0";
+  "h-auto min-w-0 flex-col gap-1 px-1.5 py-2.5 data-[state=on]:border-brand data-[state=on]:bg-brand-50 data-[state=on]:text-brand-900 sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0";
 
 function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
+    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6">
       <h2 className="flex items-center gap-3">
         <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-bold text-brand-700 text-sm">
           {step}
@@ -134,7 +134,7 @@ function OptionalSection({
     <details
       open={open || forceOpen}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group rounded-3xl border bg-card shadow-xs [&_summary::-webkit-details-marker]:hidden"
+      className="group rounded-3xl border bg-card [&_summary::-webkit-details-marker]:hidden"
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-3xl p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:px-6">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -366,7 +366,7 @@ export function EventForm(props: EventFormProps) {
       values={previewValues}
       coverFile={coverFile}
       coverUrl={coverUrl}
-      className="rounded-[2rem]"
+      className="rounded-3xl"
     />
   );
 
@@ -760,7 +760,7 @@ export function EventForm(props: EventFormProps) {
         </OptionalSection>
 
         {props.mode === "edit" ? (
-          <div className="flex items-start gap-3 rounded-3xl border bg-brand-50/50 p-5">
+          <div className="flex items-start gap-3 rounded-3xl border bg-brand-50 p-5">
             <Checkbox
               id="notifyGuests"
               checked={notifyGuests && props.updateEmailsRemaining > 0}
@@ -783,10 +783,9 @@ export function EventForm(props: EventFormProps) {
           </div>
         ) : null}
 
-        {/* Sticks to the bottom edge with the page colour under it, so the form doesn't show
-            through a gap, and stays above a phone's home bar. */}
-        <div className="pointer-events-none sticky bottom-0 z-20 -mx-4 bg-linear-to-t from-50% from-background to-transparent px-4 pt-5 pb-[calc(0.75rem+var(--safe-bottom))] sm:mx-0 sm:px-0">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border bg-background p-2 shadow-lg lg:justify-end">
+        {/* A solid bar on the bottom edge that stays above a phone's home bar. */}
+        <div className="sticky bottom-0 z-20 -mx-4 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+var(--safe-bottom))] sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+          <div className="flex items-center gap-2 lg:justify-end">
             <Sheet>
               <SheetTrigger asChild>
                 <Button type="button" variant="outline" size="lg" className="lg:hidden">
@@ -817,8 +816,8 @@ export function EventForm(props: EventFormProps) {
         <div className="flex items-center justify-between px-1">
           <p className="flex items-center gap-2 font-semibold text-sm">
             <span className="relative flex size-2" aria-hidden="true">
-              <span className="absolute inset-0 animate-ping-soft rounded-full bg-brand-500" />
-              <span className="relative size-2 rounded-full bg-brand-500" />
+              <span className="absolute inset-0 animate-ping-soft rounded-full bg-brand" />
+              <span className="relative size-2 rounded-full bg-brand" />
             </span>
             {t("previewTitle")}
           </p>
@@ -830,7 +829,7 @@ export function EventForm(props: EventFormProps) {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable
           tabIndex={0}
           className={cn(
-            "max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-[2rem] shadow-xl ring-1 ring-black/5 [scrollbar-width:none]",
+            "max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-3xl border [scrollbar-width:none]",
           )}
         >
           {preview}

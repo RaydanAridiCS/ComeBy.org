@@ -55,7 +55,7 @@ export async function EventList() {
         <TabsList>
           <TabsTrigger value="upcoming">
             {t("upcoming")}
-            <span className="rounded-full bg-muted px-1.5 text-muted-foreground text-xs tabular-nums group-data-active:bg-brand-50">
+            <span className="rounded-full bg-muted px-1.5 text-muted-foreground text-xs tabular-nums group-data-active:bg-brand-100 group-data-active:text-brand-900">
               {upcoming.length}
             </span>
           </TabsTrigger>
@@ -145,7 +145,7 @@ export function UsageMeters({ meters, label }: { meters: Meter[]; label: string 
       {meters.map((meter, index) => (
         <div
           key={meter.key}
-          className="flex animate-rise flex-col gap-3 rounded-2xl border bg-card p-4 shadow-xs"
+          className="flex animate-rise flex-col gap-3 rounded-2xl border bg-card p-4"
           style={{ "--i": index } as CSSProperties}
         >
           <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -178,12 +178,12 @@ async function EmptyState() {
     { theme: "confetti", className: "z-10" },
   ];
   return (
-    <div className="flex animate-rise flex-col items-center gap-8 rounded-[2rem] border bg-card px-6 py-14 text-center shadow-sm">
+    <div className="flex animate-rise flex-col items-center gap-8 rounded-3xl border bg-card px-6 py-14 text-center">
       <div className="relative flex h-52 w-full items-center justify-center" aria-hidden="true">
         {fanned.map((item) => (
           <div
             key={item.theme}
-            className={`absolute w-32 overflow-hidden rounded-2xl shadow-lg ring-1 ring-black/5 ${item.className}`}
+            className={`absolute w-32 overflow-hidden rounded-2xl border ${item.className}`}
           >
             <InviteMini theme={item.theme} className="aspect-[3/4] w-full" />
           </div>
@@ -207,7 +207,7 @@ async function EmptyState() {
               key={item.theme}
               href={`/dashboard/events/new?theme=${item.theme}`}
               transitionTypes={NAV_FORWARD}
-              className="inline-flex h-11 items-center rounded-full border bg-background px-4 sm:h-10 font-medium text-sm shadow-xs press hover:border-brand-200 hover:bg-brand-50"
+              className="inline-flex h-11 items-center rounded-full border bg-background px-4 sm:h-10 font-medium text-sm press hover:border-foreground/60 hover:bg-muted"
             >
               {item.label}
             </Link>
@@ -247,7 +247,7 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
       {events.map((event, index) => (
         <li
           key={event.id}
-          className="group relative flex press-card animate-rise flex-col overflow-hidden rounded-3xl border bg-card shadow-sm hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0"
+          className="group relative flex press-card animate-rise flex-col overflow-hidden rounded-3xl border bg-card hover:border-foreground/60"
           style={{ "--i": Math.min(index, 6) } as CSSProperties}
         >
           <div className="relative">

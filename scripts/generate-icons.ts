@@ -8,8 +8,8 @@ import sharp from "sharp";
 
 // Keep in sync with LOGO_PATH in src/components/brand/logo.tsx.
 const LOGO_PATH = "M37.83 13.62 A18.5 18.5 0 0 0 20.1 45.58 L28 51.74 L50.96 18.98";
-// Comeby Cobalt (brand-500 → brand-600 → brand-800).
-const GRADIENT = ["#426ED2", "#224BB2", "#102D78"] as const;
+// Comeby Cobalt, flat: --block in src/app/globals.css.
+const COBALT = "#224BB2";
 
 type Shape = "tile" | "square" | "none";
 
@@ -21,19 +21,7 @@ function icon(size: number, shape: Shape, markScale: number, color = "#ffffff"):
   const background =
     shape === "none"
       ? ""
-      : `<defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="${size}" y2="${size}" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="${GRADIENT[0]}"/>
-      <stop offset="0.5" stop-color="${GRADIENT[1]}"/>
-      <stop offset="1" stop-color="${GRADIENT[2]}"/>
-    </linearGradient>
-    <radialGradient id="shine" cx="0.2" cy="0" r="0.9">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="${size}" height="${size}" rx="${radius}" fill="url(#bg)"/>
-  <rect width="${size}" height="${size}" rx="${radius}" fill="url(#shine)"/>`;
+      : `<rect width="${size}" height="${size}" rx="${radius}" fill="${COBALT}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
   ${background}
   <g transform="translate(${offset} ${offset}) scale(${mark / 64})">

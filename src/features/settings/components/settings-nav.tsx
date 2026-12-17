@@ -9,6 +9,7 @@ export const SETTINGS_SECTIONS = [
   "password",
   "sessions",
   "notifications",
+  "appearance",
   "app",
   "plan",
   "data",
@@ -106,7 +107,7 @@ export function SettingsNav() {
     >
       <ul
         ref={row}
-        className="flex gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-background p-1 shadow-sm [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+        className="flex gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-background p-1 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0"
       >
         {SETTINGS_SECTIONS.map((id) => {
           const active = id === current;

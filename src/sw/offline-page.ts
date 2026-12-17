@@ -26,36 +26,41 @@ export function offlinePageHtml(url: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#224bb2">
-<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f9fafc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0e17" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <title>${escapeHtml(offline.title)} · Comeby</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
-  html { color-scheme: light; }
+  :root { color-scheme: light; --page: #f9fafc; --card: #fff; --line: #d0d4dc; --text: #0e1324; --muted: #555b6a;
+    --button: #224bb2; --focus: #224bb2; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --page: #0a0e17; --card: #141925; --line: #323948; --text: #f2f4f8; --muted: #aab0bd;
+      --button: #3a68d8; --focus: #88a9f5; }
+  }
   body {
     margin: 0; min-height: 100vh; min-height: 100dvh;
     display: flex; align-items: center; justify-content: center;
     padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
       calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
-    background: radial-gradient(80% 40% at 50% 0%, #eef3ff, transparent 70%), #f7f8fb;
-    color: #0e1324;
+    background: var(--page);
+    color: var(--text);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
   .skip { position: absolute; left: 12px; top: -60px; padding: 10px 14px; border-radius: 12px;
-    background: #fff; color: #224bb2; font-weight: 600; text-decoration: none; }
+    background: var(--button); color: #fff; font-weight: 600; text-decoration: none; }
   .skip:focus { top: calc(12px + env(safe-area-inset-top)); }
   main { width: 100%; max-width: 380px; padding: 32px 24px; text-align: center; outline: none;
-    background: #fff; border: 1px solid #e3e7f0; border-radius: 28px;
-    box-shadow: 0 1px 2px rgb(14 19 36 / 0.04), 0 16px 40px -20px rgb(34 75 178 / 0.35); }
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px; }
   .tile { width: 56px; height: 56px; margin: 0 auto 20px; border-radius: 28%;
     display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #426ed2, #224bb2 50%, #102d78); }
+    background: #224bb2; }
   h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
-  p { margin: 0 0 24px; color: #5b6275; }
+  p { margin: 0 0 24px; color: var(--muted); }
   a.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
-    padding: 0 28px; border-radius: 999px; background: #224bb2; color: #fff; font-weight: 700;
+    padding: 0 28px; border-radius: 12px; background: var(--button); color: #fff; font-weight: 700;
     text-decoration: none; }
-  a:focus-visible { outline: 3px solid #224bb2; outline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 </style>
 </head>
 <body>

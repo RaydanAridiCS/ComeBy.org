@@ -99,7 +99,7 @@ export function ActivityFeed({ activity }: { activity: DashboardActivity[] }) {
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 shadow-xs sm:p-6">
+    <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6">
       <h2 className="heading text-xl">{t("eventDashboard.activityTitle")}</h2>
       {news.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("eventDashboard.activityEmpty")}</p>

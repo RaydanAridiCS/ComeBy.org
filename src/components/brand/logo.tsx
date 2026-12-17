@@ -25,12 +25,12 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-/** The mark on a brand-gradient tile, like the app icon. */
+/** The mark on a cobalt tile, like the app icon. */
 export function LogoTile({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex size-9 items-center justify-center rounded-[28%] bg-brand-gradient text-white shadow-brand",
+        "inline-flex size-9 items-center justify-center rounded-[28%] bg-block text-block-foreground",
         className,
       )}
       aria-hidden="true"

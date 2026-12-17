@@ -181,7 +181,7 @@ export function InviteCard({
             className="aspect-[16/10] w-full object-cover"
             fetchPriority="high"
           />
-          <span className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(to_top,var(--invite-card),transparent)]" />
+          <span className="absolute inset-x-0 bottom-0 h-1/3 invite-cover-fade" />
         </div>
       ) : (
         <ThemeHeroArt
