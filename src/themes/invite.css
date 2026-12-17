@@ -66,6 +66,23 @@
   .invite-title[data-fit="xxl"] {
     --title-fit: 0.5;
   }
+  /* A ticket: a bite out of each side where the stub tears off. */
+  .invite-ticket {
+    --stub: 5rem;
+    --bite: 0.625rem;
+    border-radius: 1.25rem;
+    mask:
+      radial-gradient(circle var(--bite) at 0 calc(100% - var(--stub)), transparent 96%, black) left
+      / 51% 100% no-repeat,
+      radial-gradient(circle var(--bite) at 100% calc(100% - var(--stub)), transparent 96%, black)
+      right / 51% 100% no-repeat;
+  }
+  .invite-ticket-stub {
+    height: var(--stub);
+    margin-inline: 1.125rem;
+    padding-inline: 0.375rem;
+    border-top: 2px dashed color-mix(in oklab, currentcolor 45%, transparent);
+  }
   .invite-chip {
     background: var(--invite-accent-soft);
     color: var(--invite-fg);

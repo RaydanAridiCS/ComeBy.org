@@ -147,7 +147,7 @@ export function EventDashboard({
             <div className="flex flex-col gap-4 p-5 sm:p-6">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div className="flex min-w-0 flex-col gap-2">
-                  <h1 className="heading break-words text-headline">{event.title}</h1>
+                  <h1 className="heading break-words text-headline lg:text-title">{event.title}</h1>
                   <p className="text-muted-foreground">{event.when}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <EventStateBadge state={event.state} />

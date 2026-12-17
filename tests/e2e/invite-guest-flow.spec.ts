@@ -45,6 +45,8 @@ async function createLongInvite(page: Page) {
   return { eventId, inviteHref };
 }
 
+/** The ticket a guest who is going gets, in the invite's colours. */
+const ticket = (page: Page) => page.locator(".invite-ticket");
 const bar = (page: Page) => page.locator("[data-rsvp-bar]");
 
 test("the form asks what fits the answer, and catches an unfinished phone number", async ({
@@ -167,11 +169,14 @@ test("on a phone, a bar points to the form until it's on screen", async ({
   await expect(guest.getByRole("heading", { name: /You're in!/ })).toBeFocused();
   await expect(guest.getByRole("heading", { name: /You're in!/ })).toBeInViewport();
   await expect(bar(guest)).toHaveCount(0);
+  for (const text of ["Rooftop party", "Omar", "and 1 more person", "Going"]) {
+    await expect(ticket(guest).getByText(text)).toBeVisible();
+  }
 
-  // A later visit: what they said, the +1s, and that it can be changed.
+  // A later visit: the same ticket, what they said, and that it can be changed.
   await guest.reload();
   await expect(guest.getByText("Your response: Going")).toBeVisible();
-  await expect(guest.getByText("You're bringing 1 more person")).toBeVisible();
+  await expect(ticket(guest).getByText("and 1 more person")).toBeVisible();
   await expect(guest.getByText(/You can change it any time on this device\./)).toBeVisible();
   await expect(guest.getByRole("button", { name: "Change my response" })).toBeVisible();
   await expect(bar(guest)).toHaveCount(0);

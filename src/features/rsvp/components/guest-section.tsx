@@ -83,6 +83,7 @@ export async function GuestSection({
         <RsvpForm
           settings={{
             eventId: event.id,
+            title: event.title,
             hostName: event.hostName,
             namesShown: event.guestListVisibility === "names",
             dateLabel: `${formatEventDay(event.startsAt, event.timezone)} · ${formatEventTime(event.startsAt, event.timezone)}`,

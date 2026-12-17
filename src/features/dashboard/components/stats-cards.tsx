@@ -55,7 +55,7 @@ export function StatsCards({
             </dt>
             <dd
               className={cn(
-                "heading text-3xl leading-none tabular-nums sm:text-4xl",
+                "heading text-4xl leading-none tabular-nums sm:text-6xl",
                 cell.key === "guests" && "text-brand-700",
               )}
             >

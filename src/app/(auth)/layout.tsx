@@ -1,24 +1,11 @@
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
-import type { ThemeId } from "@/features/events/schema";
+import { AuthPanel, DraftNotice } from "@/features/auth/components/auth-panel";
 import { AUTH_NAMESPACES, clientMessages } from "@/i18n/client-messages";
-import { InviteMini } from "@/themes/invite-mini";
 import { bricolage } from "../brand-font";
-
-const FANNED: { theme: ThemeId; className: string }[] = [
-  {
-    theme: "sunset",
-    className: "-rotate-[12deg] -translate-x-[72%] translate-y-6",
-  },
-  {
-    theme: "midnight",
-    className: "rotate-[12deg] translate-x-[72%] translate-y-6",
-  },
-  { theme: "confetti", className: "z-10" },
-];
 
 /** Split layout: brand panel on large screens, a clean single column on phones. */
 export default async function AuthLayout({ children }: LayoutProps<"/">) {
@@ -31,40 +18,11 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
 
 function AuthShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
-  const trust = [
-    t("landing.heroTrustFree"),
-    t("landing.heroTrustGuests"),
-    t("landing.heroTrustOpen"),
-  ];
   return (
-    <div className={`${bricolage.variable} grid min-h-dvh flex-1 lg:grid-cols-[1.05fr_1fr]`}>
-      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-block p-10 text-block-foreground lg:flex">
+    <div className={`${bricolage.variable} grid min-h-dvh flex-1 lg:grid-cols-2`}>
+      <aside className="relative isolate hidden h-dvh lg:sticky lg:top-0 flex-col gap-12 overflow-hidden bg-block p-10 text-block-foreground lg:flex xl:p-14">
         <Logo tone="inverse" />
-        <div
-          className="relative mx-auto flex h-80 w-full max-w-md items-center justify-center"
-          aria-hidden="true"
-        >
-          {FANNED.map((item) => (
-            <div
-              key={item.theme}
-              className={`absolute w-44 overflow-hidden rounded-3xl ${item.className}`}
-            >
-              <InviteMini theme={item.theme} className="aspect-[3/4] w-full" />
-            </div>
-          ))}
-        </div>
-        <div className="flex max-w-md flex-col gap-4">
-          <h2 className="heading text-headline">{t("auth.panelTitle")}</h2>
-          <p className="text-block-muted">{t("auth.panelBody")}</p>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-block-muted">
-            {trust.map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <AuthPanel />
       </aside>
 
       <div className="flex min-w-0 flex-col">
@@ -83,7 +41,10 @@ function AuthShell({ children }: { children: ReactNode }) {
           tabIndex={-1}
           className="flex flex-1 items-start justify-center px-5 pt-10 pb-16 sm:items-center sm:pt-6"
         >
-          <div className="w-full max-w-sm animate-rise">{children}</div>
+          <div className="w-full max-w-sm animate-rise">
+            <DraftNotice />
+            {children}
+          </div>
         </main>
         <footer className="flex justify-center gap-3 px-5 pb-[calc(0.75rem+var(--safe-bottom))] text-muted-foreground text-xs">
           <Link

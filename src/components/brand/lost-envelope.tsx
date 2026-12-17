@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** A small illustration for "not found" and error states: an envelope that lost its way. */
+/** For "not found" and error states: a plain envelope with a symbol where the seal goes. */
 export function LostEnvelope({
   mark = "?",
   className,
@@ -10,51 +10,29 @@ export function LostEnvelope({
   className?: string;
 }) {
   return (
-    <svg viewBox="0 0 220 160" className={cn("w-56", className)} aria-hidden="true">
-      <path
-        d="M18 128 C 40 96, 70 140, 96 108 S 140 70, 150 58"
-        fill="none"
-        stroke="var(--brand-300)"
-        strokeWidth="2.5"
-        strokeDasharray="2 8"
-        strokeLinecap="round"
-      />
-      <g>
-        <g transform="rotate(-8 150 60)">
-          <rect
-            x="110"
-            y="30"
-            width="86"
-            height="60"
-            rx="10"
-            fill="var(--card)"
-            stroke="var(--brand-200)"
-            strokeWidth="2.5"
-          />
-          <path
-            d="M112 34 L153 66 L194 34"
-            fill="none"
-            stroke="var(--brand-300)"
-            strokeWidth="2.5"
-            strokeLinejoin="round"
-          />
-          <circle cx="153" cy="66" r="13" fill="var(--block)" />
-          <text
-            x="153"
-            y="71.5"
-            textAnchor="middle"
-            fontSize="15"
-            fontWeight="700"
-            fill="#fff"
-            fontFamily="var(--font-geist-sans), sans-serif"
-          >
-            {mark}
-          </text>
-        </g>
+    <svg viewBox="0 0 248 176" className={cn("w-52", className)} aria-hidden="true">
+      <g transform="rotate(-6 124 88)">
+        <rect x="16" y="20" width="216" height="136" rx="14" fill="var(--block)" />
+        <path
+          d="M20 28 L124 104 L228 28"
+          fill="none"
+          stroke="var(--background)"
+          strokeWidth="5"
+          strokeLinejoin="round"
+        />
+        <circle cx="124" cy="98" r="30" fill="var(--background)" />
+        <text
+          x="124"
+          y="112"
+          textAnchor="middle"
+          fontSize="40"
+          fontWeight="800"
+          fill="var(--foreground)"
+          fontFamily="var(--font-bricolage), var(--font-geist-sans), sans-serif"
+        >
+          {mark}
+        </text>
       </g>
-      <circle cx="40" cy="40" r="3" fill="var(--brand-200)" />
-      <circle cx="196" cy="118" r="4" fill="var(--brand-100)" />
-      <path d="M70 28 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="var(--brand-300)" />
     </svg>
   );
 }

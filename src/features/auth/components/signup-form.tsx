@@ -20,6 +20,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { FIELD_LIMITS } from "@/config/limits";
+import { useEventDraft } from "@/features/events/use-event-draft";
 import { authErrorKey, signUp } from "@/lib/auth-client";
 import { TURNSTILE_HEADER } from "@/lib/turnstile-header";
 import { firstRunNext, safeNext } from "../safe-next";
@@ -41,6 +42,7 @@ type SignupValues = z.infer<typeof signupSchema>;
 export function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | undefined }) {
   const t = useTranslations("auth");
   const translateError = useTranslateError();
+  const draft = useEventDraft();
   const requested = useSearchParams().get("next");
   const next = safeNext(requested);
   // The confirmation link lands a new host in the first-run route unless a page was asked for.
@@ -188,7 +190,11 @@ export function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | un
       </p>
       <p className="text-center text-muted-foreground text-sm">
         {t("haveAccount")}{" "}
-        <Link href="/login" className="font-semibold text-brand-700 hover:underline">
+        {/* Someone who started an invite goes on to it, whichever way they get in. */}
+        <Link
+          href={draft ? "/login?next=/dashboard/events/new" : "/login"}
+          className="font-semibold text-brand-700 hover:underline"
+        >
           {t("signInButton")}
         </Link>
       </p>

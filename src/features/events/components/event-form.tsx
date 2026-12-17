@@ -101,16 +101,14 @@ const optionCardClass =
 // On a phone three side-by-side options are about 96 px each: the icon sits above the label,
 // or "Shared later" would run from border to border.
 const locationOptionClass =
-  "h-auto min-w-0 flex-col gap-1 px-1.5 py-2.5 data-[state=on]:border-brand data-[state=on]:bg-brand-50 data-[state=on]:text-brand-900 sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0";
+  "h-auto min-w-0 flex-col gap-1 px-1.5 py-2.5 text-[0.8125rem] tracking-tight data-[state=on]:border-brand data-[state=on]:bg-brand-50 data-[state=on]:text-brand-900 sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3 sm:py-0 sm:text-sm sm:tracking-normal";
 
 function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-5 rounded-3xl border bg-card p-5 sm:p-6">
-      <h2 className="flex items-center gap-3">
-        <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 font-bold text-brand-700 text-sm">
-          {step}
-        </span>
-        <span className="heading text-lg">{title}</span>
+      <h2 className="heading flex items-baseline gap-2.5 text-xl">
+        <span className="text-muted-foreground tabular-nums">{step}</span>
+        {title}
       </h2>
       {children}
     </section>
@@ -140,7 +138,7 @@ function OptionalSection({
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-3xl p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/40 sm:px-6">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-2">
-            <span className="heading text-lg">{title}</span>
+            <span className="heading text-xl">{title}</span>
             <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground text-xs">
               {t("optionalSection")}
             </span>

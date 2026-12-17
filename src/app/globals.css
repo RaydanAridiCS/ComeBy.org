@@ -437,7 +437,7 @@
   }
   @media (width >= 64rem) {
     .response-row {
-      grid-template-columns: 2rem minmax(0, 14rem) minmax(0, 1fr) auto 8rem auto;
+      grid-template-columns: 2rem minmax(0, 14rem) minmax(0, 1fr) auto 10rem auto;
       grid-template-areas: "avatar name details phone time remove";
     }
   }

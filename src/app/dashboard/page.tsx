@@ -14,10 +14,7 @@ export default async function DashboardPage() {
   return (
     <PageTransition>
       <div className="flex flex-col gap-8">
-        <div className="flex animate-rise flex-col gap-1.5">
-          <h1 className="heading text-title">{t("title")}</h1>
-          <p className="text-muted-foreground">{t("subtitle")}</p>
-        </div>
+        <h1 className="heading animate-rise text-title">{t("title")}</h1>
         <Suspense fallback={<EventListSkeleton />}>
           <EventList />
         </Suspense>

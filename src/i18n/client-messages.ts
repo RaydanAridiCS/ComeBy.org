@@ -26,7 +26,7 @@ export const INVITE_NAMESPACES: Namespace[] = [
   "report",
   "status",
 ];
-/** The landing page: hero phone and theme showcase. */
+/** The landing page: the invite maker, the wall of looks and the live demo. */
 export const LANDING_NAMESPACES: Namespace[] = [
   "common",
   "errors",
@@ -35,8 +35,16 @@ export const LANDING_NAMESPACES: Namespace[] = [
   "eventPage",
   "rsvp",
 ];
-/** Sign in, sign up and password reset. */
-export const AUTH_NAMESPACES: Namespace[] = ["common", "errors", "auth", "nav"];
+/** Sign in, sign up and password reset, with the invite beside the form. */
+export const AUTH_NAMESPACES: Namespace[] = [
+  "common",
+  "errors",
+  "auth",
+  "nav",
+  "themes",
+  "eventPage",
+  "rsvp",
+];
 /** The operator moderation page. */
 export const ADMIN_NAMESPACES: Namespace[] = ["common", "errors", "admin", "report"];
 /** The host dashboard, event form and settings. */

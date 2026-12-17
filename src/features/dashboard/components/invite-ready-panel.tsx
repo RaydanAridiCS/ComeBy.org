@@ -49,6 +49,7 @@ export function InviteReadyPanel({
         <InviteMini
           theme={theme}
           title={event.title}
+          event={event}
           className="aspect-[3/4] w-24 shrink-0 rounded-2xl sm:row-span-2 sm:w-36"
         />
         <div className="flex min-w-0 flex-col gap-1.5 pe-9 sm:self-end">

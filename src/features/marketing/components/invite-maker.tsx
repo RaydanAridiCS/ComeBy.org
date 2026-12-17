@@ -9,7 +9,7 @@ import { FIELD_LIMITS } from "@/config/limits";
 import { saveEventDraft } from "@/features/events/event-draft";
 import { THEMES } from "@/features/events/schema";
 import { THEME_LIST } from "@/themes";
-import { InviteMini } from "@/themes/invite-mini";
+import { PosterPair } from "@/themes/poster-pair";
 import { nextTheme, useMaker, useShownTheme } from "../maker-store";
 
 /** Where a poster on the wall sends the visitor. */
@@ -110,7 +110,6 @@ export function MakerPoster() {
   const picked = useMaker((state) => state.picked);
   const showNext = useMaker((state) => state.showNext);
   const shown = useShownTheme();
-  const behind = nextTheme(shown);
   const turns = useRef(0);
 
   useEffect(() => {
@@ -125,22 +124,8 @@ export function MakerPoster() {
   }, [picked, showNext]);
 
   return (
-    <div className="relative mx-auto w-[min(100%,21rem)] lg:w-full" aria-hidden="true">
-      <InviteMini
-        key={`behind-${behind}`}
-        theme={behind}
-        detailed
-        className="absolute! inset-0 translate-x-[9%] translate-y-[3%] rotate-[7deg] rounded-2xl"
-      />
-      {/* Moves in without fading: it is one of the largest things on the first screen. */}
-      <div key={shown} className="animate-settle">
-        <InviteMini
-          theme={shown}
-          title={title.trim()}
-          detailed
-          className="aspect-[9/15] w-full -rotate-2 rounded-2xl"
-        />
-      </div>
+    <div className="mx-auto w-[min(100%,21rem)] lg:w-full">
+      <PosterPair theme={shown} behind={nextTheme(shown)} title={title.trim()} />
     </div>
   );
 }

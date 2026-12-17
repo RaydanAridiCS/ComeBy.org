@@ -16,8 +16,8 @@ export function AuthCard({
 }) {
   return (
     <div className="group/auth flex flex-col gap-8">
-      <div className="flex flex-col gap-2 group-has-[[data-auth-status]]/auth:hidden">
-        <h1 className="heading text-[2rem] leading-tight">{title}</h1>
+      <div className="flex flex-col gap-3 group-has-[[data-auth-status]]/auth:hidden">
+        <h1 className="heading text-[2.25rem] leading-none">{title}</h1>
         {subtitle ? <p className="text-muted-foreground">{subtitle}</p> : null}
       </div>
       {children}

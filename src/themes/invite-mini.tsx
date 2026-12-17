@@ -27,20 +27,24 @@ const SAMPLE_DATES: Record<ThemeId, string> = {
 export function InviteMini({
   theme: id,
   title,
+  event,
   detailed = false,
   className,
 }: {
   theme: ThemeId;
   /** Overrides the sample title (e.g. the event being edited). */
   title?: string;
+  /** A real event's host and date, so the miniature never shows sample ones for it. */
+  event?: { hostName: string; startsAt: Date | string; timezone: string };
   /** Adds the when/where rows and guests, for tall frames like the landing phone. */
   detailed?: boolean;
   className?: string;
 }) {
   const t = useTranslations();
   const theme = THEME_TOKENS[id];
-  const date = new Date(SAMPLE_DATES[id]);
-  const parts = formatDateParts(date, "UTC");
+  const date = new Date(event?.startsAt ?? SAMPLE_DATES[id]);
+  const zone = event?.timezone ?? "UTC";
+  const parts = formatDateParts(date, zone);
   const statuses = [t("rsvp.going"), t("rsvp.maybe"), t("rsvp.notGoing")];
   const heading = title || t(`themes.${id}.sampleTitle`);
   // Longer names step down in size, as on the real invite, before they are cut.
@@ -60,7 +64,7 @@ export function InviteMini({
         <ThemeHeroArt theme={id} date={parts} className="aspect-[20/10] w-full shrink-0" />
         <div className="flex flex-col gap-[2.8cqw] p-[5.5cqw]">
           <p className="truncate text-[3.8cqw] text-invite-muted">
-            {t("eventPage.hostedBy", { name: t(`themes.${id}.sampleHost`) })}
+            {t("eventPage.hostedBy", { name: event?.hostName ?? t(`themes.${id}.sampleHost`) })}
           </p>
           <p
             className={cn(
@@ -72,7 +76,7 @@ export function InviteMini({
             {heading}
           </p>
           <p className="invite-chip self-start whitespace-nowrap rounded-full px-[3.2cqw] py-[1.5cqw] font-semibold text-[3.4cqw]">
-            {parts.weekday.slice(0, 3)} {parts.day} {parts.month} · {formatEventTime(date, "UTC")}
+            {parts.weekday.slice(0, 3)} {parts.day} {parts.month} · {formatEventTime(date, zone)}
           </p>
           {detailed ? (
             <div className="mt-[1cqw] flex flex-col overflow-hidden rounded-[4cqw] ring-(--invite-card-border) ring-1">
@@ -84,9 +88,7 @@ export function InviteMini({
                   key={row.text}
                   className="flex items-center gap-[2.6cqw] border-(--invite-card-border) border-b p-[3cqw] last:border-b-0"
                 >
-                  <span className="invite-chip flex size-[8cqw] shrink-0 items-center justify-center rounded-[2.4cqw] text-(--invite-accent-ink)">
-                    <row.icon className="size-[4cqw]" />
-                  </span>
+                  <row.icon className="size-[4.6cqw] shrink-0 text-(--invite-accent-ink)" />
                   <span className="truncate font-semibold text-[3.6cqw]">{row.text}</span>
                 </span>
               ))}

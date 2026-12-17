@@ -36,9 +36,11 @@ import type { RsvpFormInput, RsvpStatusValue } from "../schema";
 import { GuestDataControls } from "./guest-data-controls";
 import { invitePrimaryButton, inviteSecondaryButton } from "./invite-buttons";
 import { RsvpJumpBar } from "./rsvp-jump-bar";
+import { RsvpTicket, ticketStampClass } from "./rsvp-ticket";
 
 export type RsvpEventSettings = {
   eventId: string;
+  title: string;
   hostName: string;
   /** The event's day and time, for the bar that points to the form. */
   dateLabel: string;
@@ -415,6 +417,12 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
         status={submitted.status}
         emailed={submitted.emailed}
         hostName={settings.hostName}
+        ticket={{
+          title: settings.title,
+          date: settings.dateLabel,
+          name: saved?.name ?? "",
+          plusOnes: saved?.plusOnes ?? 0,
+        }}
         confettiColors={settings.confettiColors}
         afterSuccess={submitted.status === "not_going" ? null : afterSuccess}
         onChange={showForm}
@@ -425,27 +433,30 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
     const bringing = saved.status === "going" ? (saved.plusOnes ?? 0) : 0;
     content = (
       <div key="summary" className="flex animate-pop flex-col items-center gap-4 text-center">
-        <div className="invite-chip relative flex w-full flex-col items-center gap-3 overflow-hidden rounded-3xl px-5 py-6">
+        {saved.status === "going" ? (
+          <RsvpTicket
+            title={settings.title}
+            date={settings.dateLabel}
+            name={saved.name}
+            plusOnes={bringing}
+            stamp={
+              <span className={ticketStampClass} aria-hidden="true">
+                {statusLabel("going")}
+              </span>
+            }
+          />
+        ) : (
           <span
-            className={cn(
-              "flex size-12 items-center justify-center rounded-full",
-              saved.status === "going"
-                ? "bg-invite-accent text-invite-accent-fg"
-                : "bg-(--invite-card) text-(--invite-accent-ink)",
-            )}
+            className="invite-chip flex size-14 items-center justify-center rounded-full text-(--invite-accent-ink)"
             aria-hidden="true"
           >
             <Icon className="size-6" />
           </span>
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-semibold text-lg">
-              {t("yourResponse", { status: statusLabel(saved.status) })}
-            </h2>
-            {bringing > 0 ? (
-              <p className="text-invite-muted text-sm">{t("yourPlusOnes", { count: bringing })}</p>
-            ) : null}
-          </div>
-          <span className="w-full border-(--invite-card-border) border-t border-dashed" />
+        )}
+        <div className="flex flex-col gap-1">
+          <h2 className="font-semibold text-lg">
+            {t("yourResponse", { status: statusLabel(saved.status) })}
+          </h2>
           <p className="text-invite-muted text-sm">
             {t("doneBody", { host: settings.hostName })}{" "}
             {saved.email ? t("changeHintEmail") : t("changeHint")}

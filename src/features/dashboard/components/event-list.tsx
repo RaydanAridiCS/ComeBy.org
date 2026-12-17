@@ -1,7 +1,7 @@
 import { ArrowRight, ExternalLink, Plus } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
 import { NAV_FORWARD } from "@/components/motion/nav-direction";
 import { Button } from "@/components/ui/button";
@@ -68,7 +68,7 @@ export async function EventList() {
         </TabsList>
         <TabsContent value="upcoming" className="mt-4">
           {upcoming.length > 0 ? (
-            <EventGrid events={upcoming} now={now} />
+            <EventGrid events={upcoming} now={now} showNext />
           ) : (
             // Only reached by a host who has hosted before: no "first invite" copy here.
             <div className="flex flex-col items-center gap-5 rounded-3xl border border-dashed px-5 py-10 text-center">
@@ -172,48 +172,35 @@ async function EmptyState() {
     { theme: "midnight", label: t("quickGameNight") },
     { theme: "clean", label: t("quickMeetup") },
   ];
-  const fanned: { theme: ThemeId; className: string }[] = [
-    { theme: "wild", className: "-rotate-[10deg] -translate-x-[70%] translate-y-3" },
-    { theme: "midnight", className: "rotate-[10deg] translate-x-[70%] translate-y-3" },
-    { theme: "confetti", className: "z-10" },
-  ];
   return (
-    <div className="flex animate-rise flex-col items-center gap-8 rounded-3xl border bg-card px-6 py-14 text-center">
-      <div className="relative flex h-52 w-full items-center justify-center" aria-hidden="true">
-        {fanned.map((item) => (
-          <div
-            key={item.theme}
-            className={`absolute w-32 overflow-hidden rounded-2xl border ${item.className}`}
-          >
-            <InviteMini theme={item.theme} className="aspect-[3/4] w-full" />
-          </div>
-        ))}
+    <div className="flex animate-rise flex-col gap-8 rounded-3xl border bg-card p-6 sm:p-10">
+      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <h2 className="heading text-title">{t("emptyTitle")}</h2>
+          <p className="text-lg text-muted-foreground">{t("emptyBody")}</p>
+        </div>
+        <Button asChild size="lg">
+          <Link href="/dashboard/events/new" transitionTypes={NAV_FORWARD}>
+            <Plus aria-hidden="true" />
+            {t("createEvent")}
+          </Link>
+        </Button>
       </div>
-      <div className="flex max-w-sm flex-col gap-2">
-        <h2 className="heading text-headline">{t("emptyTitle")}</h2>
-        <p className="text-muted-foreground">{t("emptyBody")}</p>
-      </div>
-      <Button asChild size="lg">
-        <Link href="/dashboard/events/new" transitionTypes={NAV_FORWARD}>
-          <Plus aria-hidden="true" />
-          {t("createEvent")}
-        </Link>
-      </Button>
-      <div className="flex flex-col items-center gap-3">
-        <p className="text-muted-foreground text-sm">{t("emptyQuickStart")}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {quickStarts.map((item) => (
+      <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {quickStarts.map((item) => (
+          <li key={item.theme} className="relative flex press-card flex-col gap-2.5">
+            <InviteMini theme={item.theme} className="aspect-[3/4] w-full rounded-2xl border" />
             <Link
-              key={item.theme}
               href={`/dashboard/events/new?theme=${item.theme}`}
               transitionTypes={NAV_FORWARD}
-              className="inline-flex h-11 items-center rounded-full border bg-background px-4 sm:h-10 font-medium text-sm press hover:border-foreground/60 hover:bg-muted"
+              data-press
+              className="rounded-sm font-semibold outline-none after:absolute after:inset-0 after:rounded-2xl hover:text-brand-700 focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
             >
               {item.label}
             </Link>
-          ))}
-        </div>
-      </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -240,44 +227,151 @@ function ResponseBar({ stats }: { stats: EventWithStats["stats"] }) {
   );
 }
 
-async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date }) {
+async function ResponseLine({ stats }: { stats: EventWithStats["stats"] }) {
   const t = await getTranslations("dashboard");
   return (
+    <div className="flex flex-col gap-2.5">
+      <ResponseBar stats={stats} />
+      <p className="flex items-baseline justify-between gap-2 text-sm">
+        {/* The event page's words: "Going" is people who answered going; "+1s" adds their guests. */}
+        <span>
+          <span className="font-semibold text-base">{t("goingCount", { count: stats.going })}</span>
+          {stats.guests > stats.going ? (
+            <span className="text-muted-foreground">
+              {" · "}
+              {t("withPlusOnes", { count: stats.guests })}
+            </span>
+          ) : null}
+        </span>
+        <span className="text-muted-foreground">{t("responsesCount", { count: stats.total })}</span>
+      </p>
+    </div>
+  );
+}
+
+async function CardActions({ event, large }: { event: EventWithStats; large?: boolean }) {
+  const t = await getTranslations("dashboard");
+  return (
+    <div className="relative z-10 mt-auto flex gap-2">
+      <Button
+        asChild
+        size={large ? "default" : "sm"}
+        variant={large ? "default" : "outline"}
+        className={large ? "flex-1 sm:flex-none" : "flex-1"}
+      >
+        <Link href={`/dashboard/events/${event.id}`} transitionTypes={NAV_FORWARD}>
+          {t("viewDashboard")}
+          <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
+        </Link>
+      </Button>
+      <Button asChild size={large ? "default" : "icon-sm"} variant="outline">
+        <Link href={`/${event.slug}`} target="_blank">
+          <ExternalLink aria-hidden="true" />
+          <span className={large ? undefined : "sr-only"}>{t("viewInvite")}</span>
+        </Link>
+      </Button>
+    </div>
+  );
+}
+
+const cardLinkClass =
+  "outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50";
+
+/** The next event: its invite, how long is left, and the numbers, across the whole row. */
+async function NextEvent({ event, now }: { event: EventWithStats; now: Date }) {
+  const [t, format] = await Promise.all([getTranslations("dashboard"), getFormatter()]);
+  const started = event.startsAt <= now;
+  const inTime = format.relativeTime(event.startsAt, now);
+  return (
+    <li className="relative grid press-card animate-rise overflow-hidden rounded-3xl border bg-card [--press-scale:0.99] hover:border-foreground/60 sm:col-span-2 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] lg:col-span-3 lg:grid-cols-[22rem_minmax(0,1fr)]">
+      {event.coverImageKey ? (
+        // biome-ignore lint/performance/noImgElement: covers are already resized WebP files
+        <img
+          src={fileUrl(event.coverImageKey)}
+          alt=""
+          className="aspect-[20/9] size-full object-cover sm:aspect-auto"
+        />
+      ) : (
+        <div className="relative h-44 overflow-hidden sm:h-full sm:min-h-72">
+          <InviteMini
+            theme={event.theme}
+            title={event.title}
+            event={event}
+            className="absolute! inset-x-0 top-0 aspect-[3/4] w-full"
+          />
+        </div>
+      )}
+      <div className="flex min-w-0 flex-col gap-6 p-5 sm:p-7 lg:p-8">
+        <div className="flex flex-col items-start gap-2">
+          <p className="font-semibold text-brand-700">
+            {started ? t("happeningNow") : t("startsIn", { time: inTime })}
+          </p>
+          <h2 className="heading break-words text-headline lg:text-title">
+            <Link
+              href={`/dashboard/events/${event.id}`}
+              transitionTypes={NAV_FORWARD}
+              data-press
+              className={cardLinkClass}
+            >
+              {event.title}
+            </Link>
+          </h2>
+          <p className="text-muted-foreground">
+            {formatEventWhen(event.startsAt, event.endsAt, event.timezone)}
+          </p>
+          <EventStatusBadges event={event} now={now} />
+        </div>
+        <ResponseLine stats={event.stats} />
+        <CardActions event={event} large />
+      </div>
+    </li>
+  );
+}
+
+async function EventGrid({
+  events,
+  now,
+  showNext = false,
+}: {
+  events: EventWithStats[];
+  now: Date;
+  /** Gives the first event the whole row (the upcoming list, soonest first). */
+  showNext?: boolean;
+}) {
+  const [first, ...others] = events;
+  const next = showNext && first && first.status !== "cancelled" && !first.hiddenAt ? first : null;
+  return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {events.map((event, index) => (
+      {next ? <NextEvent event={next} now={now} /> : null}
+      {(next ? others : events).map((event, index) => (
         <li
           key={event.id}
-          className="group relative flex press-card animate-rise flex-col overflow-hidden rounded-3xl border bg-card hover:border-foreground/60"
+          className="relative flex press-card animate-rise flex-col overflow-hidden rounded-3xl border bg-card hover:border-foreground/60"
           style={{ "--i": Math.min(index, 6) } as CSSProperties}
         >
-          <div className="relative">
-            {event.coverImageKey ? (
-              // biome-ignore lint/performance/noImgElement: covers are already resized WebP files
-              <img
-                src={fileUrl(event.coverImageKey)}
-                alt=""
-                className="aspect-[20/8] w-full object-cover"
-                loading="lazy"
-              />
-            ) : (
-              <ThemeHeroArt
-                theme={event.theme}
-                date={formatDateParts(event.startsAt, event.timezone)}
-                className="aspect-[20/8] w-full"
-              />
-            )}
-            <div className="absolute start-3 top-3">
-              <EventStatusBadges event={event} now={now} />
-            </div>
-          </div>
-          <div className="flex flex-1 flex-col gap-4 p-5">
-            <div className="flex flex-col gap-1">
-              <h2 className="heading text-lg leading-snug">
+          {event.coverImageKey ? (
+            // biome-ignore lint/performance/noImgElement: covers are already resized WebP files
+            <img
+              src={fileUrl(event.coverImageKey)}
+              alt=""
+              className="aspect-[20/9] w-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <ThemeHeroArt
+              theme={event.theme}
+              date={formatDateParts(event.startsAt, event.timezone)}
+              className="aspect-[20/9] w-full"
+            />
+          )}
+          <div className="flex flex-1 flex-col gap-5 p-5">
+            <div className="flex flex-col items-start gap-1.5">
+              <h2 className="heading text-xl leading-tight">
                 <Link
                   href={`/dashboard/events/${event.id}`}
                   transitionTypes={NAV_FORWARD}
                   data-press
-                  className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                  className={cardLinkClass}
                 >
                   {event.title}
                 </Link>
@@ -285,41 +379,11 @@ async function EventGrid({ events, now }: { events: EventWithStats[]; now: Date 
               <p className="text-muted-foreground text-sm">
                 {formatEventWhen(event.startsAt, event.endsAt, event.timezone)}
               </p>
+              {/* Here and not over the artwork: some looks put the date in that corner. */}
+              <EventStatusBadges event={event} now={now} />
             </div>
-            <div className="flex flex-col gap-2">
-              <ResponseBar stats={event.stats} />
-              <p className="flex items-center justify-between gap-2 text-sm">
-                {/* The event page's words: "Going" is people who answered going; "+1s" adds their guests. */}
-                <span>
-                  <span className="font-semibold">
-                    {t("goingCount", { count: event.stats.going })}
-                  </span>
-                  {event.stats.guests > event.stats.going ? (
-                    <span className="text-muted-foreground">
-                      {" · "}
-                      {t("withPlusOnes", { count: event.stats.guests })}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="text-muted-foreground">
-                  {t("responsesCount", { count: event.stats.total })}
-                </span>
-              </p>
-            </div>
-            <div className="relative z-10 mt-auto flex gap-2">
-              <Button asChild size="sm" variant="secondary" className="flex-1">
-                <Link href={`/dashboard/events/${event.id}`} transitionTypes={NAV_FORWARD}>
-                  {t("viewDashboard")}
-                  <ArrowRight className="rtl:rotate-180" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button asChild size="icon-sm" variant="outline">
-                <Link href={`/${event.slug}`} target="_blank">
-                  <ExternalLink aria-hidden="true" />
-                  <span className="sr-only">{t("viewInvite")}</span>
-                </Link>
-              </Button>
-            </div>
+            <ResponseLine stats={event.stats} />
+            <CardActions event={event} />
           </div>
         </li>
       ))}
@@ -334,7 +398,7 @@ export function EventListSkeleton() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((key) => (
           <div key={key} className="overflow-hidden rounded-3xl border bg-card">
-            <Skeleton className="aspect-[20/8] w-full rounded-none" />
+            <Skeleton className="aspect-[20/9] w-full rounded-none" />
             <div className="flex flex-col gap-3 p-5">
               <Skeleton className="h-6 w-3/4" />
               <Skeleton className="h-4 w-1/2" />

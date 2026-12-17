@@ -38,7 +38,6 @@ export function SiteFooter() {
         <div className="flex flex-col gap-3">
           <Logo className="self-start text-foreground" />
           <p className="max-w-xs text-muted-foreground text-sm">{t("common.tagline")}</p>
-          <p className="text-muted-foreground text-xs">{t("landing.footerLicense")}</p>
         </div>
         {columns.map((column) => (
           <nav key={column.title} aria-label={column.title} className="flex flex-col gap-3">
@@ -64,7 +63,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:px-6">
-          <p className="text-muted-foreground text-sm">{t("landing.footerMade")}</p>
+          <p className="text-muted-foreground text-sm">{t("landing.footerLicense")}</p>
           <AppearanceSwitch />
         </div>
       </div>

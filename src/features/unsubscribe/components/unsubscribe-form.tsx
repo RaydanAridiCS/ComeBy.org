@@ -35,9 +35,7 @@ export function UnsubscribeForm({
   if (done) {
     return (
       <div className="flex animate-pop flex-col items-center gap-4 text-center">
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-block text-block-foreground">
-          <MailCheck className="size-8" aria-hidden="true" />
-        </span>
+        <MailCheck className="size-10 text-brand-700" aria-hidden="true" />
         <h1 ref={doneHeading} tabIndex={-1} className="heading text-headline outline-none">
           {t("doneTitle")}
         </h1>

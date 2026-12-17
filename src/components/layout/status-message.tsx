@@ -22,9 +22,9 @@ export function StatusMessage({
   return (
     <>
       <LostEnvelope mark={mark} className="animate-pop" />
-      <div className="flex max-w-md animate-rise flex-col gap-2 [--i:1]">
-        <h1 className="heading text-headline">{title}</h1>
-        <p className="text-pretty text-muted-foreground">{body}</p>
+      <div className="flex max-w-xl animate-rise flex-col items-center gap-3 [--i:1]">
+        <h1 className="heading text-title">{title}</h1>
+        <p className="max-w-md text-pretty text-lg text-muted-foreground">{body}</p>
       </div>
       <div className="flex animate-rise flex-wrap justify-center gap-3 [--i:2]">{children}</div>
     </>

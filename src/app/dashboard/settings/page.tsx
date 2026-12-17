@@ -1,15 +1,3 @@
-import {
-  BellRing,
-  Download,
-  Gauge,
-  KeyRound,
-  type LucideIcon,
-  MonitorSmartphone,
-  Smartphone,
-  SunMoon,
-  TriangleAlert,
-  UserRound,
-} from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -49,7 +37,6 @@ export async function generateMetadata(): Promise<Metadata> {
 function Card({
   id,
   index,
-  icon: Icon,
   title,
   body,
   tone = "default",
@@ -57,7 +44,6 @@ function Card({
 }: {
   id: SettingsSection;
   index: number;
-  icon: LucideIcon;
   title: string;
   body?: string;
   tone?: "default" | "danger";
@@ -74,22 +60,12 @@ function Card({
       // The same stagger as the event list, capped so the last cards don't wait.
       style={{ "--i": Math.min(index, 4) } as CSSProperties}
     >
-      <div className="flex items-start gap-3.5">
-        <span
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-2xl",
-            tone === "danger" ? "bg-danger-soft text-danger-ink" : "bg-brand-50 text-brand-700",
-          )}
-        >
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
-        <div className="flex flex-col gap-0.5">
-          {/* Focused (not tabbable) when the section nav jumps here. */}
-          <h2 id={`${id}-title`} tabIndex={-1} className="heading text-lg outline-none">
-            {title}
-          </h2>
-          {body ? <p className="text-muted-foreground text-sm">{body}</p> : null}
-        </div>
+      <div className="flex flex-col gap-1">
+        {/* Focused (not tabbable) when the section nav jumps here. */}
+        <h2 id={`${id}-title`} tabIndex={-1} className="heading text-xl outline-none">
+          {title}
+        </h2>
+        {body ? <p className="text-muted-foreground text-sm">{body}</p> : null}
       </div>
       {children}
     </section>
@@ -126,41 +102,22 @@ async function SettingsContent() {
     );
   return (
     <>
-      <Card
-        id="profile"
-        index={0}
-        icon={UserRound}
-        title={t("profileTitle")}
-        body={t("profileBody")}
-      >
+      <Card id="profile" index={0} title={t("profileTitle")} body={t("profileBody")}>
         <ProfileSettings name={user.name} email={user.email} canChangeEmail={hasPassword} />
       </Card>
-      <Card
-        id="password"
-        index={1}
-        icon={KeyRound}
-        title={t("securityTitle")}
-        body={t("securityBody")}
-      >
+      <Card id="password" index={1} title={t("securityTitle")} body={t("securityBody")}>
         {hasPassword ? (
           <PasswordSettings />
         ) : (
           <p className="text-muted-foreground text-sm">{t("googlePasswordHint")}</p>
         )}
       </Card>
-      <Card
-        id="sessions"
-        index={2}
-        icon={MonitorSmartphone}
-        title={t("sessionsTitle")}
-        body={t("sessionsBody")}
-      >
+      <Card id="sessions" index={2} title={t("sessionsTitle")} body={t("sessionsBody")}>
         <SessionsSettings sessions={sessions} />
       </Card>
       <Card
         id="notifications"
         index={3}
-        icon={BellRing}
         title={t("notificationsTitle")}
         body={t("notificationsBody")}
       >
@@ -169,39 +126,26 @@ async function SettingsContent() {
           <PushSettings />
         </div>
       </Card>
-      <Card
-        id="appearance"
-        index={4}
-        icon={SunMoon}
-        title={t("appearanceTitle")}
-        body={t("appearanceBody")}
-      >
+      <Card id="appearance" index={4} title={t("appearanceTitle")} body={t("appearanceBody")}>
         <AppearanceSwitch />
       </Card>
-      <Card id="app" index={5} icon={Smartphone} title={t("appTitle")} body={t("appBody")}>
+      <Card id="app" index={5} title={t("appTitle")} body={t("appBody")}>
         <InstallSettings />
       </Card>
-      <Card id="plan" index={6} icon={Gauge} title={t("planTitle")} body={t("planBody")}>
+      <Card id="plan" index={6} title={t("planTitle")} body={t("planBody")}>
         <UsageMeters meters={usageMeters(usage, tDashboard)} label={t("planTitle")} />
         <p className="text-muted-foreground text-sm">
           {t("planResponses", { max: LIMITS.responsesPerEvent })}
         </p>
       </Card>
-      <Card id="data" index={7} icon={Download} title={t("dataTitle")} body={t("dataBody")}>
+      <Card id="data" index={7} title={t("dataTitle")} body={t("dataBody")}>
         <Button asChild variant="outline" size="sm" className="self-start">
           <a href="/api/account/export" download>
             {t("dataButton")}
           </a>
         </Button>
       </Card>
-      <Card
-        id="delete"
-        index={8}
-        icon={TriangleAlert}
-        title={t("dangerTitle")}
-        body={t("dangerBody")}
-        tone="danger"
-      >
+      <Card id="delete" index={8} title={t("dangerTitle")} body={t("dangerBody")} tone="danger">
         <DeleteAccount />
       </Card>
     </>

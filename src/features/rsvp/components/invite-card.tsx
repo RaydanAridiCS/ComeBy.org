@@ -46,7 +46,7 @@ type InviteCardProps = InviteCardData & {
 
 /**
  * Long titles get a smaller size, so a 70-character one stays within three lines on a phone.
- * The steps are in globals.css (`.invite-title[data-fit]`).
+ * The steps are in src/themes/invite.css (`.invite-title[data-fit]`).
  */
 function titleFit(title: string): "m" | "l" | "xl" | "xxl" | undefined {
   const length = [...title].length;
@@ -74,14 +74,11 @@ function DetailRow({
 }) {
   return (
     <div className="flex items-start gap-3.5 p-4">
-      <span className="invite-chip flex size-11 shrink-0 items-center justify-center rounded-xl text-(--invite-accent-ink)">
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
+      <Icon className="mt-[3px] size-5 shrink-0 text-(--invite-accent-ink)" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="font-semibold text-[0.6875rem] text-invite-muted uppercase tracking-[0.12em]">
-          {label}
-        </p>
-        <div className="break-words font-semibold text-[1.0625rem] leading-snug">{primary}</div>
+        {/* A date and a place speak for themselves on screen; a screen reader gets the word. */}
+        <p className="sr-only">{label}</p>
+        <div className="break-words font-semibold text-lg leading-snug">{primary}</div>
         {secondary ? (
           <div className="break-words text-invite-muted text-sm">{secondary}</div>
         ) : null}

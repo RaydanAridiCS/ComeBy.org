@@ -43,7 +43,7 @@ export async function LegalPage({
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto grid w-full max-w-5xl flex-1 gap-10 px-4 pt-12 pb-20 sm:px-6 md:pt-16 lg:grid-cols-[220px_minmax(0,1fr)]"
+        className="mx-auto grid w-full max-w-7xl flex-1 gap-10 px-4 pt-12 pb-20 sm:px-6 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
       >
         <header className="flex flex-col gap-3 lg:col-span-2">
           <h1 className="heading animate-rise text-title">{t(titleKey)}</h1>
@@ -63,15 +63,10 @@ export async function LegalPage({
             ))}
           </ol>
         </nav>
-        <div className="flex max-w-2xl flex-col gap-10">
+        <div className="flex max-w-2xl flex-col gap-12">
           {sections.map((section, index) => (
             <section key={section.title} id={anchor(index)} className="scroll-mt-28">
-              <h2 className="heading flex items-baseline gap-3 text-xl">
-                <span className="font-sans font-semibold text-brand-600 text-sm tabular-nums">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                {section.title}
-              </h2>
+              <h2 className="heading text-2xl">{section.title}</h2>
               <p className="mt-3 text-[1.0625rem] text-muted-foreground leading-relaxed">
                 <WithContactLink text={section.body} />
               </p>

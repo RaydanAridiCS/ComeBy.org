@@ -45,6 +45,9 @@ export type DashboardData = {
     slug: string;
     title: string;
     when: string;
+    hostName: string;
+    startsAt: string;
+    timezone: string;
     url: string;
     displayUrl: string;
     status: EventRecord["status"];
@@ -88,6 +91,9 @@ export function toDashboardData(
       slug: event.slug,
       title: event.title,
       when: formatEventWhen(event.startsAt, event.endsAt, event.timezone),
+      hostName: event.hostName,
+      startsAt: event.startsAt.toISOString(),
+      timezone: event.timezone,
       url: eventUrl(event.slug),
       displayUrl: eventDisplayUrl(event.slug),
       status: event.status,

@@ -146,9 +146,7 @@ export function CoverPicker({
               : "border-input hover:border-foreground/70 hover:bg-muted",
           )}
         >
-          <span className="flex size-11 items-center justify-center rounded-2xl bg-card text-brand-700">
-            <ImagePlus className="size-5" aria-hidden="true" />
-          </span>
+          <ImagePlus className="size-6 text-brand-700" aria-hidden="true" />
           <span className="font-semibold text-sm">{t("coverDrop")}</span>
           <span className="text-muted-foreground text-xs">{t("coverOptional")}</span>
         </label>

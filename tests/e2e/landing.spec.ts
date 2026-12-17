@@ -14,6 +14,10 @@ test("the name and look from the landing page are in the new-event form after si
   await expect(page).toHaveURL(/\/signup$/);
   // The draft stays in this browser: nothing typed left it.
   expect(sent.filter((request) => request.includes("rooftop"))).toEqual([]);
+  // The sign-up page says the invite is waiting (on phones above the form, not beside it).
+  await expect(
+    page.getByText("We kept your invite.").filter({ visible: true }).first(),
+  ).toBeVisible();
 
   await signUpHost(page);
   await expect(page.getByLabel("Event name")).toHaveValue("Rami's rooftop dinner");

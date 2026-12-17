@@ -109,7 +109,7 @@ export function EmailLayout({
           <Section
             style={{
               backgroundColor: colors.card,
-              borderRadius: "24px",
+              borderRadius: "16px",
               border: `1px solid ${colors.border}`,
               overflow: "hidden",
             }}
@@ -121,10 +121,10 @@ export function EmailLayout({
               <Heading
                 as="h1"
                 style={{
-                  fontSize: "24px",
+                  fontSize: "28px",
                   lineHeight: "32px",
-                  fontWeight: 700,
-                  letterSpacing: "-0.3px",
+                  fontWeight: 800,
+                  letterSpacing: "-0.8px",
                   color: colors.text,
                   margin: "0 0 16px",
                 }}
@@ -133,13 +133,13 @@ export function EmailLayout({
               </Heading>
               {children}
               {action ? (
-                // A pill like the app's buttons, at least 48 px tall to a thumb.
+                // The app's button, at least 48 px tall to a thumb.
                 <Button
                   href={action.href}
                   style={{
                     backgroundColor: palette.accent,
                     color: palette.onAccent,
-                    borderRadius: "999px",
+                    borderRadius: "12px",
                     padding: "14px 28px",
                     fontSize: "15px",
                     lineHeight: "20px",
@@ -207,7 +207,7 @@ export function EventDetails({
         margin: "0 0 20px",
         padding: "16px 18px 4px",
         backgroundColor: palette.accentSoft,
-        borderRadius: "16px",
+        borderRadius: "12px",
       }}
     >
       <Text style={emailStyles.detailLabel}>{t("emails.when")}</Text>
@@ -240,7 +240,6 @@ export function Quote({
         padding: "12px 16px",
         background: colors.background,
         borderLeft: `3px solid ${palette.accent}`,
-        borderRadius: "12px",
       }}
     >
       {children}
