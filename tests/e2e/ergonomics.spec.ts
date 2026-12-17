@@ -18,6 +18,10 @@ test("every page starts with a skip link to its main content", async ({ page }) 
     "/privacy",
     "/compare",
     "/compare/paperless-post",
+    "/how-it-works",
+    "/invites",
+    "/invites/picnic-and-hike",
+    "/faq",
     "/no-such-page-anywhere",
   ]) {
     await page.goto(path);

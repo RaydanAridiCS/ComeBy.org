@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { connection } from "next/server";
 import { LOGO_PATH } from "@/components/brand/logo";
@@ -10,33 +8,10 @@ import { getServerTranslator } from "@/i18n/config";
 import { formatDateParts, formatEventDay, formatEventTime } from "@/lib/dates";
 import { THEME_TOKENS, type ThemeTokens } from "@/themes";
 import { OgArt } from "@/themes/og-art";
+import { OG_DISPLAY_FONT, ogFonts } from "@/themes/og-fonts";
 
 /** The link-preview image's size; the invite's metadata names it (`previewImage`). */
 const size = { width: 1200, height: 630 };
-
-// Static TTFs (see src/themes/og-fonts/README.md). Literal paths so the build traces them.
-const fonts = Promise.all([
-  readFile(join(process.cwd(), "src/themes/og-fonts/fredoka-700.ttf")),
-  readFile(join(process.cwd(), "src/themes/og-fonts/fraunces-600.ttf")),
-  readFile(join(process.cwd(), "src/themes/og-fonts/instrument-serif-400.ttf")),
-  readFile(join(process.cwd(), "src/themes/og-fonts/unbounded-700.ttf")),
-  readFile(join(process.cwd(), "src/themes/og-fonts/geist-500.ttf")),
-  readFile(join(process.cwd(), "src/themes/og-fonts/geist-650.ttf")),
-  readFile(join(process.cwd(), "src/themes/og-fonts/bricolage-700.ttf")),
-]);
-
-const DISPLAY_FONT: Record<ThemeTokens["id"], { name: string; weight: 400 | 600 | 700 }> = {
-  confetti: { name: "Fredoka", weight: 700 },
-  wild: { name: "Fraunces", weight: 600 },
-  sunset: { name: "Instrument Serif", weight: 400 },
-  midnight: { name: "Unbounded", weight: 700 },
-  clean: { name: "Geist", weight: 600 },
-  bloom: { name: "Instrument Serif", weight: 400 },
-  cyber: { name: "Unbounded", weight: 700 },
-  aura: { name: "Fraunces", weight: 600 },
-  oasis: { name: "Fredoka", weight: 700 },
-  matcha: { name: "Fraunces", weight: 600 },
-};
 
 /** Satori can't blur, so translucent "glass" cards get more opaque to keep text readable. */
 function ogCard(theme: ThemeTokens): string {
@@ -87,8 +62,7 @@ export async function GET(_request: Request, context: RouteContext<"/[slug]/prev
         : state === "closed"
           ? t("og.closed")
           : null;
-  const display = DISPLAY_FONT[theme.id];
-  const [fredoka, fraunces, instrument, unbounded, geist500, geist650, bricolage] = await fonts;
+  const display = OG_DISPLAY_FONT[theme.id];
 
   const chip = {
     display: "flex",
@@ -319,15 +293,7 @@ export async function GET(_request: Request, context: RouteContext<"/[slug]/prev
     </div>,
     {
       ...size,
-      fonts: [
-        { name: "Fredoka", data: fredoka, weight: 700, style: "normal" },
-        { name: "Fraunces", data: fraunces, weight: 600, style: "normal" },
-        { name: "Instrument Serif", data: instrument, weight: 400, style: "normal" },
-        { name: "Unbounded", data: unbounded, weight: 700, style: "normal" },
-        { name: "Geist", data: geist500, weight: 500, style: "normal" },
-        { name: "Geist", data: geist650, weight: 600, style: "normal" },
-        { name: "Bricolage Grotesque", data: bricolage, weight: 700, style: "normal" },
-      ],
+      fonts: await ogFonts(),
     },
   );
 }

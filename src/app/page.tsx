@@ -3,52 +3,36 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
-import type { CSSProperties } from "react";
 import { publicContainer as container, PublicPage } from "@/components/layout/public-page";
 import { PARTY_OF } from "@/config/comparisons";
 import { LIMITS } from "@/config/limits";
 import { publicPageMetadata } from "@/config/seo";
 import { SITE } from "@/config/site";
 import { CostList, useCheckedDate } from "@/features/marketing/components/comparison";
-import { InviteMaker, MakerPoster } from "@/features/marketing/components/invite-maker";
+import { JsonLd } from "@/features/marketing/components/json-ld";
 import { LastCall } from "@/features/marketing/components/last-call";
 import { LiveDemo } from "@/features/marketing/components/live-demo";
+import { MakerHero } from "@/features/marketing/components/maker-hero";
+import { TextRows, textLinkClass } from "@/features/marketing/components/text-rows";
 import { ThemeWall } from "@/features/marketing/components/theme-wall";
-import { landingStructuredData, serializeJsonLd } from "@/features/marketing/structured-data";
+import { MakerProvider } from "@/features/marketing/maker-store";
+import { landingStructuredData } from "@/features/marketing/structured-data";
 import { clientMessages, LANDING_NAMESPACES } from "@/i18n/client-messages";
 import { getServerTranslator } from "@/i18n/config";
 import { absoluteUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 
-const stagger = (index: number) => ({ "--i": index }) as CSSProperties;
-
-/** A working invite maker, not a picture of one. The cobalt area is the same in both modes. */
 function Hero() {
   const t = useTranslations("landing");
   return (
-    <section className="always-light overflow-hidden bg-block text-block-foreground">
-      <div
-        className={cn(
-          container,
-          "grid gap-x-14 gap-y-10 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_23rem] lg:pt-16 xl:grid-cols-[minmax(0,1fr)_27rem]",
-        )}
-      >
-        <div className="flex min-w-0 flex-col gap-9 lg:gap-12 lg:pb-16">
-          {/* Moves in without fading: it's the page's largest text (see animate-settle). */}
-          <h1 className="heading animate-settle text-display">
-            <span className="block">{t("heroTitleMake")}</span>{" "}
-            <span className="block">{t("heroTitleSee")}</span>
-          </h1>
-          <div className="animate-settle" style={stagger(1)}>
-            <InviteMaker />
-          </div>
-        </div>
-        {/* Runs off the bottom edge, like a poster that is larger than its wall. */}
-        <div className="-mb-28 lg:-mb-32">
-          <MakerPoster />
-        </div>
-      </div>
-    </section>
+    <MakerHero
+      title={
+        <>
+          <span className="block">{t("heroTitleMake")}</span>{" "}
+          <span className="block">{t("heroTitleSee")}</span>
+        </>
+      }
+    />
   );
 }
 
@@ -111,17 +95,7 @@ function Features() {
     <section className="border-t">
       <div className={cn(container, "flex flex-col gap-12 py-20 md:py-28")}>
         <SectionTitle title={t("featuresTitle")} />
-        <dl className="border-t">
-          {features.map((feature) => (
-            <div
-              key={feature.title}
-              className="grid gap-x-10 gap-y-2 border-b py-6 md:grid-cols-[1fr_1.1fr] md:items-baseline md:py-7"
-            >
-              <dt className="heading text-headline">{feature.title}</dt>
-              <dd className="max-w-xl text-lg text-muted-foreground">{feature.body}</dd>
-            </div>
-          ))}
-        </dl>
+        <TextRows rows={features} />
       </div>
     </section>
   );
@@ -195,7 +169,12 @@ function Faq() {
           "grid gap-x-14 gap-y-8 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]",
         )}
       >
-        <SectionTitle title={t("faqTitle")} />
+        <div className="flex flex-col gap-6">
+          <SectionTitle title={t("faqTitle")} />
+          <Link href="/faq" className={textLinkClass}>
+            {t("faqAll")}
+          </Link>
+        </div>
         <div className="border-t">
           {items.map((item) => (
             <details
@@ -227,10 +206,7 @@ function Costs() {
       <div className={cn(container, "flex flex-col gap-12 py-20 md:py-28")}>
         <SectionTitle title={t("costTitle", { guests: PARTY_OF })} body={t("costBody", { date })} />
         <CostList />
-        <Link
-          href="/compare"
-          className="inline-flex min-h-11 items-center self-start rounded-sm font-semibold text-brand-700 text-lg underline decoration-2 underline-offset-4 hover:no-underline"
-        >
+        <Link href="/compare" className={textLinkClass}>
           {t("costLink")}
         </Link>
       </div>
@@ -250,17 +226,12 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-/** What the site is, for search engines. The landing page is the only page with it. */
+/** What the site is, for search engines. */
 async function StructuredData() {
   const t = await getTranslations("landing");
-  const json = serializeJsonLd(
-    landingStructuredData({ url: absoluteUrl("/"), appDescription: t("appDescription") }),
-  );
   return (
-    <script
-      type="application/ld+json"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD built from our own constants, with < and > escaped by serializeJsonLd
-      dangerouslySetInnerHTML={{ __html: json }}
+    <JsonLd
+      data={landingStructuredData({ url: absoluteUrl("/"), appDescription: t("appDescription") })}
     />
   );
 }
@@ -270,9 +241,12 @@ export default async function LandingPage() {
     <NextIntlClientProvider messages={await clientMessages(LANDING_NAMESPACES)}>
       <StructuredData />
       <PublicPage>
-        <Hero />
-        <Looks />
-        <Demo />
+        {/* The box, its poster, the wall and the demo show the same invite. */}
+        <MakerProvider>
+          <Hero />
+          <Looks />
+          <Demo />
+        </MakerProvider>
         <Features />
         <Costs />
         <Promises />

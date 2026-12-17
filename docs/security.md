@@ -103,7 +103,7 @@ Set for every response in `next.config.ts`:
 
 - All input is validated with Zod in the server action or route handler before it reaches a service.
 - Database access goes through Drizzle with bound parameters.
-- React escapes output. The one `dangerouslySetInnerHTML` in `src` is the landing page's JSON-LD (`src/app/page.tsx`): it is built from our own constants and serialised by `serializeJsonLd` (`src/features/marketing/structured-data.ts`), which escapes `<`, `>`, `&` and the line separators so nothing can close the script tag. Don't add another without the same care.
+- React escapes output. The one `dangerouslySetInnerHTML` in `src` is the JSON-LD of the public pages (`src/features/marketing/components/json-ld.tsx`): it is built from our own texts and serialised by `serializeJsonLd` (`src/features/marketing/structured-data.ts`), which escapes `<`, `>`, `&` and the line separators so nothing can close the script tag. Don't add another without the same care.
 - **Uploads**: cover images must be JPEG, PNG or WebP, at most 5 MB and 40 megapixels. sharp re-encodes them to WebP within 1600 × 1600 px, which strips metadata (including GPS location) and rejects anything that isn't a real image. Storage keys must match a strict pattern (`covers/<id>.webp`), which rules out path traversal.
 - **CSV export**: cells starting with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with an apostrophe so spreadsheets don't run them as formulas.
 - **Redirects** after sign-in only go to paths inside the app (`src/features/auth/safe-next.ts`).
@@ -128,7 +128,7 @@ CI runs `pnpm audit --prod --audit-level=high` on every push and fails on a high
 Stated plainly so nobody assumes more than is there:
 
 - The Content-Security-Policy allows inline scripts and styles.
-- An unauthorised visit to `/admin` shows the not-found page with HTTP status 200, because the check runs inside a streamed page. The page is `noindex` and disallowed in `robots.txt`.
+- An unauthorised visit to `/admin` shows the not-found page with HTTP status 200, because the check runs inside a streamed page. The page is `noindex`. `robots.txt` does not mention it: that file is public, and a page it blocks can't show its `noindex`.
 - Client addresses are only trustworthy behind Cloudflare.
 - Auth rate limits are per process and in memory.
 - There is no account suspension: operators can remove events, not hosts.

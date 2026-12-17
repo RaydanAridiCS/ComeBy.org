@@ -230,13 +230,16 @@ export function EventForm(props: EventFormProps) {
     }
   }, [props.mode, form]);
 
-  // An invite started on the landing page: its name and look become the starting values too.
+  // An invite started on a public page: its name, look and words become the starting values too.
   // A look in the address (a quick start) wins over the one in the draft.
   useEffect(() => {
     if (props.mode !== "create" || form.getValues("title")) return;
     const draft = readEventDraft();
     if (!draft) return;
     if (draft.title) form.resetField("title", { defaultValue: draft.title });
+    if (draft.description) {
+      form.resetField("description", { defaultValue: draft.description });
+    }
     if (!searchParams.get("theme")) form.resetField("theme", { defaultValue: draft.theme });
   }, [props.mode, form, searchParams]);
 

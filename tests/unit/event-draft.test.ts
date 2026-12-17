@@ -21,6 +21,13 @@ test("a draft is read back until it is cleared", () => {
   expect(readEventDraft()).toBeNull();
 });
 
+test("a draft started from a sample keeps its words, up to the form's limit", () => {
+  saveEventDraft({ title: "Sunday picnic", theme: "wild", description: "Bring a blanket." });
+  expect(readEventDraft()?.description).toBe("Bring a blanket.");
+  saveEventDraft({ title: "Sunday picnic", theme: "wild", description: "x".repeat(5000) });
+  expect(readEventDraft()?.description).toHaveLength(2000);
+});
+
 test("a draft older than a day is ignored and removed", () => {
   saveEventDraft({ title: "Picnic", theme: "wild" });
   vi.advanceTimersByTime(24 * 60 * 60 * 1000 + 1);

@@ -10,6 +10,10 @@ async function expectNoSeriousViolations(page: Page, label: string) {
   for (const colorScheme of ["dark", "light"] as const) {
     // An open page follows the device, so the same state is checked in both.
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    // The new colours are there from the next frame on.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag22aa"])
       .analyze();
@@ -32,6 +36,10 @@ test("public pages have no serious accessibility violations", async ({ page }) =
     "/",
     "/compare",
     "/compare/evite",
+    "/how-it-works",
+    "/invites",
+    "/invites/birthday",
+    "/faq",
     "/signup",
     "/login",
     "/forgot-password",

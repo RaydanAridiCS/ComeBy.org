@@ -4,15 +4,9 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PublicPage, publicContainer } from "@/components/layout/public-page";
 import { Button } from "@/components/ui/button";
-import {
-  COMPARISON_IDS,
-  COMPARISONS,
-  type ComparisonId,
-  isComparisonId,
-} from "@/config/comparisons";
+import { COMPARISON_IDS, COMPARISONS, isComparisonId } from "@/config/comparisons";
 import { publicPageMetadata } from "@/config/seo";
 import { SITE } from "@/config/site";
-import type { ThemeId } from "@/features/events/schema";
 import {
   appText,
   FinePrint,
@@ -20,21 +14,15 @@ import {
   PickLists,
   SideBySide,
 } from "@/features/marketing/components/comparison";
+import { JsonLd } from "@/features/marketing/components/json-ld";
 import { LastCall } from "@/features/marketing/components/last-call";
-import { getServerTranslator } from "@/i18n/config";
+import { COMPARISON_LOOKS, previewAlt } from "@/features/marketing/page-previews";
+import { breadcrumbs } from "@/features/marketing/structured-data";
+import { absoluteUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import { PosterPair } from "@/themes/poster-pair";
 
 type Props = { params: Promise<{ app: string }> };
-
-/** The invites on each page: a look that suits what people use the other app for. */
-const POSTERS: Record<ComparisonId, { theme: ThemeId; behind: ThemeId }> = {
-  "apple-invites": { theme: "oasis", behind: "confetti" },
-  evite: { theme: "confetti", behind: "wild" },
-  luma: { theme: "clean", behind: "cyber" },
-  "paperless-post": { theme: "bloom", behind: "matcha" },
-  partiful: { theme: "midnight", behind: "sunset" },
-};
 
 export function generateStaticParams() {
   return COMPARISON_IDS.map((app) => ({ app }));
@@ -45,13 +33,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isComparisonId(app)) notFound();
   const t = await getTranslations("compare");
   const title = t("appMetaTitle", { name: COMPARISONS[app].name });
+  const path = `/compare/${app}` as const;
   return publicPageMetadata({
-    path: `/compare/${app}`,
+    path,
     title: { absolute: title },
     shareTitle: title,
     description: appText(t, app, "verdict"),
     siteName: SITE.name,
-    imageAlt: getServerTranslator()("og.landingAlt"),
+    imageAlt: previewAlt(path),
   });
 }
 
@@ -61,11 +50,19 @@ export default async function CompareAppPage({ params }: Props) {
   if (!isComparisonId(app)) notFound();
   const t = await getTranslations("compare");
   const { name } = COMPARISONS[app];
+  const [behind, , front] = COMPARISON_LOOKS[app];
   const others = COMPARISON_IDS.filter((id) => id !== app);
   const linkClass =
     "inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-700 text-lg underline decoration-2 underline-offset-4 hover:no-underline";
   return (
     <PublicPage>
+      <JsonLd
+        data={breadcrumbs([
+          { name: SITE.name, url: absoluteUrl("/") },
+          { name: t("overview"), url: absoluteUrl("/compare") },
+          { name: t("appTitle", { name }), url: absoluteUrl(`/compare/${app}`) },
+        ])}
+      />
       <section className="always-light overflow-hidden bg-block text-block-foreground">
         <div
           className={cn(
@@ -81,7 +78,7 @@ export default async function CompareAppPage({ params }: Props) {
             </Button>
           </div>
           <div className="mt-14 -mb-40 hidden lg:block">
-            <PosterPair {...POSTERS[app]} />
+            <PosterPair theme={front} behind={behind} />
           </div>
         </div>
       </section>

@@ -1,9 +1,37 @@
 import { SITE } from "@/config/site";
 
 /*
- * JSON-LD for the landing page only: what the site is, who runs it, and that the app is free.
- * Invites never get structured data: they are private and `noindex`.
+ * JSON-LD for the public pages. The landing page says what the site is, who runs it, and that
+ * the app is free; pages below it say where they sit. Invites never get structured data: they
+ * are private and `noindex`.
  */
+
+/** Where a page sits, from the home page down to itself. */
+export function breadcrumbs(trail: { name: string; url: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map((step, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: step.name,
+      item: step.url,
+    })),
+  };
+}
+
+/** A page of questions that each have one answer. */
+export function questionsPage(items: { q: string; a: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
+}
 
 export function landingStructuredData(input: { url: string; appDescription: string }) {
   const url = input.url.replace(/\/$/, "");

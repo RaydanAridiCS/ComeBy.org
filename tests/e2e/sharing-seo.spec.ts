@@ -1,11 +1,81 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
+import { INDEXABLE_PATHS } from "@/config/seo";
 import { createInvite, expect, signUpHost, test } from "./support";
 
 /*
- * Sharing and SEO basics (P12): the public pages carry a canonical URL, full social tags and
- * a preview image; the landing page alone has JSON-LD; invites stay private and get their own
- * preview with alt text; each event tab says which event it is.
+ * Sharing and SEO basics (P12, L08): the public pages may be indexed and carry a canonical URL,
+ * full social tags, a preview image and structured data; everything else is `noindex`; invites
+ * stay private and get their own preview with alt text; each event tab says which event it is.
  */
+
+/** The head of a page as a crawler gets it, without running any of its code. */
+async function head(request: APIRequestContext, path: string) {
+  const html = await (await request.get(path, { headers: { "User-Agent": "Googlebot" } })).text();
+  const tag = (pattern: RegExp) => html.match(pattern)?.[1]?.replaceAll("&amp;", "&") ?? null;
+  return {
+    title: tag(/<title>([^<]*)<\/title>/),
+    robots: tag(/<meta name="robots" content="([^"]*)"/),
+    description: tag(/<meta name="description" content="([^"]*)"/),
+    canonical: tag(/<link rel="canonical" href="([^"]*)"/),
+    image: tag(/<meta property="og:image" content="([^"]*)"/),
+    structured: [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(
+      (match) => JSON.parse(match[1] ?? "") as { "@type"?: string },
+    ),
+  };
+}
+
+test("every public page can be indexed, with a title, a preview and a place of its own", async ({
+  request,
+}) => {
+  const titles = new Set<string | null>();
+  for (const path of INDEXABLE_PATHS) {
+    const page = await head(request, path);
+    expect(page.robots, path).toBe("index, follow");
+    expect(new URL(page.canonical ?? "").pathname, path).toBe(path);
+    expect(page.description?.length ?? 0, path).toBeGreaterThan(50);
+    expect(page.title?.length ?? 99, path).toBeLessThanOrEqual(70);
+    titles.add(page.title);
+    const image = await request.get(new URL(page.image ?? "").pathname);
+    expect(image.headers()["content-type"], path).toBe("image/png");
+    if (path.split("/").length > 2) {
+      expect(
+        page.structured.map((data) => data["@type"]),
+        path,
+      ).toContain("BreadcrumbList");
+    }
+  }
+  expect(titles.size).toBe(INDEXABLE_PATHS.length);
+});
+
+test("everything else asks to be left out of search", async ({ request }) => {
+  for (const path of [
+    "/signup",
+    "/login",
+    "/forgot-password",
+    "/unsubscribe",
+    "/r/invalid",
+    "/no-such-invite",
+    "/no/such/page",
+    "/invites/no-such-occasion",
+  ]) {
+    expect((await head(request, path)).robots, path).toContain("noindex");
+  }
+  for (const path of ["/api/health", "/no-such-invite/qr", "/no-such-invite/calendar.ics"]) {
+    expect((await request.get(path)).headers()["x-robots-tag"], path).toBe("noindex");
+  }
+});
+
+test("borrowed words wait in the new-event form after sign-up", async ({ page }) => {
+  await page.goto("/invites/picnic-and-hike");
+  await page.waitForLoadState("networkidle");
+  const sample = page.getByRole("listitem").filter({ hasText: "Sunday picnic" });
+  await sample.getByRole("button", { name: "Use these words" }).click();
+  await expect(page).toHaveURL(/\/signup$/);
+  await signUpHost(page);
+  await expect(page.getByLabel("Event name")).toHaveValue("Sunday picnic");
+  await expect(page.getByLabel("Details")).toHaveValue(/big oak by the lake/);
+  await expect(page.getByRole("radio", { name: /Sunset/ })).toBeChecked();
+});
 
 const meta = (page: Page, key: string) =>
   page.locator(`meta[property="${key}"], meta[name="${key}"]`).first().getAttribute("content");

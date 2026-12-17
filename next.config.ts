@@ -39,6 +39,14 @@ const securityHeaders = [
 // images stay loadable, because mail apps and link previews embed them.
 const privateSources = ["/api/:path*", "/dashboard/:path*", "/admin", "/r/:path*"];
 
+// Files can't carry a `noindex` tag, so these say it in a header: everything private, and the
+// images and calendar files that belong to an invite.
+const unindexedFiles = [
+  ...privateSources,
+  "/uploads/:path*",
+  "/:slug/:file(calendar\\.ics|qr|preview\\.png)",
+];
+
 const appUrl = new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
 
 const nextConfig: NextConfig = {
@@ -95,6 +103,10 @@ const nextConfig: NextConfig = {
       ...privateSources.map((source) => ({
         source,
         headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }],
+      })),
+      ...unindexedFiles.map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       })),
       {
         source: "/sw.js",

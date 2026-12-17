@@ -8,7 +8,7 @@ import { publicPageMetadata } from "@/config/seo";
 import { SITE } from "@/config/site";
 import { FinePrint, MissingList, OverviewTable } from "@/features/marketing/components/comparison";
 import { LastCall } from "@/features/marketing/components/last-call";
-import { getServerTranslator } from "@/i18n/config";
+import { previewAlt } from "@/features/marketing/page-previews";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     shareTitle: title,
     description: t("metaDescription"),
     siteName: SITE.name,
-    imageAlt: getServerTranslator()("og.landingAlt"),
+    imageAlt: previewAlt("/compare"),
   });
 }
 

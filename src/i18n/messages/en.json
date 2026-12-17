@@ -48,7 +48,9 @@
     "feedbackFooter": "Comeby is in beta. Something confusing or broken? <link>Send feedback</link>",
     "feedbackSubject": "Comeby feedback",
     "feedbackBody": "What were you trying to do, and what happened instead?\n\n",
-    "compare": "Compare"
+    "compare": "Compare",
+    "invitesFor": "Invites for",
+    "occasions": "Occasions"
   },
   "landing": {
     "metaTitle": "Comeby: free, beautiful invites for every hangout",
@@ -128,9 +130,10 @@
     "heroTrustOpen": "Open source",
     "footerProduct": "Product",
     "footerProject": "Project",
-    "footerLegal": "Legal",
     "footerLicense": "Open source under AGPL-3.0",
-    "appDescription": "Make an invite in a minute, share one link, and see who's coming. Guests answer without an account or an app."
+    "appDescription": "Make an invite in a minute, share one link, and see who's coming. Guests answer without an account or an app.",
+    "faqAll": "All questions",
+    "footerCompare": "Compared with"
   },
   "compare": {
     "metaTitle": "What a party for {guests} costs: six invite apps compared",
@@ -278,6 +281,346 @@
         "pickUs": {
           "guest": "Your guests would rather not hand over a phone number to say yes."
         }
+      }
+    }
+  },
+  "occasions": {
+    "metaTitle": "Free invites for birthdays, hikes, game nights, dinners and clubs",
+    "metaDescription": "Pick the occasion, borrow the words, send one link. Guests answer without an app or an account, and you see who's coming.",
+    "title": "What are you getting people together for?",
+    "body": "Each of these has words you can borrow, questions worth asking, and the looks that suit it.",
+    "make": "Make a free one",
+    "wordsTitle": "Words you can borrow",
+    "wordsBody": "Take one as it is and change what you like. It opens in the form as soon as you have an account.",
+    "wordsUse": "Use these words",
+    "asksTitle": "Worth asking",
+    "asksBody": "Add up to {questions} of your own questions. The answers show up next to each name.",
+    "tipsTitle": "Before you send it",
+    "othersTitle": "Something else?",
+    "items": {
+      "birthday": {
+        "name": "Birthday",
+        "title": "Birthday invites",
+        "metaTitle": "Free birthday invites with RSVP, no app for guests",
+        "metaDescription": "Name the party, pick a look and send one link. Guests answer in their browser, and you know how much cake to order.",
+        "intro": "Name the party, pick a look and paste one link in the group chat. You'll know how much cake to order.",
+        "sample": "Maya turns 30",
+        "words": {
+          "one": {
+            "title": "Maya turns 30",
+            "host": "Maya",
+            "details": "Rooftop at my place, music from nine, cake at eleven. Bring a friend, not a present."
+          },
+          "two": {
+            "title": "Surprise party for Rami",
+            "host": "Ziad",
+            "details": "He has no idea, so please don't text him about it. Be there by 7:30, he walks in at eight. Parking is on the street."
+          },
+          "three": {
+            "title": "Lina is turning six",
+            "host": "Tarek",
+            "details": "Cake, a bouncy castle and a lot of noise. Parents are welcome to stay. We finish at five so that everyone sleeps."
+          }
+        },
+        "asks": {
+          "one": "Any food allergies?",
+          "two": "Which song has to be on the playlist?",
+          "three": "Can you come an hour early and help set up?"
+        },
+        "tips": {
+          "one": {
+            "title": "Decide about +1s first",
+            "body": "Turn them on and say how many each guest can bring, up to {plusOnes}. Your total counts them, so you order for the right number."
+          },
+          "two": {
+            "title": "Planning a surprise?",
+            "body": "Choose what guests can see: the names, only the number, or nothing. With nothing, only you see who answered."
+          },
+          "three": {
+            "title": "Let the reminder do the chasing",
+            "body": "Guests who left an email hear from us {hours} hours before it starts. You don't have to ask the group again."
+          }
+        }
+      },
+      "picnic-and-hike": {
+        "name": "Picnic or hike",
+        "title": "Picnic and hike invites",
+        "metaTitle": "Free invites for a picnic or a hike, with a map link",
+        "metaDescription": "Where to meet, when you leave and what to bring, on one page. Send the link, and see who's coming and who can drive.",
+        "intro": "Everyone needs to know the same three things: where to meet, when you leave and what to bring. Put them on one page.",
+        "sample": "Sunrise hike up Sannine",
+        "words": {
+          "one": {
+            "title": "Sunrise hike",
+            "host": "Omar",
+            "details": "We leave the parking lot at 5:30, headlamps on. Three hours up, breakfast at the top. Bring water and a warm layer."
+          },
+          "two": {
+            "title": "Sunday picnic",
+            "host": "Sara",
+            "details": "Under the big oak by the lake, from noon until we get cold. Blankets and cheese are covered. Bring one thing to share."
+          },
+          "three": {
+            "title": "Beach clean-up, then a swim",
+            "host": "Yasmine",
+            "details": "We have the gloves and the bags. One hour of work, and the rest of the afternoon in the water."
+          }
+        },
+        "asks": {
+          "one": "Can you drive, and how many seats do you have?",
+          "two": "What are you bringing to share?",
+          "three": "Have you walked this far before?"
+        },
+        "tips": {
+          "one": {
+            "title": "Give the meeting point, not the mountain",
+            "body": "Paste a Google Maps link as the address. Guests open the exact spot, not the nearest town."
+          },
+          "two": {
+            "title": "Set a time to answer by",
+            "body": "Responses close by themselves, so you can settle who rides with whom the evening before."
+          },
+          "three": {
+            "title": "If the weather turns",
+            "body": "Change the time or the place and you can email everyone who left an address. For the rest there is a message ready to paste in the group."
+          }
+        }
+      },
+      "game-night": {
+        "name": "Game night",
+        "title": "Game night invites",
+        "metaTitle": "Free game night invites: know how many are playing",
+        "metaDescription": "Four players or fourteen? Send one link and find out before you buy the snacks. Guests answer without an app or an account.",
+        "intro": "Four players or fourteen? The game depends on it. Send a link and find out before you buy the snacks.",
+        "sample": "Board game night",
+        "words": {
+          "one": {
+            "title": "Game night at Karim's",
+            "host": "Karim",
+            "details": "Doors at eight, first game at half past. There's a shelf of board games and too many decks of cards. Bring one you want to teach."
+          },
+          "two": {
+            "title": "Football on the console",
+            "host": "Ziad",
+            "details": "Two consoles, sixteen places, one ugly trophy. Whoever goes out first makes the tea."
+          },
+          "three": {
+            "title": "Poker, small stakes",
+            "host": "Maya",
+            "details": "Seats for eight. We start at nine, and nobody goes home broke."
+          }
+        },
+        "asks": {
+          "one": "Which game do you want to play?",
+          "two": "First time, or out for blood?",
+          "three": "Can you bring a game or a controller?"
+        },
+        "tips": {
+          "one": {
+            "title": "Watch the count",
+            "body": "Your event page changes the moment somebody answers. Six going and two maybes is a different evening from eight going."
+          },
+          "two": {
+            "title": "Make it a habit",
+            "body": "Duplicate last week's event, change the date and send the new link. The look, the place and your questions come along."
+          },
+          "three": {
+            "title": "When the table is full",
+            "body": "Stop taking answers in one tap, and open them again if somebody drops out."
+          }
+        }
+      },
+      "dinner": {
+        "name": "Dinner",
+        "title": "Dinner invites",
+        "metaTitle": "Free dinner party invites that ask about allergies",
+        "metaDescription": "A dinner is a head count and a list of things people can't eat. Get both from one link, before you go shopping.",
+        "intro": "A dinner is a head count and a list of things people can't eat. Get both before you go shopping.",
+        "sample": "Dinner at ours",
+        "words": {
+          "one": {
+            "title": "Dinner at ours",
+            "host": "Noor",
+            "details": "Long table, short menu. We eat at eight, so come at half past seven. Bring nothing, unless it has a cork."
+          },
+          "two": {
+            "title": "Potluck on Friday",
+            "host": "Yasmine",
+            "details": "Tell us what you're making, so we don't end up with five bowls of hummus again. Plates and drinks are here."
+          },
+          "three": {
+            "title": "Nour and Sami are engaged",
+            "host": "Sami",
+            "details": "Dinner with family and a few close friends. Dress up a little. The speeches will be short, we promise."
+          }
+        },
+        "asks": {
+          "one": "Is there anything you don't eat?",
+          "two": "What are you bringing?",
+          "three": "Red, white or neither?"
+        },
+        "tips": {
+          "one": {
+            "title": "Ask about food in the invite",
+            "body": "The answers sit next to each name, and in the spreadsheet if you download it. No scrolling back through a chat."
+          },
+          "two": {
+            "title": "Say when you eat",
+            "body": "People arrive late to parties and on time to meals, as long as they know when the meal is."
+          },
+          "three": {
+            "title": "Not sure where yet?",
+            "body": "Choose \"Shared later\" for the place and send the invite anyway. Add the address when you have it, and tell everyone who left an email."
+          }
+        }
+      },
+      "club-meetup": {
+        "name": "Club or class",
+        "title": "Club and meetup invites",
+        "metaTitle": "Free invites for a club, class or study group",
+        "metaDescription": "One page for each meeting and one link in the channel. New people say yes without making an account first.",
+        "intro": "For the book club, the run club and the study group. One page for each meeting, one link in the channel, and nothing to sign up for when you come for the first time.",
+        "sample": "Design club #12",
+        "words": {
+          "one": {
+            "title": "Book club, chapters one to ten",
+            "host": "Maya",
+            "details": "Finish it or don't, just no spoilers before nine. Coffee is on the club this time."
+          },
+          "two": {
+            "title": "Saturday run",
+            "host": "Nour",
+            "details": "Meet at the fountain at seven. Five or ten kilometres, nobody runs alone, and breakfast comes after."
+          },
+          "three": {
+            "title": "Study group, finals week",
+            "host": "Yasmine",
+            "details": "Room 204 from four to eight. Bring past papers. Phones go in the box."
+          }
+        },
+        "asks": {
+          "one": "Is it your first time?",
+          "two": "What would you like to talk about?",
+          "three": "Five or ten kilometres?"
+        },
+        "tips": {
+          "one": {
+            "title": "Put it on the wall too",
+            "body": "Every invite has a QR code. Print it on the poster, and a newcomer is one scan away from saying yes."
+          },
+          "two": {
+            "title": "Show who's going",
+            "body": "Names on the invite tell a shy newcomer more than any description. You choose whether to show them."
+          },
+          "three": {
+            "title": "Keep the list",
+            "body": "Download the answers after each meeting and you have your attendance sheet."
+          }
+        }
+      }
+    }
+  },
+  "faq": {
+    "metaTitle": "Questions about Comeby: price, guests, privacy",
+    "metaDescription": "Is it free, do guests need an app, who sees their phone number, and what happens to it afterwards. Short answers.",
+    "title": "Questions",
+    "groupMaking": "Making an invite",
+    "groupGuests": "For guests",
+    "groupData": "Privacy and data",
+    "askUs": "Something else? Write to <link>{email}</link>.",
+    "items": {
+      "edit": {
+        "q": "Can I change the invite after I've sent it?",
+        "a": "Yes. The time, the place, the look, the words, anything. The link stays the same. If the change matters, you can email the guests who left an address."
+      },
+      "photo": {
+        "q": "Can I use my own photo?",
+        "a": "Yes, as the cover. A JPG, PNG or WebP of up to {photo} MB. Without one, guests see the artwork of the look you picked."
+      },
+      "link": {
+        "q": "Can I choose the link?",
+        "a": "Yes. Type your own ending for it while you make the event, as long as nobody else has it and it isn't a word we use ourselves."
+      },
+      "cancel": {
+        "q": "What happens if I cancel?",
+        "a": "The invite says so, with a message from you if you write one, and guests who left an email are told."
+      },
+      "plusOnes": {
+        "q": "Can guests bring someone?",
+        "a": "If you let them. You choose how many each guest can bring, up to {plusOnes}, and the total counts everybody."
+      },
+      "alerts": {
+        "q": "How do I find out that someone answered?",
+        "a": "Your event page updates while you look at it. You can also get an email for each answer, one summary a day, or nothing."
+      },
+      "lost": {
+        "q": "I lost the link. Can you send it to me?",
+        "a": "No, because we don't know who was invited. Ask whoever sent it to you."
+      },
+      "email": {
+        "q": "Why are you asking for my email?",
+        "a": "So you can hear about changes, get one reminder the day before, and change your answer from another device. You can leave it empty."
+      },
+      "delete": {
+        "q": "Can I take my answer back?",
+        "a": "Yes. Open the invite on the same device and choose \"Delete my response\". It disappears from the host's list too."
+      },
+      "bad": {
+        "q": "Someone sent me an invite that shouldn't exist.",
+        "a": "Choose \"Report this event\" at the bottom of it. We read every report, and an event that gets several is hidden until we have looked."
+      },
+      "keep": {
+        "q": "What do you keep about my guests?",
+        "a": "What they typed: a name and an answer, and a phone number, an email, a message or answers to your questions if they gave them. Phone numbers and emails are deleted {days} days after the event."
+      },
+      "search": {
+        "q": "Can strangers find my invite?",
+        "a": "Not by searching. There is no public list of events, and invites tell search engines to leave them out. Anyone who has the link can open it, so share it with the people you mean."
+      },
+      "ads": {
+        "q": "Do you show ads or sell data?",
+        "a": "Neither. There are no ads on invites or in emails, and no advertising cookies."
+      },
+      "leave": {
+        "q": "Can I delete everything?",
+        "a": "Yes. In Settings you can download all your data as a file, or delete your account with every event and every response in it."
+      }
+    }
+  },
+  "howItWorks": {
+    "metaTitle": "How Comeby works: one link, every answer in one list",
+    "metaDescription": "Name your event, pick a look, share one link and watch the list fill up. Guests never install anything or make an account.",
+    "title": "How it works",
+    "intro": "You make one page. Guests open one link. The answers land in one list.",
+    "stepsTitle": "From the idea to the day after",
+    "steps": {
+      "make": {
+        "title": "Make the invite",
+        "body": "A name, a date, a place, and one of {looks} looks. Add a photo if you have one. You can change everything later."
+      },
+      "send": {
+        "title": "Send one link",
+        "body": "Paste it in the group chat, where it shows up as a picture of your invite. There is a button for WhatsApp, and a QR code for a poster or the fridge."
+      },
+      "answer": {
+        "title": "Guests answer",
+        "body": "Going, maybe or can't go, then a name. No app and no account. If you want, also ask for a phone number, a message, +1s, or up to {questions} questions of your own."
+      },
+      "watch": {
+        "title": "Watch the list",
+        "body": "Your event page updates by itself while it's open. You can get an email for each answer, one summary a day, or nothing."
+      },
+      "change": {
+        "title": "Change the plan",
+        "body": "Move the time or the place and email the guests who left an address. For everyone else there is a message ready to paste."
+      },
+      "remind": {
+        "title": "Let it remind them",
+        "body": "Guests who left an email get one reminder {hours} hours before it starts. You can nudge the maybes once."
+      },
+      "after": {
+        "title": "Afterwards",
+        "body": "Download the list if you want to keep it. {days} days after the event we delete your guests' phone numbers and emails."
       }
     }
   },
@@ -1142,7 +1485,8 @@
     "sampleBirthday": "Lina's 20th",
     "sampleHike": "Sunrise hike",
     "sampleGameNight": "Game night",
-    "sampleWhen": "Sat · 8:00 PM"
+    "sampleWhen": "Sat · 8:00 PM",
+    "pageAlt": "{title}. Three sample invites in different looks."
   },
   "offline": {
     "title": "You're offline",

@@ -62,7 +62,9 @@ export function LiveDemo() {
               className="aspect-[20/8] w-full"
             />
             <div className="flex flex-col gap-4 p-5">
-              <p className="invite-heading line-clamp-2 text-[1.75rem] leading-[1.05]">{title}</p>
+              <p className="invite-heading line-clamp-2 pb-[0.14em] text-[1.75rem] leading-[1.05]">
+                {title}
+              </p>
               <fieldset>
                 <legend className="mb-2.5 font-semibold">{t("rsvp.title")}</legend>
                 <div className="grid grid-cols-3 gap-2">

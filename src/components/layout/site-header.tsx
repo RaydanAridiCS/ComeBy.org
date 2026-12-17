@@ -10,9 +10,10 @@ import { getCurrentUser } from "@/server/auth/session";
 export function SiteHeader() {
   const t = useTranslations("nav");
   const links = [
-    { href: "/#how-it-works", label: t("howItWorks") },
-    { href: "/#themes", label: t("themes") },
-    { href: "/#faq", label: t("faq") },
+    { href: "/how-it-works", label: t("howItWorks") },
+    { href: "/invites", label: t("occasions") },
+    { href: "/compare", label: t("compare") },
+    { href: "/faq", label: t("faq") },
   ];
   return (
     <header className="sticky top-0 z-40 border-b bg-background pt-(--safe-top)">

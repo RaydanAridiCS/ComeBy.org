@@ -23,7 +23,9 @@ export function RsvpTicket({
   return (
     <div className="invite-ticket w-full max-w-sm bg-invite-accent text-start text-invite-accent-fg">
       <div className="flex flex-col gap-1.5 px-6 pt-5 pb-5">
-        <p className="invite-heading line-clamp-3 break-words text-2xl leading-[1.05]">{title}</p>
+        <p className="invite-heading line-clamp-3 break-words pb-[0.14em] text-2xl leading-[1.05]">
+          {title}
+        </p>
         <p className="font-medium text-sm">{date}</p>
       </div>
       <div className="invite-ticket-stub flex items-center justify-between gap-4">

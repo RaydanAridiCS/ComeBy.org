@@ -68,7 +68,8 @@ export function InviteMini({
           </p>
           <p
             className={cn(
-              "invite-heading leading-[1.02]",
+              // The padding keeps the tail of a "y" inside the box that cuts long names.
+              "invite-heading pb-[0.14em] leading-[1.02]",
               heading.length > 44 ? "line-clamp-3" : "line-clamp-2",
             )}
             style={{ fontSize: `calc(9.5cqw * ${theme.displayScale * fit})` }}

@@ -449,7 +449,11 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Zero, not 0.01ms: even that takes a frame, and an inherited colour takes one per level,
+     * so a switch between light and dark would ripple down the page. Nothing here waits for
+     * transitionend; what waits for animationend still gets it. */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

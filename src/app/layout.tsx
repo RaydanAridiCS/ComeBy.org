@@ -17,6 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("metaTitle"), template: `%s · ${SITE.name}` },
     description: SITE.description,
     applicationName: SITE.name,
+    // Out of search unless a page says otherwise with publicPageMetadata (src/config/seo.ts).
+    robots: { index: false, follow: false },
     openGraph: { siteName: SITE.name, type: "website" },
     twitter: { card: "summary_large_image" },
   };

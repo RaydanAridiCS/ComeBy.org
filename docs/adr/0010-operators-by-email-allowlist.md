@@ -12,4 +12,4 @@ Events that are reported three times are hidden automatically, and someone has t
 - No role column, no migration, no "first user becomes admin" trap. Changing operators means changing an environment variable and restarting.
 - There is no per-admin permission model. Add a `role` column if different operator powers are ever needed.
 - Suspending a host's account is not part of this change: the actions are restore and delete.
-- Because the guard runs inside a streamed page, an unauthorised visit to `/admin` shows the 404 page with HTTP 200 rather than a 404 status. The page is `noindex` and disallowed in `robots.txt`.
+- Because the guard runs inside a streamed page, an unauthorised visit to `/admin` shows the 404 page with HTTP 200 rather than a 404 status. The page is `noindex`.

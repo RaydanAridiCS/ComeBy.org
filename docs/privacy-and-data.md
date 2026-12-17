@@ -49,7 +49,7 @@ Cookies: one session cookie for signed-in hosts, one cookie per invite holding t
 
 In the browser, for anyone who picks light or dark: local storage keeps that choice (`comeby:appearance`, the word `light` or `dark`, until they choose the device setting again).
 
-On the landing page, pressing "Make this invite" keeps the event name and look in local storage (`comeby:event-draft`) so the new-event form can open with them after sign-up. Nothing typed there is sent to us before the event is created. It is removed when the host creates an event, and ignored and removed if it is older than 24 hours.
+On the landing page and the occasion pages, pressing "Make this invite" or "Use these words" keeps the event name, the look and the borrowed text in local storage (`comeby:event-draft`) so the new-event form can open with them after sign-up. Nothing typed there is sent to us before the event is created. It is removed when the host creates an event, and ignored and removed if it is older than 24 hours.
 
 For hosts only: local storage remembers when the offer to add Comeby to the home screen was dismissed (`comeby:install-offer-dismissed`, a timestamp, 60 days), and a service worker is registered for push and the offline page. The worker keeps no cache and stores no data ([ADR 0019](adr/0019-service-worker-network-only.md)). Guests get neither.
 

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AppearanceSwitch } from "@/components/appearance/appearance-switch";
 import { Logo } from "@/components/brand/logo";
+import { COMPARISON_IDS, COMPARISONS } from "@/config/comparisons";
+import { OCCASION_IDS } from "@/config/occasions";
 import { SITE } from "@/config/site";
 
 const footerLinkClass =
@@ -13,20 +15,30 @@ export function SiteFooter() {
     {
       title: t("landing.footerProduct"),
       links: [
-        { href: "/#how-it-works", label: t("nav.howItWorks") },
+        { href: "/how-it-works", label: t("nav.howItWorks") },
         { href: "/#themes", label: t("nav.themes") },
-        { href: "/compare", label: t("nav.compare") },
-        { href: "/#faq", label: t("nav.faq") },
+        { href: "/faq", label: t("nav.faq") },
         { href: "/signup", label: t("nav.createInvite") },
       ],
     },
     {
-      title: t("landing.footerProject"),
-      links: [{ href: SITE.repositoryUrl, label: t("nav.github"), external: true }],
+      title: t("nav.invitesFor"),
+      links: OCCASION_IDS.map((id) => ({
+        href: `/invites/${id}`,
+        label: t(`occasions.items.${id}.name`),
+      })),
     },
     {
-      title: t("landing.footerLegal"),
+      title: t("landing.footerCompare"),
+      links: COMPARISON_IDS.map((id) => ({
+        href: `/compare/${id}`,
+        label: COMPARISONS[id].name,
+      })),
+    },
+    {
+      title: t("landing.footerProject"),
       links: [
+        { href: SITE.repositoryUrl, label: t("nav.github"), external: true },
         { href: "/privacy", label: t("nav.privacy") },
         { href: "/terms", label: t("nav.terms") },
       ],
@@ -35,8 +47,8 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="flex flex-col gap-3">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
+        <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
           <Logo className="self-start text-foreground" />
           <p className="max-w-xs text-muted-foreground text-sm">{t("common.tagline")}</p>
         </div>

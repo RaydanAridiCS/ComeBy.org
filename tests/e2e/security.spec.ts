@@ -77,12 +77,17 @@ test("the dashboard, event form and invite page run without CSP violations", asy
   expect([...violations, ...guestViolations]).toEqual([]);
 });
 
-test("robots.txt and the sitemap agree: signup is not advertised", async ({ request }) => {
+test("robots.txt and the sitemap advertise the public pages and nothing else", async ({
+  request,
+}) => {
   const robots = await (await request.get("/robots.txt")).text();
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(robots).toContain("Disallow: /");
-  expect(robots).toContain("Allow: /$");
-  expect(sitemap).toContain("/privacy");
+  expect(robots).toContain("Disallow: /r/");
+  expect(robots).toContain("User-Agent: GPTBot");
+  for (const path of ["/privacy", "/faq", "/compare/evite", "/invites/birthday"]) {
+    expect(sitemap).toContain(`${path}</loc>`);
+  }
+  expect(sitemap).toContain("<lastmod>");
   expect(sitemap).not.toContain("/signup");
 });
 

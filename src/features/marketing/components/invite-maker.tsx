@@ -7,7 +7,6 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { FIELD_LIMITS } from "@/config/limits";
 import { saveEventDraft } from "@/features/events/event-draft";
-import { THEMES } from "@/features/events/schema";
 import { THEME_LIST } from "@/themes";
 import { PosterPair } from "@/themes/poster-pair";
 import { nextTheme, useMaker, useShownTheme } from "../maker-store";
@@ -19,7 +18,7 @@ export const lookInputId = (theme: string) => `look-${theme}`;
 const SHOW_MS = 3600;
 
 /**
- * The box at the top of the landing page: name your event, pick a look. The fields have no
+ * The box at the top of the landing page and the occasion pages: name your event, pick a look. The fields have no
  * `name` (the radios need one to be a group), so even without JavaScript nothing typed here is
  * sent: the form just opens sign-up.
  */
@@ -30,6 +29,7 @@ export function InviteMaker() {
   const setTitle = useMaker((state) => state.setTitle);
   const pick = useMaker((state) => state.pick);
   const hold = useMaker((state) => state.hold);
+  const sample = useMaker((state) => state.sample);
   const shown = useShownTheme();
 
   return (
@@ -56,7 +56,7 @@ export function InviteMaker() {
           value={title}
           onFocus={hold}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder={t(`themes.${shown}.sampleTitle`)}
+          placeholder={sample ?? t(`themes.${shown}.sampleTitle`)}
           className="h-16 w-full rounded-xl border-0 bg-card px-5 font-bold font-heading text-2xl text-foreground tracking-[-0.02em] outline-none placeholder:font-normal placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-white/60"
         />
       </div>
@@ -109,6 +109,8 @@ export function MakerPoster() {
   const title = useMaker((state) => state.title);
   const picked = useMaker((state) => state.picked);
   const showNext = useMaker((state) => state.showNext);
+  const looks = useMaker((state) => state.looks);
+  const sample = useMaker((state) => state.sample);
   const shown = useShownTheme();
   const turns = useRef(0);
 
@@ -118,14 +120,18 @@ export function MakerPoster() {
       if (document.hidden) return;
       turns.current += 1;
       showNext();
-      if (turns.current >= THEMES.length) clearInterval(timer);
+      if (turns.current >= looks.length) clearInterval(timer);
     }, SHOW_MS);
     return () => clearInterval(timer);
-  }, [picked, showNext]);
+  }, [picked, showNext, looks]);
 
   return (
     <div className="mx-auto w-[min(100%,21rem)] lg:w-full">
-      <PosterPair theme={shown} behind={nextTheme(shown)} title={title.trim()} />
+      <PosterPair
+        theme={shown}
+        behind={nextTheme(shown, looks)}
+        title={title.trim() || sample || undefined}
+      />
     </div>
   );
 }

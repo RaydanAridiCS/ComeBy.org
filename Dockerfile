@@ -46,7 +46,9 @@ ENV S3_PUBLIC_URL=${S3_PUBLIC_URL} \
     SKIP_ENV_VALIDATION=1 \
     SKIP_STARTUP_TASKS=1
 
-RUN pnpm run build
+# The build downloads fonts from Google. If one times out, a second try keeps the rest and
+# fetches what is missing, so a short network problem does not fail a deploy.
+RUN pnpm run build || pnpm run build
 
 # --- Runtime ------------------------------------------------------------------
 FROM base AS runner
