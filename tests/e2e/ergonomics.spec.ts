@@ -12,7 +12,14 @@ async function expectSkipLink(page: Page) {
 }
 
 test("every page starts with a skip link to its main content", async ({ page }) => {
-  for (const path of ["/", "/login", "/privacy", "/no-such-page-anywhere"]) {
+  for (const path of [
+    "/",
+    "/login",
+    "/privacy",
+    "/compare",
+    "/compare/paperless-post",
+    "/no-such-page-anywhere",
+  ]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expectSkipLink(page);

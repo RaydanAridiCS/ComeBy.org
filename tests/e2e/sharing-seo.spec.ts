@@ -48,6 +48,37 @@ test("privacy and terms have their own canonical URL and the site preview", asyn
   }
 });
 
+test("a comparison names its sources and leads to the others", async ({ page }) => {
+  await page.goto("/compare");
+  await page.getByRole("link", { name: "Comeby or Evite?" }).click();
+  await expect(page).toHaveURL(/\/compare\/evite$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comeby or Evite?");
+  expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toMatch(
+    /\/compare\/evite$/,
+  );
+  expect(await meta(page, "og:title")).toContain("Evite alternative");
+
+  // Every row about the other app links to that company's own page.
+  const rows = page.getByRole("table").locator("tbody tr");
+  const sources = page.getByRole("table").getByRole("link", { name: /^Source: / });
+  await expect(sources).toHaveCount(await rows.count());
+  for (const link of await sources.all()) {
+    expect(new URL((await link.getAttribute("href")) ?? "").hostname).toMatch(/(^|\.)evite\.com$/);
+  }
+  await expect(
+    page.getByText(/We read their pages on \w+ \d+, \d{4}/).filter({ visible: true }),
+  ).toHaveCount(1);
+
+  await page.getByRole("main").getByRole("link", { name: "Luma" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comeby or Luma?");
+});
+
+test("a comparison that doesn't exist is an ordinary missing page", async ({ page }) => {
+  await page.goto("/compare/no-such-app");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  expect(await meta(page, "robots")).toContain("noindex");
+});
+
 test("an invite stays private, with its own preview image and alt text", async ({
   page,
   request,

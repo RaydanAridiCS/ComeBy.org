@@ -9,13 +9,14 @@ Mutations are **server actions**, not HTTP endpoints, and are listed at the end.
 | Path | What it is | Indexed? |
 |---|---|---|
 | `/` | Landing page | Yes |
+| `/compare`, `/compare/<app>` | Comeby next to other invite apps, with sources | Yes; an unknown `<app>` is a `noindex` not-found page |
 | `/privacy`, `/terms` | Legal pages | Yes |
 | `/<slug>` | The invite: card, countdown, RSVP form, guest list (if the host allows), calendar and map links, report button, and the guest's own data controls | No (`noindex`) |
 | `/unsubscribe?t=<token>` | Confirmation page for an unsubscribe link | No |
 | `/r/invalid` | "This link doesn't work": where a broken private link lands (see `GET /r/...` below) | No |
 | `/login`, `/signup`, `/forgot-password`, `/reset-password` | Host sign-in and account recovery | No |
 
-Only `/`, `/privacy` and `/terms` are in the sitemap and allowed in `robots.txt`; the list is `INDEXABLE_PATHS` in `src/config/seo.ts`, read by both `robots.ts` and `sitemap.ts`. The same three get a canonical URL and complete Open Graph and Twitter tags from `publicPageMetadata` in that file, and the landing page alone has JSON-LD (`WebSite`, `Organization`, `SoftwareApplication`). Invites never get structured data.
+Only `/`, `/compare`, its five comparison pages, `/privacy` and `/terms` are in the sitemap and allowed in `robots.txt`; the list is `INDEXABLE_PATHS` in `src/config/seo.ts`, read by both `robots.ts` and `sitemap.ts`. The same pages get a canonical URL and complete Open Graph and Twitter tags from `publicPageMetadata` in that file, and the landing page alone has JSON-LD (`WebSite`, `Organization`, `SoftwareApplication`). Invites never get structured data.
 
 An event's slug shares the top level with these pages, so `RESERVED_SLUGS` in `src/config/site.ts` lists every word a host cannot choose. **Add a word there before adding a new top-level page.**
 

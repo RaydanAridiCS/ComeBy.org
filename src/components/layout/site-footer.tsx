@@ -15,6 +15,7 @@ export function SiteFooter() {
       links: [
         { href: "/#how-it-works", label: t("nav.howItWorks") },
         { href: "/#themes", label: t("nav.themes") },
+        { href: "/compare", label: t("nav.compare") },
         { href: "/#faq", label: t("nav.faq") },
         { href: "/signup", label: t("nav.createInvite") },
       ],

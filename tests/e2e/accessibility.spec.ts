@@ -28,7 +28,16 @@ async function expectNoSeriousViolations(page: Page, label: string) {
 }
 
 test("public pages have no serious accessibility violations", async ({ page }) => {
-  for (const path of ["/", "/signup", "/login", "/forgot-password", "/privacy", "/terms"]) {
+  for (const path of [
+    "/",
+    "/compare",
+    "/compare/evite",
+    "/signup",
+    "/login",
+    "/forgot-password",
+    "/privacy",
+    "/terms",
+  ]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expectNoSeriousViolations(page, path);

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { NextIntlClientProvider, useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
-import { Button } from "@/components/ui/button";
+import { publicContainer as container, PublicPage } from "@/components/layout/public-page";
+import { PARTY_OF } from "@/config/comparisons";
 import { LIMITS } from "@/config/limits";
 import { publicPageMetadata } from "@/config/seo";
 import { SITE } from "@/config/site";
+import { CostList, useCheckedDate } from "@/features/marketing/components/comparison";
 import { InviteMaker, MakerPoster } from "@/features/marketing/components/invite-maker";
+import { LastCall } from "@/features/marketing/components/last-call";
 import { LiveDemo } from "@/features/marketing/components/live-demo";
 import { ThemeWall } from "@/features/marketing/components/theme-wall";
 import { landingStructuredData, serializeJsonLd } from "@/features/marketing/structured-data";
@@ -18,9 +19,7 @@ import { clientMessages, LANDING_NAMESPACES } from "@/i18n/client-messages";
 import { getServerTranslator } from "@/i18n/config";
 import { absoluteUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
-import { bricolage } from "./brand-font";
 
-const container = "mx-auto w-full max-w-7xl px-4 sm:px-6";
 const stagger = (index: number) => ({ "--i": index }) as CSSProperties;
 
 /** A working invite maker, not a picture of one. The cobalt area is the same in both modes. */
@@ -219,18 +218,21 @@ function Faq() {
   );
 }
 
-function LastCall() {
+/** The same party in the other apps. Their prices and sources are in src/config/comparisons.ts. */
+function Costs() {
   const t = useTranslations("landing");
+  const date = useCheckedDate();
   return (
-    <section className="bg-block text-block-foreground">
-      <div className={cn(container, "flex flex-col items-start gap-9 py-20 md:py-28")}>
-        <h2 className="heading text-display">
-          <span className="block">{t("lastTitlePick")}</span>{" "}
-          <span className="block">{t("lastTitleKeep")}</span>
-        </h2>
-        <Button asChild size="lg" variant="onBlock">
-          <Link href="/signup">{t("lastCta")}</Link>
-        </Button>
+    <section className="border-t">
+      <div className={cn(container, "flex flex-col gap-12 py-20 md:py-28")}>
+        <SectionTitle title={t("costTitle", { guests: PARTY_OF })} body={t("costBody", { date })} />
+        <CostList />
+        <Link
+          href="/compare"
+          className="inline-flex min-h-11 items-center self-start rounded-sm font-semibold text-brand-700 text-lg underline decoration-2 underline-offset-4 hover:no-underline"
+        >
+          {t("costLink")}
+        </Link>
       </div>
     </section>
   );
@@ -267,19 +269,16 @@ export default async function LandingPage() {
   return (
     <NextIntlClientProvider messages={await clientMessages(LANDING_NAMESPACES)}>
       <StructuredData />
-      <div className={cn(bricolage.variable, "contents")}>
-        <SiteHeader />
-        <main id="main" tabIndex={-1} className="flex-1 overflow-x-clip">
-          <Hero />
-          <Looks />
-          <Demo />
-          <Features />
-          <Promises />
-          <Faq />
-          <LastCall />
-        </main>
-        <SiteFooter />
-      </div>
+      <PublicPage>
+        <Hero />
+        <Looks />
+        <Demo />
+        <Features />
+        <Costs />
+        <Promises />
+        <Faq />
+        <LastCall />
+      </PublicPage>
     </NextIntlClientProvider>
   );
 }

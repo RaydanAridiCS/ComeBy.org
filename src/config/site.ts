@@ -24,6 +24,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "blog",
   "calendar",
   "comeby",
+  "compare",
   "contact",
   "dashboard",
   "docs",

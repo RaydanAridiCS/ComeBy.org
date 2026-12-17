@@ -47,7 +47,8 @@
     "feedback": "Send feedback",
     "feedbackFooter": "Comeby is in beta. Something confusing or broken? <link>Send feedback</link>",
     "feedbackSubject": "Comeby feedback",
-    "feedbackBody": "What were you trying to do, and what happened instead?\n\n"
+    "feedbackBody": "What were you trying to do, and what happened instead?\n\n",
+    "compare": "Compare"
   },
   "landing": {
     "metaTitle": "Comeby: free, beautiful invites for every hangout",
@@ -98,6 +99,9 @@
     "featureExportBody": "Download every answer as a file that opens in Excel or Google Sheets.",
     "featureQrTitle": "Works on paper too",
     "featureQrBody": "Every invite has a QR code. Put it on a poster or the fridge, and scanning it opens the invite.",
+    "costTitle": "What a party for {guests} costs elsewhere",
+    "costBody": "From their own pages, read on {date}.",
+    "costLink": "See what else is different",
     "promisesTitle": "What you can hold us to",
     "promiseAds": "No ads. Not on your invite, not in your emails.",
     "promisePrivate": "Only people with the link can open your invite.",
@@ -127,6 +131,155 @@
     "footerLegal": "Legal",
     "footerLicense": "Open source under AGPL-3.0",
     "appDescription": "Make an invite in a minute, share one link, and see who's coming. Guests answer without an account or an app."
+  },
+  "compare": {
+    "metaTitle": "What a party for {guests} costs: six invite apps compared",
+    "metaDescription": "Comeby next to Apple Invites, Evite, Luma, Paperless Post and Partiful: what the host pays, what guests have to do, and a link to every source.",
+    "title": "What a party for {guests} costs",
+    "intro": "Six invite apps, read from their own pages. We make one of them, so every claim links to where we found it.",
+    "columnApp": "App",
+    "columnPrice": "The host pays",
+    "topics": {
+      "cost": "Cost",
+      "guest": "What a guest needs",
+      "limit": "Guests per event",
+      "ads": "Ads",
+      "sending": "Sending it",
+      "extras": "What else it does",
+      "strangers": "Can strangers find it?"
+    },
+    "notStated": "The pages we read don't say.",
+    "source": "Source: {host}",
+    "sourceAbout": "{name}, {topic}",
+    "readMore": "Comeby or {name}?",
+    "appMetaTitle": "{name} alternative: Comeby and {name} compared",
+    "appTitle": "Comeby or {name}?",
+    "pickThemTitle": "Pick {name} if",
+    "pickUsTitle": "Pick Comeby if",
+    "pickUsCode": "You want to see for yourself what happens to your guests' data. Our code is public.",
+    "tableTitle": "Side by side",
+    "tableLeftOut": "We leave out what we couldn't find on their own pages.",
+    "missingTitle": "What Comeby doesn't do",
+    "missing": {
+      "texts": "Send text messages. Updates and reminders go by email.",
+      "sending": "Send the invitations for you. You share the link yourself.",
+      "tickets": "Sell tickets or take payments.",
+      "store": "Live in the App Store or Google Play. It runs in the browser, and you can add it to your home screen.",
+      "album": "Keep photo albums, gift registries or fundraisers.",
+      "languages": "Speak any language but English, apart from what you write yourself.",
+      "size": "Take more than {responses} responses for one event."
+    },
+    "checked": "We read their pages on {date}. Prices and features change, so check theirs before you decide.",
+    "correction": "Something wrong or out of date? Write to <link>{email}</link> and we'll fix it.",
+    "owners": "The other names belong to the companies that own them. None of them had a part in this page.",
+    "othersTitle": "Or compare it with",
+    "overview": "All six, side by side",
+    "cta": "Make an invite",
+    "comeby": {
+      "cost": "Free. There is no paid plan.",
+      "guest": "The link and a name. You can ask for a phone number if you need one.",
+      "limit": "Up to {responses} responses.",
+      "ads": "None, on the invite or in the emails.",
+      "sending": "You paste the link wherever your people are. There is a WhatsApp button and a QR code.",
+      "extras": "+1s, your own questions, updates and reminders by email, and the answers as a spreadsheet.",
+      "strangers": "No. Only people with the link can open an invite, and search engines are told to skip it.",
+      "teaser": "No paid plan, no ads, up to {responses} responses."
+    },
+    "apps": {
+      "apple-invites": {
+        "price": "{monthly, number, ::currency/USD} a month",
+        "teaser": "The host needs iCloud+. This is the US price.",
+        "verdict": "Apple Invites is at its best when everyone has an iPhone. Comeby works the same on any phone, for you and for your guests.",
+        "cost": "To make an event the host needs iCloud+, from {monthly, number, ::currency/USD} a month in the US.",
+        "guest": "The link. Without an Apple Account they confirm an email address first.",
+        "sending": "By link, by email, or in a Messages conversation.",
+        "extras": "A shared photo album, an Apple Music playlist and the weather forecast for the day.",
+        "pickThem": {
+          "extras": "Everyone has an iPhone, and you want one photo album you all add to.",
+          "cost": "You already pay for iCloud+, so it costs you nothing more."
+        },
+        "pickUs": {
+          "cost": "You don't want a subscription just to send an invite.",
+          "guest": "Some of your guests are on Android, and you don't want them confirming an email address first."
+        }
+      },
+      "evite": {
+        "price": "$0 or {midPrice, number, ::currency/USD}",
+        "teaser": "Premium, for up to {midGuests} guests. Removing the ads is part of it.",
+        "verdict": "Evite has thousands of designs and can text your guests for you. Comeby has {looks} looks, no ads, and nothing to pay for.",
+        "cost": "Free designs cost nothing. Premium goes from {smallPrice, number, ::currency/USD} for up to {smallGuests} guests to {largePrice, number, ::currency/USD} for up to {largeGuests}. For {party} guests it is {midPrice, number, ::currency/USD}.",
+        "guest": "The link is enough. No account or app.",
+        "limit": "Up to {freeGuests} on a free invitation.",
+        "ads": "Ad removal is one of the Premium upgrades.",
+        "sending": "Evite can text the invitation to phone numbers in the US and Canada.",
+        "extras": "Thousands of designs, gift registries, fundraising, sign-up sheets and a shared photo album.",
+        "pickThem": {
+          "sending": "You want the app to text your guests, and they are in the US or Canada.",
+          "limit": "You expect more than {responses} answers.",
+          "extras": "You want a gift registry or a sign-up sheet on the invitation."
+        },
+        "pickUs": {
+          "ads": "You don't want ads around your party, or to pay to take them off.",
+          "cost": "You'll paste one link in a group chat and have no use for a price per guest list."
+        }
+      },
+      "luma": {
+        "price": "$0",
+        "teaser": "Unlimited guests. Luma takes {fee, number, percent} if you sell tickets.",
+        "verdict": "Luma is for events that want an audience: tickets, public calendars, people you've never met. Comeby is for people you already know.",
+        "cost": "Free, with unlimited events and guests. Luma takes {fee, number, percent} of paid tickets, or nothing on Luma Plus, which is {plus, number, ::currency/USD precision-integer} a month, billed yearly.",
+        "guest": "A name and an email address. No Luma account.",
+        "limit": "No limit.",
+        "sending": "Luma sends up to {invites} invites or newsletters a week for you.",
+        "extras": "Ticket sales, approving guests one by one, and messages by email, SMS and WhatsApp.",
+        "strangers": "If you make it public. Luma can feature it in its own calendars and search engines can list it. A private event stays by link only.",
+        "pickThem": {
+          "extras": "You sell tickets, or approve who gets in.",
+          "strangers": "You want people you don't know to find it.",
+          "limit": "You expect more than {responses} answers."
+        },
+        "pickUs": {
+          "guest": "Your friends shouldn't have to leave an email address to say yes.",
+          "strangers": "It's private, for people you know."
+        }
+      },
+      "paperless-post": {
+        "price": "$0 or Coins",
+        "teaser": "Paid designs take Coins for every guest. A Flyer you design yourself is free for up to {freeGuests}.",
+        "verdict": "Paperless Post looks like printed stationery, and the paid designs are priced per guest. Comeby is a link for your group chat, and it's free.",
+        "cost": "Some designs are free. The paid ones take Coins for each guest: in their own example, {coinsEach} Coins each for {exampleGuests} guests is {coins} Coins. Or Paperless Pro, at {proPrice, number, ::currency/USD precision-integer} a year for {proGuests} guests.",
+        "limit": "Up to {freeGuests} on a free Flyer you design from scratch.",
+        "ads": "None, on free invitations too.",
+        "sending": "By text, email or link. Texts only go to the US and Canada.",
+        "extras": "Collections by guest designers, your own logo, and co-hosts.",
+        "pickThem": {
+          "extras": "It's a wedding or a formal dinner, and the design matters most.",
+          "sending": "You want each guest to get their own email or text from the service."
+        },
+        "pickUs": {
+          "cost": "You don't want to pay more for every extra guest.",
+          "limit": "You're inviting more than {freeGuests} people and fewer than {responses}."
+        }
+      },
+      "partiful": {
+        "price": "$0",
+        "teaser": "Guests confirm a phone number before they can answer.",
+        "verdict": "Partiful is free too, and it can text your guests for you. Comeby asks a guest for a name and nothing else, unless you want more.",
+        "cost": "Free. Tickets carry a fee, and there is an optional monthly subscription.",
+        "guest": "A name and a phone number, which they confirm with a code sent by text.",
+        "limit": "Up to {invited, number} invited through Partiful. No limit if you share the link.",
+        "sending": "Text Blasts message your guests as a group.",
+        "extras": "Guests can vote on a date before you settle it.",
+        "pickThem": {
+          "sending": "You want to text everyone at once.",
+          "extras": "You want the group to vote on a date first.",
+          "limit": "You expect more than {responses} answers."
+        },
+        "pickUs": {
+          "guest": "Your guests would rather not hand over a phone number to say yes."
+        }
+      }
+    }
   },
   "auth": {
     "signInTitle": "Welcome back",
