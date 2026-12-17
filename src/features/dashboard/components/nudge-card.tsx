@@ -12,11 +12,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { LIMITS } from "@/config/limits";
 import { nudgeGuestsAction } from "@/features/events/actions";
 import { nudgeSchema } from "@/features/events/schema";
+import { useServerCall } from "@/lib/use-server-call";
 import type { DashboardData } from "../dto";
 
 /** The host's one-time email to "maybe" guests and pasted addresses who haven't answered. */
 export function NudgeCard({ event, maybe }: { event: DashboardData["event"]; maybe: number }) {
   const t = useTranslations("eventDashboard");
+  const call = useServerCall();
   const translateError = useTranslateError();
   const [open, setOpen] = useState(false);
   const [invitees, setInvitees] = useState("");
@@ -48,7 +50,7 @@ export function NudgeCard({ event, maybe }: { event: DashboardData["event"]; may
   }
 
   async function send() {
-    const result = await nudgeGuestsAction({ eventId: event.id, invitees });
+    const result = await call(() => nudgeGuestsAction({ eventId: event.id, invitees }));
     if (result.ok) {
       setInvitees("");
       setError(null);

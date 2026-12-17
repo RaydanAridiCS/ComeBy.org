@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { authClient } from "@/lib/auth-client";
+import { authClient, authErrorKey } from "@/lib/auth-client";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, { message: "settings.currentPasswordRequired" }),
@@ -50,11 +50,7 @@ export function PasswordSettings() {
         form.setError("currentPassword", { message: "settings.currentPasswordWrong" });
         focusFirstInvalid();
       } else {
-        setFormError(
-          error.status === 429
-            ? (translateError("errors.rate_limited") ?? null)
-            : (translateError("errors.generic") ?? null),
-        );
+        setFormError(translateError(authErrorKey(error)) ?? null);
       }
       return;
     }

@@ -95,7 +95,8 @@ Anyone who isn't an operator gets the not-found page, tab title included.
 |---|---|---|
 | `GET /api/health` | Docker, Coolify, uptime monitors | `200 {"status":"ok"}` when the database answers, `503` otherwise |
 | `GET /api/health/workers` | The uptime monitor only, never Docker | `200` when the background workers run and the 15-minute sweep finished in the last 45 minutes; `503` with a `problem` of `workers_not_running`, `sweep_stale` or `check_failed` otherwise. Body: `{ status, workers, lastSweepAt, problem? }`, no personal data ([operations.md](operations.md#health-checks)) |
-| `POST /api/client-error` | The app's own error boundaries, in the browser | Forwards a browser error to error reporting. Body: `{ name, message, stack?, digest?, route? }`, at most 10 KB. `204` on success or when reporting is off, `429` after 20 an hour per network |
+| `POST /api/client-error` | The app itself, in the browser (`src/instrumentation-client.ts` and the error pages) | Logs a browser error and forwards it to error reporting. Body: `{ name, message, stack?, digest?, reference?, route? }`, at most 10 KB. `204` on success, `429` after 20 an hour per network |
+| `POST /api/csp-report` | Browsers, when the Content-Security-Policy blocked something | Logs and forwards the directive, the blocked origin and the route pattern. Reads both report formats, ignores browser extensions. `204`, or `429` after 20 an hour per network |
 | `POST /api/email/webhook/resend` | Resend | Bounces and complaints. Verified with the Svix signature headers |
 | `POST /api/email/webhook/generic` | Any other mail provider, or a script | `Authorization: Bearer <EMAIL_WEBHOOK_SECRET>` and `{ "type": "bounced" \| "complained", "email": "..." }` |
 
@@ -116,7 +117,9 @@ Each says what happened in words that fit where the person is.
 | `src/app/dashboard/error.tsx` | An error on a dashboard page | The same, inside the dashboard layout, with a link back to the event list |
 | `src/app/global-error.tsx` | A crash in the root layout | The same; it brings its own document, styles and messages |
 
-The shared pieces are in `src/components/layout/`: `StatusMessage` (envelope, heading, one line, actions), `StatusPage` (the frame used outside the dashboard) and `ErrorMessage` (reports the error to `/api/client-error` and offers "Try again").
+The shared pieces are in `src/components/layout/`: `StatusMessage` (envelope, heading, one line, actions), `StatusPage` (the frame used outside the dashboard) and `ErrorMessage` (reports the error to `/api/client-error`, shows the code that finds it in the log, and offers "Try again", or "Reload" when the page is older than the server).
+
+A server action that can't be reached is not an error page. `useServerCall` (`src/lib/use-server-call.ts`) turns a lost connection, or a page left open across a deploy, into an ordinary failed result, so the form stays and says what to do. Call every action through it.
 
 Two things to know before changing them:
 

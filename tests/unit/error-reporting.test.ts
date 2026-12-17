@@ -1,32 +1,43 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { routePattern } from "@/lib/route-pattern";
+import { safeError, scrubText } from "@/lib/safe-error";
 import {
   buildEvent,
   isErrorReportingEnabled,
   parseDsn,
   parseStack,
   reportError,
-  scrubText,
 } from "@/server/monitoring/error-reporting";
+import { guardConsole } from "@/server/monitoring/safe-console";
 
 // `env` is read once at import time, so tests swap the whole module to change the DSN.
 const mockEnv = vi.hoisted(() => ({
   ERROR_REPORTING_DSN: undefined as string | undefined,
+  SOURCE_COMMIT: "abc1234",
   NODE_ENV: "production",
   LOG_LEVEL: "silent",
 }));
 vi.mock("@/env", () => ({ env: mockEnv }));
 
+/** The event inside a sent envelope: header line, item header line, event line. */
+function eventIn(init: RequestInit) {
+  const [header, item, event] = String(init.body).split("\n");
+  expect(JSON.parse(header ?? "")).toHaveProperty("event_id");
+  expect(JSON.parse(item ?? "")).toMatchObject({ type: "event" });
+  return JSON.parse(event ?? "");
+}
+
 describe("parseDsn", () => {
-  it("builds the store endpoint and public key", () => {
+  it("builds the envelope endpoint and public key", () => {
     expect(parseDsn("https://abc123@errors.example.com/7")).toEqual({
-      endpoint: "https://errors.example.com/api/7/store/",
+      endpoint: "https://errors.example.com/api/7/envelope/",
       publicKey: "abc123",
     });
   });
 
   it("keeps a path prefix (GlitchTip behind a subpath)", () => {
     expect(parseDsn("https://key@example.com/glitchtip/3")?.endpoint).toBe(
-      "https://example.com/glitchtip/api/3/store/",
+      "https://example.com/glitchtip/api/3/envelope/",
     );
   });
 
@@ -50,7 +61,7 @@ describe("scrubText", () => {
 
   it("scrubs a guest credential out of a path", () => {
     const path = "/r/0198a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b.AbCdEfGhIjKlMnOpQrStUvWxYz012345";
-    expect(scrubText(path)).toBe("/r/[token].[token]");
+    expect(scrubText(path)).toBe("/r/[credential]");
   });
 });
 
@@ -70,6 +81,114 @@ describe("parseStack", () => {
   });
 });
 
+describe("parseStack in other browsers", () => {
+  it("reads Safari and Firefox frames", () => {
+    expect(parseStack("submit@https://comeby.test/_next/static/chunks/a.js:3:14\n@:1:2")).toEqual([
+      expect.objectContaining({
+        function: "submit",
+        filename: "https://comeby.test/_next/static/chunks/a.js",
+        lineno: 3,
+      }),
+    ]);
+  });
+});
+
+describe("routePattern", () => {
+  it("never keeps an invite's address, a guest's link or a reset token", () => {
+    expect(routePattern("/lina-turns-30")).toBe("/[slug]");
+    expect(routePattern("/lina-turns-30/calendar.ics?x=1")).toBe("/[slug]/calendar.ics");
+    expect(routePattern("/lina-turns-30/anything-else")).toBe("/[slug]");
+    expect(routePattern("/r/0190f3c1-1111.s3cr3t")).toBe("/r/[credential]");
+    expect(routePattern("/api/auth/reset-password/tok3n?callbackURL=/x")).toBe(
+      "/api/auth/[...all]",
+    );
+    expect(routePattern("/dashboard/events/0190f3c1/edit")).toBe("/dashboard/events/[id]/edit");
+  });
+
+  it("keeps our own pages readable", () => {
+    for (const path of ["/", "/login", "/dashboard/events/new", "/r/invalid", "/privacy"]) {
+      expect(routePattern(path)).toBe(path);
+    }
+  });
+});
+
+describe("safeError", () => {
+  it("drops the query parameters Drizzle puts in its messages, and keeps the cause", () => {
+    const cause = Object.assign(new Error('duplicate key violates "rsvps_pkey"'), {
+      name: "PostgresError",
+      code: "23505",
+      detail: "Key (email)=(omar@example.com) already exists.",
+    });
+    const error = new Error(
+      'Failed query: insert into "rsvps" values ($1, $2)\nparams: Omar,omar@example.com,\nSee you there, my love',
+      { cause },
+    );
+    const written = JSON.stringify(safeError(error));
+    expect(written).toContain("insert into");
+    expect(written).toContain("23505");
+    expect(written).not.toMatch(/Omar|omar@|my love|already exists/);
+  });
+
+  it("turns addresses inside messages and stacks into patterns", () => {
+    const error = new Error("Failed to load https://comeby.test/lina-turns-30?_rsc=1x");
+    error.stack =
+      "Error: Failed\n    at go (https://comeby.test/lina-turns-30:12:5)\n    at https://comeby.test/r/abcdefgh.ijklmnop:1:1";
+    const written = JSON.stringify(safeError(error));
+    expect(written).toContain("https://comeby.test/[slug]:12:5");
+    expect(written).not.toMatch(/lina-turns-30|ijklmnop|_rsc/);
+  });
+
+  it("keeps only the site of someone else's address", () => {
+    const { message } = safeError(new Error("Could not open https://zoom.example/j/9?pwd=abc"));
+    expect(message).toBe("Could not open https://zoom.example/…");
+  });
+
+  it("keeps the digest that links a report to the log", () => {
+    const error = Object.assign(new Error("x"), { digest: "1116651294" });
+    expect(safeError(error).digest).toBe("1116651294");
+  });
+
+  it("recognises a failed query after the class names were shortened", () => {
+    const cause = Object.assign(new Error("no such column"), {
+      name: "i",
+      severity: "ERROR",
+      code: "42703",
+    });
+    const error = safeError(new Error("Failed query: select 1\nparams: secret", { cause }));
+    expect([error.type, error.cause?.type]).toEqual(["FailedQuery", "PostgresError"]);
+  });
+
+  it("is applied to what libraries print themselves", () => {
+    const printed: unknown[][] = [];
+    const target = { error: (...args: unknown[]) => void printed.push(args), warn: () => {} };
+    guardConsole(target);
+    target.error("# SERVER_ERROR:", new Error("Failed query: select 1\nparams: omar@example.com"));
+    const text = JSON.stringify(printed);
+    expect(text).toContain("Failed query: select 1");
+    expect(text).not.toContain("omar");
+  });
+
+  it("copes with things that aren't errors", () => {
+    expect(safeError(undefined)).toEqual({
+      type: "NonError",
+      message: "Non-error value thrown",
+    });
+    expect(safeError("call +1 415 555 0123").message).toBe("call [phone]");
+  });
+});
+
+describe("grouping", () => {
+  const meta = { environment: "production", now: new Date("2026-12-17T10:00:00Z") };
+  const print = (message: string, route = "/dashboard") =>
+    buildEvent(new TypeError(message), { source: "server", route }, meta).fingerprint.join("|");
+
+  it("splits different bugs on one page, and joins one bug with changing values", () => {
+    expect(print("x is undefined")).not.toBe(print("y is not a function"));
+    expect(print('event "Picnic" has 12 guests')).toBe(print('event "Dinner" has 3 guests'));
+    expect(print("x is undefined", "/")).not.toBe(print("x is undefined"));
+  });
+});
+
 describe("buildEvent", () => {
   it("carries only the scrubbed error, route and tags", () => {
     const event = buildEvent(
@@ -81,6 +200,7 @@ describe("buildEvent", () => {
     expect(event.transaction).toBe("/[slug]");
     expect(event.exception.values[0]?.value).toBe("bad for [email]");
     expect(event.tags).toEqual({ source: "server", method: "GET" });
+    expect(event).not.toHaveProperty("release");
     expect(JSON.stringify(event)).not.toContain("lina@example.com");
   });
 });
@@ -99,7 +219,7 @@ describe("reportError", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("posts a scrubbed event to the project's store endpoint", async () => {
+  it("posts a scrubbed event to the project's envelope endpoint", async () => {
     mockEnv.ERROR_REPORTING_DSN = "https://publickey@errors.example.com/5";
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal("fetch", fetchMock);
@@ -113,12 +233,13 @@ describe("reportError", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("https://errors.example.com/api/5/store/");
+    expect(url).toBe("https://errors.example.com/api/5/envelope/");
     expect((init.headers as Record<string, string>)["x-sentry-auth"]).toContain(
       "sentry_key=publickey",
     );
-    const body = JSON.parse(init.body as string);
+    const body = eventIn(init);
     expect(body.transaction).toBe("/r/[credential]");
+    expect(body.release).toBe("abc1234");
     expect(body.exception.values[0]).toMatchObject({
       type: "TypeError",
       value: "cannot read [email]",
@@ -140,7 +261,7 @@ describe("reportError", () => {
       { source: "client", route: "/[slug]" },
     );
 
-    const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string);
+    const body = eventIn((fetchMock.mock.calls[0] as [string, RequestInit])[1]);
     expect(body.exception.values[0]).toMatchObject({ type: "TypeError", value: "x is undefined" });
     expect(body.exception.values[0].stacktrace.frames).toHaveLength(1);
   });

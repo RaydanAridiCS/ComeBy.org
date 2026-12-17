@@ -5,7 +5,7 @@ import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { fieldA11y } from "@/components/forms/field-a11y";
@@ -13,14 +13,15 @@ import { PasswordInput } from "@/components/forms/password-input";
 import { Turnstile } from "@/components/forms/turnstile";
 import { useFocusFirstInvalid } from "@/components/forms/use-focus-first-invalid";
 import { useTranslateError } from "@/components/forms/use-translate-error";
+import { useTurnstile } from "@/components/forms/use-turnstile";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { FIELD_LIMITS } from "@/config/limits";
-import { signUp } from "@/lib/auth-client";
-import { isBotCheckError, TURNSTILE_HEADER } from "@/lib/turnstile-header";
+import { authErrorKey, signUp } from "@/lib/auth-client";
+import { TURNSTILE_HEADER } from "@/lib/turnstile-header";
 import { firstRunNext, safeNext } from "../safe-next";
 import { AuthStatus, MailHint, StatusTile } from "./auth-status";
 import { GoogleButton } from "./google-button";
@@ -46,8 +47,7 @@ export function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | un
   const afterConfirm = firstRunNext(requested);
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const onToken = useCallback((token: string | null) => setTurnstileToken(token), []);
+  const turnstile = useTurnstile(turnstileSiteKey);
   const formRef = useRef<HTMLFormElement>(null);
   const focusFirstInvalid = useFocusFirstInvalid(formRef);
   const form = useForm<SignupValues>({
@@ -67,6 +67,7 @@ export function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | un
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
+    const turnstileToken = await turnstile.take();
     const { error } = await signUp.email({
       ...values,
       callbackURL: afterConfirm,
@@ -80,11 +81,8 @@ export function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | un
       setFormError(t("emailTaken"));
       // The button was disabled while sending, which drops focus: put it where the fix is.
       form.setFocus("email", { shouldSelect: true });
-    } else if (isBotCheckError(error.code))
-      setFormError(translateError("errors.bot_check_failed") ?? null);
-    else if (error.code === "TOO_MANY_SIGNUPS") setFormError(t("tooManySignups"));
-    else if (error.status === 429) setFormError(translateError("errors.rate_limited") ?? null);
-    else setFormError(translateError("errors.generic") ?? null);
+    } else if (error.code === "TOO_MANY_SIGNUPS") setFormError(t("tooManySignups"));
+    else setFormError(translateError(authErrorKey(error)) ?? null);
   }, focusFirstInvalid);
 
   if (sentTo) {
@@ -169,7 +167,7 @@ export function SignupForm({ turnstileSiteKey }: { turnstileSiteKey: string | un
           )}
         </Field>
       </FieldGroup>
-      <Turnstile siteKey={turnstileSiteKey} onToken={onToken} />
+      <Turnstile {...turnstile.widget} />
       <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? <Spinner /> : null}
         {t("signUpButton")}

@@ -2,8 +2,10 @@ import "server-only";
 
 import { render } from "react-email";
 import type { RenderableEmail } from "@/emails/templates";
+import { logger } from "@/lib/logger";
 import type { EmailAttachment } from "../adapters/email";
 import type { JobQueue } from "../jobs/types";
+import { reportError } from "../monitoring/error-reporting";
 import {
   type UnsubscribeScope,
   unsubscribeOneClickUrl,
@@ -64,4 +66,20 @@ export async function queueEmail(
         }
       : {}),
   });
+}
+
+/**
+ * Queues an email about something that is already saved. A failure is logged and reported but
+ * not thrown: telling a guest "something went wrong" when their answer went through makes them
+ * answer again. Returns whether the email is on its way, so the page doesn't promise it.
+ */
+export async function queueFollowUpEmail(...args: Parameters<typeof queueEmail>): Promise<boolean> {
+  try {
+    await queueEmail(...args);
+    return true;
+  } catch (error) {
+    logger.error({ err: error }, "Could not queue a follow-up email");
+    void reportError(error, { source: "server", action: "queueFollowUpEmail" });
+    return false;
+  }
 }

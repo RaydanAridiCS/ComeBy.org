@@ -8,6 +8,7 @@ import { LocalTime } from "@/components/local-time";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/result";
+import { useServerCall } from "@/lib/use-server-call";
 import { revokeOtherSessionsAction, revokeSessionAction } from "../actions";
 
 export type SessionRow = {
@@ -22,11 +23,12 @@ export type SessionRow = {
 /** Where the account is signed in, with a way to end any session. */
 export function SessionsSettings({ sessions }: { sessions: SessionRow[] }) {
   const t = useTranslations("settings");
+  const call = useServerCall();
   const [pending, startTransition] = useTransition();
 
   const run = (work: () => Promise<ActionResult>, done: string) =>
     startTransition(async () => {
-      const result = await work();
+      const result = await call(work);
       if (result.ok) toast.success(done);
       else toast.error(result.error.message);
     });

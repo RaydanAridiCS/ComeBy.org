@@ -37,7 +37,7 @@ export const LIMITS = {
   /** Delete or download requests per guest response per hour. */
   guestDataRequestsPerHour: 10,
   /** New host accounts from the same network per day. */
-  signupsPerNetworkPerDay: 3,
+  signupsPerNetworkPerDay: 20,
   /** Reports before an event is automatically hidden for review. */
   reportsBeforeAutoHide: 3,
   /** Days after an event ends before guests' phone numbers and emails are deleted. */

@@ -27,6 +27,25 @@ test("every response carries a Content-Security-Policy and the other security he
   expect(csp).toContain("object-src 'none'");
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response.headers()["x-frame-options"]).toBe("DENY");
+  expect(response.headers()["cross-origin-opener-policy"]).toBe("same-origin");
+  expect(csp).toContain("report-uri /api/csp-report");
+
+  // Private data can't be loaded by another site; pages and images still can (mail, previews).
+  const api = await request.get("/api/health");
+  expect(api.headers()["cross-origin-resource-policy"]).toBe("same-origin");
+  expect(response.headers()["cross-origin-resource-policy"]).toBeUndefined();
+});
+
+test("www. redirects to the one address the site lives at", async ({ request, baseURL }) => {
+  const url = new URL(baseURL ?? "http://localhost:3000");
+  const response = await request.get("/login?next=/dashboard", {
+    headers: { host: `www.${url.host}` },
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(308);
+  expect(decodeURIComponent(response.headers().location ?? "")).toBe(
+    `${url.origin}/login?next=/dashboard`,
+  );
 });
 
 test("public and auth pages run without CSP violations", async ({ page }) => {

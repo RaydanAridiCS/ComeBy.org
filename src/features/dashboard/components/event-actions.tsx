@@ -33,16 +33,19 @@ import {
   duplicateEventAction,
   setRsvpClosedAction,
 } from "@/features/events/actions";
+import type { ActionResult } from "@/lib/result";
+import { useServerCall } from "@/lib/use-server-call";
 import type { DashboardData } from "../dto";
 
 /** Copies the event and opens the copy's edit form, where the host picks the new date. */
 function useDuplicate(eventId: string) {
   const t = useTranslations("eventDashboard");
+  const call = useServerCall();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const duplicate = () =>
     startTransition(async () => {
-      const result = await duplicateEventAction(eventId);
+      const result = await call(() => duplicateEventAction(eventId));
       if (!result.ok) return void toast.error(result.error.message);
       toast.success(t("duplicated"));
       router.push(`/dashboard/events/${result.data.id}/edit`, { transitionTypes: NAV_FORWARD });
@@ -66,6 +69,7 @@ export function DuplicateButton({ eventId, disabled, children, ...props }: Actio
 
 export function ReopenRsvpsButton({ eventId, disabled, children, ...props }: ActionButtonProps) {
   const t = useTranslations();
+  const call = useServerCall();
   const [pending, startTransition] = useTransition();
   return (
     <Button
@@ -73,9 +77,9 @@ export function ReopenRsvpsButton({ eventId, disabled, children, ...props }: Act
       disabled={disabled || pending}
       onClick={() =>
         startTransition(async () => {
-          const result = await setRsvpClosedAction(eventId, false);
+          const result = await call(() => setRsvpClosedAction(eventId, false));
           if (result.ok) toast.success(t("eventDashboard.rsvpsReopened"));
-          else toast.error(result.error?.message ?? t("common.somethingWentWrong"));
+          else toast.error(result.error.message);
         })
       }
     >
@@ -86,6 +90,7 @@ export function ReopenRsvpsButton({ eventId, disabled, children, ...props }: Act
 
 export function EventActions({ event }: { event: DashboardData["event"] }) {
   const t = useTranslations();
+  const call = useServerCall();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { pending: duplicating, duplicate } = useDuplicate(event.id);
@@ -94,14 +99,11 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
   // The dialogs open from the menu, so focus comes back to the menu button.
   const moreRef = useRef<HTMLButtonElement>(null);
 
-  const run = (
-    work: () => Promise<{ ok: boolean; error?: { message: string } }>,
-    success: string,
-  ) =>
+  const run = (work: () => Promise<ActionResult>, success: string) =>
     startTransition(async () => {
-      const result = await work();
+      const result = await call(work);
       if (result.ok) toast.success(success);
-      else toast.error(result.error?.message ?? t("common.somethingWentWrong"));
+      else toast.error(result.error.message);
     });
 
   // A cancelled or ended event can't be edited into something useful: starting the next one
@@ -205,7 +207,9 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
         confirmLabel={t("eventDashboard.cancelConfirm")}
         returnFocusTo={() => moreRef.current}
         onConfirm={async () => {
-          const result = await cancelEventAction({ eventId: event.id, message: cancelMessage });
+          const result = await call(() =>
+            cancelEventAction({ eventId: event.id, message: cancelMessage }),
+          );
           if (result.ok) {
             toast.success(t("eventDashboard.cancelled"));
             setCancelMessage("");
@@ -233,7 +237,7 @@ export function EventActions({ event }: { event: DashboardData["event"] }) {
         confirmLabel={t("eventDashboard.deleteConfirm")}
         returnFocusTo={() => moreRef.current}
         onConfirm={async () => {
-          const result = await deleteEventAction(event.id);
+          const result = await call(() => deleteEventAction(event.id));
           if (result.ok) {
             toast.success(t("eventDashboard.deleted"));
             router.replace("/dashboard", { transitionTypes: NAV_BACK });

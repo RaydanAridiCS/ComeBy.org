@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  isErrorReportingEnabled,
-  reportError,
-  scrubText,
-} from "@/server/monitoring/error-reporting";
+import { logger } from "@/lib/logger";
+import { routePattern } from "@/lib/route-pattern";
+import { reportError } from "@/server/monitoring/error-reporting";
 import { repositories } from "@/server/repositories";
 import { networkFingerprint } from "@/server/security/request-info";
 import { HOUR_MS } from "@/server/services/deps";
@@ -17,13 +15,15 @@ const bodySchema = z.object({
   message: z.string().max(1000),
   stack: z.string().max(6000).optional(),
   digest: z.string().max(100).optional(),
+  reference: z
+    .string()
+    .regex(/^[A-Za-z0-9@_]{4,100}$/)
+    .optional(),
   route: z.string().max(300).optional(),
 });
 
-/** Receives browser errors from error boundaries and forwards them to error reporting. */
+/** Receives browser errors, logs them and forwards them to error reporting. */
 export async function POST(request: Request) {
-  if (!isErrorReportingEnabled()) return new NextResponse(null, { status: 204 });
-
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return new NextResponse(null, { status: 413 });
 
@@ -43,11 +43,11 @@ export async function POST(request: Request) {
   );
   if (hits > REPORTS_PER_NETWORK_PER_HOUR) return new NextResponse(null, { status: 429 });
 
-  const { name, message, stack, digest, route } = parsed.data;
-  await reportError(
-    { name, message, stack },
-    // Invite links like /r/<secret> are credentials; scrub anything token-like from the path.
-    { source: "client", route: route ? scrubText(route).slice(0, 200) : undefined, digest },
-  );
+  const { name, message, stack, digest, reference, route } = parsed.data;
+  // The address is only ever turned into a pattern here: `/lina-turns-30` becomes `/[slug]`.
+  const pattern = route?.startsWith("/") ? routePattern(route) : undefined;
+  const err = { name, message, stack };
+  logger.warn({ err, route: pattern, digest, reference }, "Browser error");
+  await reportError(err, { source: "client", route: pattern, digest, reference });
   return new NextResponse(null, { status: 204 });
 }

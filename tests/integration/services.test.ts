@@ -173,7 +173,10 @@ describe("event service on a real database", () => {
     }
     await expect(
       service.create(host.id, eventFormValues({ slug: "burst-x" })),
-    ).rejects.toMatchObject({ code: "rate_limited" });
+    ).rejects.toMatchObject({
+      code: "limit_reached",
+      params: { limit: "eventCreationsPerHostPerHour" },
+    });
     await expect(
       service.create(other.id, eventFormValues({ slug: "other-host" })),
     ).resolves.toBeTruthy();

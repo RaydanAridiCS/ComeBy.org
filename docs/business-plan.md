@@ -231,7 +231,7 @@ These limits keep Comeby free, fast and safe from abuse, so one person or bot ca
 | Instant response alert emails per host per day | **50**, after which alerts switch to a daily summary for the rest of the day |
 | Responses from the same device to the same event | **5 per hour** (stops spam submissions) |
 | New events one host can create per hour | **5** (stops scripted event creation) |
-| New host accounts from the same network per day | **3** |
+| New host accounts from the same network per day | **20** (a dorm, an office or a mobile carrier can share one network) |
 | Reports before an event is automatically hidden for review | **3** |
 | Whole-account data downloads per host per day | **5** |
 | Download or delete requests per guest response per hour | **10** |

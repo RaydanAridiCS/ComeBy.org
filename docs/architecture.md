@@ -37,7 +37,7 @@ src/
     jobs/              pg-boss queue, job types, worker registration
     auth/              Better Auth configuration, session helpers, admin policy
     security/          Hashing, client IP, Turnstile, unsubscribe tokens, webhook signatures
-    monitoring/        Error reporting to a Sentry-compatible server
+    monitoring/        Error reporting to a Sentry-compatible server, log clean-up
     actions/           `runAction`: turns errors into translated results
   db/                  Drizzle schema, client and migration runner
   emails/              React Email templates

@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { useTranslateError } from "@/components/forms/use-translate-error";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { env } from "@/env";
-import { signIn } from "@/lib/auth-client";
+import { authErrorKey, signIn } from "@/lib/auth-client";
 
 function GoogleIcon() {
   return (
@@ -37,7 +38,9 @@ function GoogleIcon() {
 export function GoogleButton({ next, newUserNext }: { next: string; newUserNext: string }) {
   const t = useTranslations("auth");
   const tCommon = useTranslations("common");
+  const translateError = useTranslateError();
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   if (!env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED) return null;
 
   return (
@@ -50,16 +53,26 @@ export function GoogleButton({ next, newUserNext }: { next: string; newUserNext:
         disabled={pending}
         onClick={async () => {
           setPending(true);
-          await signIn.social({
+          setError(null);
+          const { error } = await signIn.social({
             provider: "google",
             callbackURL: next,
             newUserCallbackURL: newUserNext,
           });
+          // On success the browser is already leaving for Google; keep the spinner.
+          if (!error) return;
+          setPending(false);
+          setError(translateError(authErrorKey(error)) ?? null);
         }}
       >
         {pending ? <Spinner /> : <GoogleIcon />}
         {t("continueWithGoogle")}
       </Button>
+      {error ? (
+        <p role="alert" className="text-center text-destructive text-sm">
+          {error}
+        </p>
+      ) : null}
       <div className="flex items-center gap-3 text-muted-foreground text-xs uppercase">
         <span className="h-px flex-1 bg-border" />
         <span>{tCommon("or")}</span>

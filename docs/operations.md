@@ -36,7 +36,7 @@ The app writes JSON lines to stdout (pino); read them in Coolify. Every line has
 
 - `LOG_LEVEL` sets the detail (`info` by default).
 - Fields named `email`, `phone`, `password` and `token` are replaced with `[redacted]`, at the top level and one level down. Do not log personal data under other names.
-- Server errors are logged as `Request error` with the route pattern and method. Failed jobs are logged as `Job failed` with the job name.
+- Server errors are logged as `Request error` with the route pattern and method. Server actions that fail unexpectedly are logged as `Unexpected error in server action` with the action's name and the code the person saw. Browser errors are logged as `Browser error`. Failed jobs are logged as `Job failed` with the job name.
 
 Lines worth knowing:
 
@@ -51,7 +51,20 @@ Lines worth knowing:
 
 ## Error reporting
 
-Set `ERROR_REPORTING_DSN` to a Sentry-compatible project. Server errors, failed jobs and browser errors are then reported with the error type, a scrubbed message, the route pattern and a few tags. Request bodies, headers, cookies, query strings and user data are never sent ([ADR 0008](adr/0008-error-reporting-without-sdk.md)).
+Set `ERROR_REPORTING_DSN` to a Sentry-compatible project. These are then reported, with the error type, a scrubbed message, the route pattern and a few tags:
+
+| Source | What |
+|---|---|
+| `server` | Errors while rendering a page or answering a request, unexpected errors in a server action (tagged with the action's name), failures inside the sign-in service, and a failed start |
+| `job` | Failed background jobs and problems with the queue itself |
+| `client` | Errors in the browser: broken pages, click handlers and promises. Lost connections and browser extensions are left out |
+| `csp` | Something the Content-Security-Policy blocked, at warning level. If it names your own image host, `S3_PUBLIC_URL` was missing when the image was built |
+
+ Request bodies, headers, cookies, query strings and user data are never sent ([ADR 0008](adr/0008-error-reporting-without-sdk.md)).
+
+**Finding one error.** The error page and the "something went wrong" message show a code. Search the logs for it (`reference` or `digest`), or search Sentry for `reference:K7F4QX` or `digest:1116651294`.
+
+Reports are grouped by what went wrong and where, so two bugs on one page are two issues and the same bug after a deploy stays one. Set `SOURCE_COMMIT` to see which version an error came from.
 
 Reports are capped at 30 per minute per process, so a crash loop shows up as one busy issue rather than a flood. Without a DSN, errors are only in the logs.
 
@@ -64,7 +77,7 @@ Reports are capped at 30 per minute per process, so a crash loop shows up as one
 5. In Sentry, under **Alerts**, keep the default "new issue" alert, sent by email.
 6. Do the live check in [security.md](security.md#known-limits): a forced server error and a forced job failure, and look at what arrived.
 
-The app posts to the older `/api/<project>/store/` endpoint, which Sentry treats as legacy (its SDKs send "envelopes" instead). It hasn't been tried against Sentry yet. If a test report never arrives and the logs show `Error report was rejected` with a 4xx status, that endpoint is the first thing to suspect. Moving `src/server/monitoring/error-reporting.ts` to the envelope endpoint is a small change.
+The app posts to `/api/<project>/envelope/`, the endpoint Sentry's own SDKs use. It has been tested against a local stand-in, not against Sentry itself yet. If a test report never arrives, look in the logs for `Error report was rejected` and its status.
 
 ## Backups
 

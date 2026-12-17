@@ -21,7 +21,7 @@ const pushSubscriptionSchema = z.object({
 });
 
 export async function updateSettingsAction(input: unknown): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("updateSettings", async () => {
     const user = await requireUser();
     await repositories.userSettings.upsert(user.id, settingsSchema.parse(input));
     refresh();
@@ -30,7 +30,7 @@ export async function updateSettingsAction(input: unknown): Promise<ActionResult
 }
 
 export async function savePushSubscriptionAction(input: unknown): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("savePushSubscription", async () => {
     const user = await requireUser();
     const subscription = pushSubscriptionSchema.parse(input);
     await repositories.pushSubscriptions.upsert({
@@ -45,7 +45,7 @@ export async function savePushSubscriptionAction(input: unknown): Promise<Action
 }
 
 export async function removePushSubscriptionAction(endpoint: string): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("removePushSubscription", async () => {
     await requireUser();
     await repositories.pushSubscriptions.deleteByEndpoint(z.url().parse(endpoint));
     return undefined;
@@ -57,7 +57,7 @@ export async function removePushSubscriptionAction(endpoint: string): Promise<Ac
  * themselves never reach the browser.
  */
 export async function revokeSessionAction(sessionId: string): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("revokeSession", async () => {
     await requireUser();
     const id = z.string().min(1).max(200).parse(sessionId);
     const requestHeaders = await headers();
@@ -71,7 +71,7 @@ export async function revokeSessionAction(sessionId: string): Promise<ActionResu
 }
 
 export async function revokeOtherSessionsAction(): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("revokeOtherSessions", async () => {
     await requireUser();
     await auth.api.revokeOtherSessions({ headers: await headers() });
     refresh();

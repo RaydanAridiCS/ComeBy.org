@@ -53,6 +53,8 @@ export const env = createEnv({
 
     /** Sentry-compatible DSN (Sentry or self-hosted GlitchTip). Error reporting is off when unset. */
     ERROR_REPORTING_DSN: z.url().optional(),
+    /** The commit being run, so a report says which version it came from. Coolify sets it. */
+    SOURCE_COMMIT: z.string().max(64).optional(),
 
     JOBS_ENABLED: booleanString.default(true),
   },

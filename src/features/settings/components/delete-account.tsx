@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
+import { authClient, authErrorKey } from "@/lib/auth-client";
 
 export function DeleteAccount() {
   const t = useTranslations();
@@ -31,7 +31,7 @@ export function DeleteAccount() {
       confirmDisabled={confirmation.trim() !== word}
       onConfirm={async () => {
         const { error } = await authClient.deleteUser();
-        if (error) return { ok: false, message: t("common.somethingWentWrong") };
+        if (error) return { ok: false, message: t(authErrorKey(error) as "errors.generic") };
         toast.success(t("settings.deleted"));
         router.replace("/");
         router.refresh();

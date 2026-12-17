@@ -12,7 +12,7 @@ Use Better Auth (`src/server/auth/auth.ts`) with the Drizzle adapter, storing us
 - Google sign-in is enabled only when its two variables are set, and is linked to an existing account with the same address.
 - Sessions last 30 days. The signed-cookie session cache is left **off**, so every request looks the session up in the database.
 - Changing email takes two steps: the current address approves, then the new one is verified.
-- Better Auth's rate limiter is on, with stricter per-minute rules for sign-in, sign-up, password reset and email changes. A separate hook limits new accounts to 3 per network per day using our own `rate_limits` table.
+- Better Auth's rate limiter is on, with stricter per-minute rules for sign-in, sign-up, password reset and email changes. A separate hook limits new accounts to 20 per network per day using our own `rate_limits` table.
 - The captcha plugin puts Cloudflare Turnstile on sign-up and password reset when Turnstile is configured.
 
 ## Consequences

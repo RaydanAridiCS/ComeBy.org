@@ -3,6 +3,8 @@
 import { CalendarDays, LogOut, MessageSquareText, Settings, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { useTranslateError } from "@/components/forms/use-translate-error";
 import { GuardedLink, useNavigationGuard } from "@/components/navigation/navigation-guard";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { signOut } from "@/lib/auth-client";
+import { authErrorKey, signOut } from "@/lib/auth-client";
 import { feedbackHref } from "@/lib/feedback";
 
 function initials(name: string): string {
@@ -40,6 +42,7 @@ export function UserMenuClient({
   showAdmin: boolean;
 }) {
   const t = useTranslations("nav");
+  const translateError = useTranslateError();
   const router = useRouter();
   const guard = useNavigationGuard();
 
@@ -92,7 +95,9 @@ export function UserMenuClient({
         <DropdownMenuItem
           onSelect={() =>
             guard.attempt(async () => {
-              await signOut();
+              const { error } = await signOut();
+              // Leaving now would look signed out on a device that still isn't.
+              if (error) return void toast.error(translateError(authErrorKey(error)));
               router.replace("/");
               router.refresh();
             })

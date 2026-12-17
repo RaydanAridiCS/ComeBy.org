@@ -18,6 +18,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Toaster } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { FIELD_LIMITS } from "@/config/limits";
+import { useServerCall } from "@/lib/use-server-call";
 import { reportEventAction } from "../actions";
 
 const REASONS = ["spam", "scam", "inappropriate", "other"] as const;
@@ -32,6 +33,7 @@ export function ReportDialog({
   defaultOpen?: boolean;
 }) {
   const t = useTranslations("report");
+  const call = useServerCall();
   const [open, setOpen] = useState(defaultOpen);
   const [reason, setReason] = useState<Reason>("spam");
   const [details, setDetails] = useState("");
@@ -83,7 +85,7 @@ export function ReportDialog({
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {
-                  const result = await reportEventAction({ eventId, reason, details });
+                  const result = await call(() => reportEventAction({ eventId, reason, details }));
                   if (!result.ok) return void toast.error(result.error.message);
                   toast.success(t("thanks"));
                   setOpen(false);

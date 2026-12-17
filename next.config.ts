@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
-import { buildCsp, originOf } from "./src/config/csp";
+import { buildCsp, CSP_REPORT_GROUP, CSP_REPORT_PATH, originOf } from "./src/config/csp";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -21,12 +21,25 @@ const contentSecurityPolicy = buildCsp({
 
 const securityHeaders = [
   { key: cspHeaderName, value: contentSecurityPolicy },
+  { key: "Reporting-Endpoints", value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"` },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  {
+    key: "Permissions-Policy",
+    value:
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=()",
+  },
+  // No other site can keep a handle on a Comeby window it opened.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
+
+// Responses that carry someone's data: other sites can't load them as a subresource. Pages and
+// images stay loadable, because mail apps and link previews embed them.
+const privateSources = ["/api/:path*", "/dashboard/:path*", "/admin", "/r/:path*"];
+
+const appUrl = new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
 
 const nextConfig: NextConfig = {
   // Self-contained server output for the Docker image (see Dockerfile).
@@ -63,9 +76,26 @@ const nextConfig: NextConfig = {
       : [],
     localPatterns: [{ pathname: "/uploads/**" }, { pathname: "/**" }],
   },
+  // One address for the site: search engines would index `www.` as a copy, and a session made
+  // on one host doesn't exist on the other.
+  async redirects() {
+    if (appUrl.hostname.startsWith("www.")) return [];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: `www.${appUrl.hostname.replaceAll(".", "\\.")}` }],
+        destination: `${appUrl.origin}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      ...privateSources.map((source) => ({
+        source,
+        headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }],
+      })),
       {
         source: "/sw.js",
         headers: [

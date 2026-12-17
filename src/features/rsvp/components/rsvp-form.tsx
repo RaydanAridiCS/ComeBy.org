@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import {
   type FormEvent,
   type ReactNode,
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -26,9 +25,11 @@ import { fieldA11y } from "@/components/forms/field-a11y";
 import { useFocusFirstInvalid } from "@/components/forms/use-focus-first-invalid";
 import { useRovingRadio } from "@/components/forms/use-roving-radio";
 import { useTranslateError } from "@/components/forms/use-translate-error";
+import { useTurnstile } from "@/components/forms/use-turnstile";
 import { Spinner } from "@/components/ui/spinner";
 import { LIMITS } from "@/config/limits";
 import type { CustomQuestion } from "@/db/schema";
+import { useServerCall } from "@/lib/use-server-call";
 import { cn } from "@/lib/utils";
 import { submitRsvpAction } from "../actions";
 import type { RsvpFormInput, RsvpStatusValue } from "../schema";
@@ -166,6 +167,7 @@ function focusableOption(group: HTMLElement | null) {
 /** The guest's response form: tap a status, type a name, done. */
 export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }: Props) {
   const t = useTranslations("rsvp");
+  const call = useServerCall();
   const tCommon = useTranslations("common");
   const translateError = useTranslateError();
   const plusLabelId = useId();
@@ -179,7 +181,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
   // The response as the server has it: from an earlier visit, or the one just sent.
   const [saved, setSaved] = useState<SavedResponse | null>(existing);
   const [formError, setFormError] = useState<string | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstile = useTurnstile(turnstileSiteKey);
   const [country] = useState(guessCountry);
   // The optional fields start closed, unless an earlier answer filled one in.
   const [moreOpen, setMoreOpen] = useState(() =>
@@ -193,7 +195,6 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
           )),
     ),
   );
-  const onToken = useCallback((token: string | null) => setTurnstileToken(token), []);
 
   const form = useForm<RsvpFormInput>({
     resolver: lazyResolver,
@@ -289,11 +290,10 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
   const send = (values: RsvpFormInput) => {
     setFormError(null);
     startTransition(async () => {
-      const result = await submitRsvpAction({
-        eventId: settings.eventId,
-        values,
-        turnstileToken: turnstileToken ?? undefined,
-      });
+      const turnstileToken = (await turnstile.take()) ?? undefined;
+      const result = await call(() =>
+        submitRsvpAction({ eventId: settings.eventId, values, turnstileToken }),
+      );
       if (!result.ok) {
         for (const [path, message] of Object.entries(result.error.fieldErrors ?? {})) {
           setError(path.replace(/^values\./, "") as FieldPath<RsvpFormInput>, { message });
@@ -639,7 +639,7 @@ export function RsvpForm({ settings, existing, turnstileSiteKey, afterSuccess }:
                 </div>
               </details>
 
-              <Turnstile siteKey={turnstileSiteKey} onToken={onToken} />
+              <Turnstile {...turnstile.widget} />
 
               {formError ? (
                 <p

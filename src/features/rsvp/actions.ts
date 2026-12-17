@@ -15,7 +15,7 @@ import { hmac } from "@/server/security/crypto";
 import { networkFingerprint } from "@/server/security/request-info";
 import { verifyTurnstileToken } from "@/server/security/turnstile";
 import { reportService, repositories, rsvpService } from "@/server/services";
-import { queueEmail } from "@/server/services/email.service";
+import { queueFollowUpEmail } from "@/server/services/email.service";
 import { locationLabel } from "@/server/services/notification.service";
 import { formatCredential } from "@/server/services/rsvp.service";
 import { eventCacheTag } from "../events/queries";
@@ -25,7 +25,7 @@ import { reportSchema, submitRsvpSchema } from "./schema";
 export async function submitRsvpAction(
   input: unknown,
 ): Promise<ActionResult<{ status: string; created: boolean; emailed: boolean }>> {
-  return runAction(async () => {
+  return runAction("submitRsvp", async () => {
     const { eventId, values, turnstileToken } = submitRsvpSchema.parse(input);
     if (!(await verifyTurnstileToken(turnstileToken))) throw new AppError("bot_check_failed");
 
@@ -39,10 +39,11 @@ export async function submitRsvpAction(
     // Email a confirmation with a private edit link when the guest leaves (or changes) an email.
     const email = result.rsvp.email;
     const shouldEmail = Boolean(email) && (result.created || previous?.email !== email);
+    let emailed = false;
     if (email && shouldEmail) {
       const event = await repositories.events.findById(eventId);
       if (event) {
-        await queueEmail(
+        emailed = await queueFollowUpEmail(
           jobQueue,
           email,
           rsvpConfirmation({
@@ -64,13 +65,13 @@ export async function submitRsvpAction(
     }
 
     refresh();
-    return { status: result.rsvp.status, created: result.created, emailed: shouldEmail };
+    return { status: result.rsvp.status, created: result.created, emailed };
   });
 }
 
 /** A guest deletes their own response, then gets a short confirmation email if they left one. */
 export async function deleteMyResponseAction(eventId: string): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("deleteMyResponse", async () => {
     const id = z.uuid().parse(eventId);
     const credential = await readRsvpCredential(id);
     const { email } = await rsvpService.deleteByGuest({ eventId: id, credential });
@@ -78,7 +79,7 @@ export async function deleteMyResponseAction(eventId: string): Promise<ActionRes
 
     const event = await repositories.events.findById(id);
     if (email && event) {
-      await queueEmail(jobQueue, email, rsvpDeleted({ eventTitle: event.title }));
+      await queueFollowUpEmail(jobQueue, email, rsvpDeleted({ eventTitle: event.title }));
     }
     updateTag(eventCacheTag(id));
     refresh();
@@ -87,7 +88,7 @@ export async function deleteMyResponseAction(eventId: string): Promise<ActionRes
 }
 
 export async function reportEventAction(input: unknown): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("reportEvent", async () => {
     const { eventId, reason, details } = reportSchema.parse(input);
     await reportService.report({
       eventId,

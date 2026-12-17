@@ -1,32 +1,41 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { LIMITS } from "@/config/limits";
+import { useServerCall } from "@/lib/use-server-call";
 import { updateSettingsAction } from "../actions";
 
 type Mode = "instant" | "daily" | "off";
 
 export function EmailAlertSettings({ initial }: { initial: Mode }) {
   const t = useTranslations("settings");
+  const call = useServerCall();
   const [pending, startTransition] = useTransition();
+  const [mode, setMode] = useState(initial);
+
+  const save = (next: Mode) => {
+    const before = mode;
+    setMode(next);
+    startTransition(async () => {
+      const result = await call(() => updateSettingsAction({ emailAlerts: next }));
+      if (result.ok) return void toast.success(t("saved"));
+      // The choice on screen is always the one that is saved.
+      setMode(before);
+      toast.error(result.error.message);
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3">
       <p className="font-medium text-sm">{t("emailAlerts")}</p>
       <RadioGroup
         className="grid gap-2 sm:grid-cols-3"
-        defaultValue={initial}
+        value={mode}
         disabled={pending}
-        onValueChange={(value) =>
-          startTransition(async () => {
-            const result = await updateSettingsAction({ emailAlerts: value as Mode });
-            if (result.ok) toast.success(t("saved"));
-            else toast.error(result.error.message);
-          })
-        }
+        onValueChange={(value) => save(value as Mode)}
       >
         {(
           [

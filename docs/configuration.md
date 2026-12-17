@@ -78,15 +78,16 @@ The full email system is described in [email.md](email.md). In short: guest emai
 
 ## Security headers
 
-Every response carries a Content-Security-Policy built in `src/config/csp.ts`. It allows only Cloudflare Turnstile, your Umami host and your public file bucket (`S3_PUBLIC_URL`) beyond the app itself. Set `CSP_REPORT_ONLY=1` **when building** to switch it to report-only mode (violations show in the browser console but nothing is blocked), handy when trying a new third-party service. It has no effect on an image that is already built.
+Every response carries a Content-Security-Policy built in `src/config/csp.ts`. It allows only Cloudflare Turnstile, your Umami host and your public file bucket (`S3_PUBLIC_URL`) beyond the app itself. Set `CSP_REPORT_ONLY=1` **when building** to switch it to report-only mode (violations show in the browser console and are reported, but nothing is blocked), handy when trying a new third-party service. It has no effect on an image that is already built.
 
 ## Error reporting
 
 | Variable | Notes |
 |---|---|
 | `ERROR_REPORTING_DSN` | Sentry-compatible DSN, e.g. from a self-hosted GlitchTip project (`https://<key>@errors.example.com/<project>`). Reporting is off when unset. |
+| `SOURCE_COMMIT` | The commit being run, sent as the release. Optional. Coolify gives it to the running container by itself; elsewhere set it at run time (no rebuild needed) |
 
-Server, background-job and browser errors are sent to this DSN over plain HTTP (no SDK). Only the error type, a scrubbed message (emails, phone numbers and token-like strings removed), the route pattern such as `/[slug]`, and a few tags are sent. Never request bodies, headers, cookies, query strings or user data. Outgoing reports are capped at 30 per minute per process, and browser reports at 20 per hour per network.
+Server, background-job and browser errors, and Content-Security-Policy violations, are sent to this DSN over plain HTTP (no SDK). Only the error type, a scrubbed message (query parameters, emails, phone numbers, addresses and token-like strings removed), the route pattern such as `/[slug]`, and a few tags are sent. Never request bodies, headers, cookies, query strings or user data. Outgoing reports are capped at 30 per minute per process, and browser reports at 20 per hour per network.
 
 ## Docker compose
 

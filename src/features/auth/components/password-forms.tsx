@@ -5,7 +5,7 @@ import { KeyRound, MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { LostEnvelope } from "@/components/brand/lost-envelope";
@@ -14,12 +14,13 @@ import { PasswordInput } from "@/components/forms/password-input";
 import { Turnstile } from "@/components/forms/turnstile";
 import { useFocusFirstInvalid } from "@/components/forms/use-focus-first-invalid";
 import { useTranslateError } from "@/components/forms/use-translate-error";
+import { useTurnstile } from "@/components/forms/use-turnstile";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { authClient } from "@/lib/auth-client";
-import { isBotCheckError, TURNSTILE_HEADER } from "@/lib/turnstile-header";
+import { authClient, authErrorKey } from "@/lib/auth-client";
+import { TURNSTILE_HEADER } from "@/lib/turnstile-header";
 import { AuthStatus, MailHint, StatusTile } from "./auth-status";
 import { ResendButton } from "./resend-verification";
 
@@ -37,10 +38,7 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: str
   const t = useTranslations("auth");
   const translateError = useTranslateError();
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  // A bot-check token works once: each send gets a fresh widget, and with it a fresh token.
-  const [widget, setWidget] = useState(0);
-  const onToken = useCallback((token: string | null) => setTurnstileToken(token), []);
+  const turnstile = useTurnstile(turnstileSiteKey);
   const formRef = useRef<HTMLFormElement>(null);
   const focusFirstInvalid = useFocusFirstInvalid(formRef);
   const form = useForm<z.infer<typeof forgotSchema>>({
@@ -50,15 +48,14 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: str
   });
 
   const onSubmit = form.handleSubmit(async ({ email }) => {
-    const { error } = await requestReset(email, turnstileToken);
-    if (isBotCheckError(error?.code)) {
-      form.setError("email", { message: "errors.bot_check_failed" });
+    const { error } = await requestReset(email, await turnstile.take());
+    // The server answers the same whether or not the address has an account, so an error here
+    // says nothing about it: it is the bot check, a limit, or a lost connection.
+    if (error) {
+      form.setError("email", { message: authErrorKey(error) });
       focusFirstInvalid();
       return;
     }
-    // Always the same screen, so nobody can probe which emails have accounts.
-    setTurnstileToken(null);
-    setWidget((current) => current + 1);
     setSentTo(email);
   }, focusFirstInvalid);
 
@@ -70,16 +67,8 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: str
         body={t("forgotSentBody", { email: sentTo })}
       >
         <MailHint>{t("checkEmailHint")}</MailHint>
-        <Turnstile key={widget} siteKey={turnstileSiteKey} onToken={onToken} />
-        <ResendButton
-          disabled={Boolean(turnstileSiteKey) && !turnstileToken}
-          send={async () => {
-            const result = await requestReset(sentTo, turnstileToken);
-            setTurnstileToken(null);
-            setWidget((current) => current + 1);
-            return result;
-          }}
-        />
+        <Turnstile {...turnstile.widget} />
+        <ResendButton send={async () => requestReset(sentTo, await turnstile.take())} />
         <Button asChild size="lg" variant="outline" className="mt-2 w-full">
           <Link href="/login">{t("backToSignIn")}</Link>
         </Button>
@@ -108,7 +97,7 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey: str
         />
         <FieldError id={email.errorId}>{translateError(errors.email?.message)}</FieldError>
       </Field>
-      <Turnstile key={widget} siteKey={turnstileSiteKey} onToken={onToken} />
+      <Turnstile {...turnstile.widget} />
       <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
         {isSubmitting ? <Spinner /> : null}
         {t("forgotButton")}
@@ -148,7 +137,11 @@ export function ResetPasswordForm() {
   const onSubmit = form.handleSubmit(async ({ password }) => {
     if (!token) return setStatus("invalid");
     const { error } = await authClient.resetPassword({ newPassword: password, token });
-    setStatus(error ? "invalid" : "done");
+    if (!error) return setStatus("done");
+    if (error.code === "INVALID_TOKEN") return setStatus("invalid");
+    // The link is still good: say what went wrong and let them try again.
+    form.setError("password", { message: authErrorKey(error) });
+    focusFirstInvalid();
   }, focusFirstInvalid);
 
   if (status === "done") {

@@ -4,6 +4,7 @@ import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Spinner } from "@/components/ui/spinner";
+import { useServerCall } from "@/lib/use-server-call";
 import { deleteMyResponseAction } from "../actions";
 
 const linkClass =
@@ -18,6 +19,7 @@ export function GuestDataControls({
   onDeleted: () => void;
 }) {
   const t = useTranslations("rsvp");
+  const call = useServerCall();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -25,7 +27,7 @@ export function GuestDataControls({
   const remove = () => {
     setError(null);
     startTransition(async () => {
-      const result = await deleteMyResponseAction(eventId);
+      const result = await call(() => deleteMyResponseAction(eventId));
       if (!result.ok) {
         setError(result.error.message);
         return;

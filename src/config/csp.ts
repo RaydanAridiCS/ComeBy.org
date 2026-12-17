@@ -21,6 +21,9 @@ export type CspOptions = {
 
 const TURNSTILE = "https://challenges.cloudflare.com";
 
+export const CSP_REPORT_PATH = "/api/csp-report";
+export const CSP_REPORT_GROUP = "csp";
+
 export function buildCsp({
   isDev,
   umamiOrigin,
@@ -55,6 +58,9 @@ export function buildCsp({
   };
 
   const parts = Object.entries(directives).map(([name, value]) => `${name} ${value}`);
+  // Browsers tell us what they blocked. `report-uri` is the older name that Firefox and Safari
+  // still use; `report-to` points at the `Reporting-Endpoints` header (next.config.ts).
+  if (!isDev) parts.push(`report-uri ${CSP_REPORT_PATH}`, `report-to ${CSP_REPORT_GROUP}`);
   // Upgrading would break plain-http local development.
   if (!isDev) parts.push("upgrade-insecure-requests");
   return parts.join("; ");

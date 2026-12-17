@@ -7,6 +7,7 @@ import type { EventRecord, RsvpRecord } from "../repositories/types";
 import { randomToken, safeEqualHex, sha256 } from "../security/crypto";
 import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
+import { queueFollowUp } from "./follow-up";
 
 /** Why an event isn't accepting responses right now, or null when it is. */
 export function rsvpBlockReason(
@@ -172,7 +173,7 @@ export function createRsvpService(deps: ServiceDeps) {
         });
         await signalDashboards(repos, event.id);
         if (existing.status !== rsvp.status) {
-          await jobs.enqueue("host.rsvp-alert", {
+          await queueFollowUp(jobs, "host.rsvp-alert", {
             eventId: event.id,
             rsvpId: rsvp.id,
             kind: "updated",
@@ -204,7 +205,7 @@ export function createRsvpService(deps: ServiceDeps) {
         return created;
       });
       await signalDashboards(repos, event.id);
-      await jobs.enqueue("host.rsvp-alert", {
+      await queueFollowUp(jobs, "host.rsvp-alert", {
         eventId: event.id,
         rsvpId: rsvp.id,
         kind: "created",

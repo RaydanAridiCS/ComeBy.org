@@ -55,8 +55,9 @@ Events themselves are protected only by their link being unguessable-ish and unl
 
 - Guest phone numbers, emails and messages are returned only by host-only code paths. The public guest list returns names at most, and only when the host turned that on.
 - IP addresses are stored only as an HMAC keyed with `BETTER_AUTH_SECRET` (the one exception is Better Auth's own session table).
-- Logs redact `email`, `phone`, `password` and `token` fields.
-- Error reports contain the error type, a message with emails, phone numbers and long tokens removed, and the route pattern. No bodies, headers, cookies or query strings ([ADR 0008](adr/0008-error-reporting-without-sdk.md)).
+- Logs redact `email`, `phone`, `password` and `token` fields. A failed request is logged with its route pattern (`/r/[credential]`), never its address.
+- **Errors are cleaned before they are written anywhere** (`src/lib/safe-error.ts`). Drizzle puts a query's parameters in its error message, so one failed insert would otherwise log a guest's name, email and note. The same cleaning covers our logs, error reports, and what Next.js and Better Auth print themselves (`src/server/monitoring/safe-console.ts`).
+- Error reports contain the error type, a message with query parameters, emails, phone numbers, invite addresses and long tokens removed, and the route pattern. No bodies, headers, cookies or query strings ([ADR 0008](adr/0008-error-reporting-without-sdk.md)).
 - Sent email jobs are deleted after 24 hours.
 - The database is not encrypted by the application. Disk encryption and backup protection are operational concerns ([operations.md](operations.md#backups)).
 
@@ -66,7 +67,7 @@ Rate limits are fixed-window counters in the `rate_limits` table ([ADR 0015](adr
 
 | Limit | Value | Keyed by |
 |---|---|---|
-| New accounts | 3 a day | Network |
+| New accounts | 20 a day | Network |
 | Responses to one event | 5 an hour | Device cookie + network |
 | Event creations | 5 an hour, 20 a month, 10 upcoming at once | Host |
 | Reports | 10 a day, and one per event | Network |
@@ -75,7 +76,7 @@ Rate limits are fixed-window counters in the `rate_limits` table ([ADR 0015](adr
 | Browser error reports | 20 an hour | Network |
 | Auth endpoints | Per-minute limits from Better Auth (for example 10 sign-in attempts) | Network, in memory |
 
-**The client address is taken from the `cf-connecting-ip` header first, then the first entry of `x-forwarded-for`, then `x-real-ip`** (`src/server/security/request-info.ts`). These headers are trusted as they arrive. That is correct only when every request passes through Cloudflare, which overwrites `cf-connecting-ip`. If the server can be reached directly, a client can set the header to anything and get a fresh allowance on every request. The server must therefore accept web traffic only from Cloudflare ([deployment.md](deployment.md#3-cloudflare-settings)).
+**The client address is taken from the `cf-connecting-ip` header first, then the first entry of `x-forwarded-for`, then `x-real-ip`** (`src/server/security/request-info.ts`). Better Auth's limiter is given the same headers (`advanced.ipAddress` in `src/server/auth/auth.ts`); left to its default it would put every visitor behind Cloudflare in one shared bucket. For IPv6, "network" means the /64, because one home or phone can use any address in it. These headers are trusted as they arrive. That is correct only when every request passes through Cloudflare, which overwrites `cf-connecting-ip`. If the server can be reached directly, a client can set the header to anything and get a fresh allowance on every request. The server must therefore accept web traffic only from Cloudflare ([deployment.md](deployment.md#3-cloudflare-settings)).
 
 Better Auth's limiter keeps counters in memory, so they reset when the app restarts and would not be shared between instances.
 
@@ -92,7 +93,9 @@ Set for every response in `next.config.ts`:
 
 - **Content-Security-Policy** (`src/config/csp.ts`). Scripts and connections are limited to the app itself, Cloudflare Turnstile and the configured Umami host; images to the app and the uploads bucket. `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. Scripts and styles allow `'unsafe-inline'`, because nonces would force every page to render dynamically ([ADR 0009](adr/0009-csp-without-nonces.md)).
 - `Strict-Transport-Security` (two years, including subdomains, preload).
-- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that turns off camera, microphone and geolocation.
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that turns off the camera, microphone, location, payment and device APIs.
+- `Cross-Origin-Opener-Policy: same-origin`, so another site can't keep a handle on a Comeby window. `Cross-Origin-Resource-Policy: same-origin` on `/api`, `/dashboard`, `/admin` and `/r`. Pages and images don't get the second one, because mail apps and link previews load them from elsewhere.
+- `www.` redirects permanently to the main address, so there is one origin for cookies and one copy for search engines.
 
 `tests/e2e/security.spec.ts` checks the headers, and `tests/unit/csp.test.ts` checks the policy builder.
 
@@ -118,7 +121,7 @@ Set for every response in `next.config.ts`:
 
 ## Dependencies
 
-CI runs `pnpm audit --prod --audit-level=high` on every push and fails on a high-severity advisory in a production dependency.
+CI runs `pnpm audit --prod --audit-level=high` on every push and fails on a high-severity advisory in a production dependency. When the vulnerable package is somebody else's dependency and their range allows the fix, run `pnpm update --depth 100 <package>`. When it doesn't, add an override to `pnpm-workspace.yaml` with a comment saying why, and remove it once the audit is clean without it.
 
 ## Known limits
 

@@ -10,5 +10,12 @@ Production errors (server, browser, background jobs) were only written to the se
 
 ## Consequences
 - Works with Sentry and GlitchTip, off by default, no dependency.
-- No breadcrumbs, release tracking, source maps or performance data. If those are needed later, adopt the SDK and keep the scrubbing rules.
+- No breadcrumbs, source maps or performance data. If those are needed later, adopt the SDK and keep the scrubbing rules.
 - Reports are capped at 30 per minute per process, so an error loop can't flood the reporting server.
+
+## Changes on 2026-12-17
+- Posts to the `envelope` endpoint; `store` is legacy in Sentry.
+- Also reports unexpected server-action errors, pg-boss and startup failures, browser errors outside React, and Content-Security-Policy violations. Before this, a failing server action was only in the log.
+- Reports carry the release (`SOURCE_COMMIT`), the error's causes, and a short code the person saw.
+- Grouped by error type, message template and place, not by type and route alone, which merged different bugs on one page. Built file names are left out, because they change with every deploy.
+- Query parameters are removed from messages. Drizzle includes them, so guests' details could have reached the log and the reporting server.

@@ -24,7 +24,7 @@ function invalidate(eventId: string, ...slugs: string[]) {
 }
 
 export async function createEventAction(input: unknown): Promise<ActionResult<{ id: string }>> {
-  return runAction(async () => {
+  return runAction("createEvent", async () => {
     const user = await requireUser();
     const values = eventFormSchema.parse(input);
     const event = await eventService.create(user.id, values);
@@ -36,7 +36,7 @@ export async function createEventAction(input: unknown): Promise<ActionResult<{ 
 export async function updateEventAction(
   input: unknown,
 ): Promise<ActionResult<{ changes: string[]; emailed: boolean; slug: string }>> {
-  return runAction(async () => {
+  return runAction("updateEvent", async () => {
     const user = await requireUser();
     const { eventId, values, notifyGuests } = updateEventSchema.parse(input);
     const before = await eventService.getOwned(user.id, eventId);
@@ -49,7 +49,7 @@ export async function updateEventAction(
 }
 
 export async function cancelEventAction(input: unknown): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("cancelEvent", async () => {
     const user = await requireUser();
     const { eventId, message } = cancelEventSchema.parse(input);
     const event = await eventService.cancel(user.id, eventId, message);
@@ -59,7 +59,7 @@ export async function cancelEventAction(input: unknown): Promise<ActionResult> {
 }
 
 export async function setRsvpClosedAction(eventId: string, closed: boolean): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("setRsvpClosed", async () => {
     const user = await requireUser();
     const event = await eventService.setRsvpClosed(user.id, eventIdSchema.parse(eventId), closed);
     invalidate(event.id, event.slug);
@@ -70,7 +70,7 @@ export async function setRsvpClosedAction(eventId: string, closed: boolean): Pro
 export async function nudgeGuestsAction(
   input: unknown,
 ): Promise<ActionResult<{ recipients: number }>> {
-  return runAction(async () => {
+  return runAction("nudgeGuests", async () => {
     const user = await requireUser();
     const { eventId, invitees } = nudgeSchema.parse(input);
     const result = await eventService.nudge(user.id, eventId, invitees);
@@ -81,7 +81,7 @@ export async function nudgeGuestsAction(
 
 /** Remembers on this device that the host closed the first-event tip. */
 export async function dismissFirstEventTipAction(): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("dismissFirstEventTip", async () => {
     await requireUser();
     (await cookies()).set(FIRST_EVENT_TIP_COOKIE, "closed", {
       httpOnly: true,
@@ -95,7 +95,7 @@ export async function dismissFirstEventTipAction(): Promise<ActionResult> {
 }
 
 export async function duplicateEventAction(eventId: string): Promise<ActionResult<{ id: string }>> {
-  return runAction(async () => {
+  return runAction("duplicateEvent", async () => {
     const user = await requireUser();
     const copy = await eventService.duplicate(user.id, eventIdSchema.parse(eventId));
     refresh();
@@ -104,7 +104,7 @@ export async function duplicateEventAction(eventId: string): Promise<ActionResul
 }
 
 export async function deleteEventAction(eventId: string): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("deleteEvent", async () => {
     const user = await requireUser();
     const id = eventIdSchema.parse(eventId);
     const event = await eventService.getOwned(user.id, id);
@@ -121,7 +121,7 @@ export async function deleteEventAction(eventId: string): Promise<ActionResult> 
 export async function uploadCoverAction(
   formData: FormData,
 ): Promise<ActionResult<{ key: string }>> {
-  return runAction(async () => {
+  return runAction("uploadCover", async () => {
     const user = await requireUser();
     const eventId = eventIdSchema.parse(formData.get("eventId"));
     const file = formData.get("file");
@@ -140,7 +140,7 @@ export async function uploadCoverAction(
 }
 
 export async function removeCoverAction(eventId: string): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("removeCover", async () => {
     const user = await requireUser();
     const id = eventIdSchema.parse(eventId);
     const event = await eventService.getOwned(user.id, id);
@@ -155,7 +155,7 @@ export async function removeCoverAction(eventId: string): Promise<ActionResult> 
 }
 
 export async function removeRsvpAction(eventId: string, rsvpId: string): Promise<ActionResult> {
-  return runAction(async () => {
+  return runAction("removeRsvp", async () => {
     const user = await requireUser();
     await rsvpService.removeByHost(user.id, eventIdSchema.parse(eventId), z.uuid().parse(rsvpId));
     const event = await eventService.getOwned(user.id, eventId);

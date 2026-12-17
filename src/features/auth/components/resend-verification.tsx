@@ -8,20 +8,13 @@ import { authClient } from "@/lib/auth-client";
 
 const COOLDOWN_SECONDS = 60;
 
-type SendResult = { error: { status?: number } | null };
+type SendResult = { error: { status?: number; code?: string | undefined } | null };
 
 /**
  * "Send the email again". After each send the button waits a minute; the server enforces
  * its own limit as well. The email that brought the person here counts as the first send.
  */
-export function ResendButton({
-  send,
-  disabled = false,
-}: {
-  send: () => Promise<SendResult>;
-  /** Not ready to send yet, for example while the bot check is still working. */
-  disabled?: boolean;
-}) {
+export function ResendButton({ send }: { send: () => Promise<SendResult> }) {
   const t = useTranslations("auth");
   const [pending, startTransition] = useTransition();
   const [secondsLeft, setSecondsLeft] = useState(COOLDOWN_SECONDS);
@@ -37,7 +30,8 @@ export function ResendButton({
     startTransition(async () => {
       setMessage(null);
       const { error } = await send();
-      setSecondsLeft(COOLDOWN_SECONDS);
+      // Nothing was sent (a lost connection, say): no reason to make them wait.
+      if (!error || error.status === 429) setSecondsLeft(COOLDOWN_SECONDS);
       if (error) {
         setMessage({
           text: error.status === 429 ? t("resendTooSoon") : t("resendFailed"),
@@ -54,7 +48,7 @@ export function ResendButton({
         type="button"
         variant="outline"
         size="sm"
-        disabled={pending || disabled || secondsLeft > 0}
+        disabled={pending || secondsLeft > 0}
         onClick={resend}
       >
         {pending ? <Spinner /> : null}

@@ -61,6 +61,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LIMITS } from "@/config/limits";
 import { SITE } from "@/config/site";
 import type { ActionResult } from "@/lib/result";
+import { useServerCall } from "@/lib/use-server-call";
 import { cn } from "@/lib/utils";
 import {
   createEventAction,
@@ -168,6 +169,7 @@ function useTimeZones(): string[] {
 /** Create and edit form for events. Validation is shared with the server (../schema). */
 export function EventForm(props: EventFormProps) {
   const t = useTranslations("eventForm");
+  const call = useServerCall();
   const tCommon = useTranslations("common");
   const translateError = useTranslateError();
   const router = useRouter();
@@ -288,7 +290,7 @@ export function EventForm(props: EventFormProps) {
     const data = new FormData();
     data.set("eventId", eventId);
     data.set("file", file);
-    const result = await uploadCoverAction(data);
+    const result = await call(() => uploadCoverAction(data));
     if (!result.ok) toast.error(result.error.message);
     return result.ok;
   }
@@ -296,7 +298,7 @@ export function EventForm(props: EventFormProps) {
   const onSubmit = form.handleSubmit((values) => {
     startTransition(async () => {
       if (props.mode === "create") {
-        const result = await createEventAction(values);
+        const result = await call(() => createEventAction(values));
         if (!result.ok) return applyServerErrors(result);
         releaseUnsaved();
         afterSave.current = () => {
@@ -311,7 +313,9 @@ export function EventForm(props: EventFormProps) {
         });
         return;
       }
-      const result = await updateEventAction({ eventId: props.eventId, values, notifyGuests });
+      const result = await call(() =>
+        updateEventAction({ eventId: props.eventId, values, notifyGuests }),
+      );
       if (!result.ok) return applyServerErrors(result);
       releaseUnsaved();
       afterSave.current = () => form.reset(form.getValues());
@@ -336,7 +340,7 @@ export function EventForm(props: EventFormProps) {
   async function handleCoverRemove() {
     if (props.mode !== "edit") return;
     setCoverBusy(true);
-    const result = await removeCoverAction(props.eventId);
+    const result = await call(() => removeCoverAction(props.eventId));
     setCoverBusy(false);
     if (result.ok) setCoverUrl(null);
     else toast.error(result.error.message);

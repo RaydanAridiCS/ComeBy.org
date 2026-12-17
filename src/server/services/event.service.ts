@@ -6,6 +6,7 @@ import { AppError, LimitReachedError } from "../errors";
 import type { EventPatch, EventRecord, NewEventRecord } from "../repositories/types";
 import { signalDashboards } from "./dashboard-signal";
 import { HOUR_MS, type ServiceDeps } from "./deps";
+import { queueFollowUp } from "./follow-up";
 import { collectNudgeRecipients } from "./nudge-recipients";
 
 /** Changes guests should hear about. Used for the "Updated" banner and update emails. */
@@ -148,9 +149,15 @@ export function createEventService(deps: ServiceDeps) {
     changes: NotableChange[],
   ): Promise<boolean> {
     if (event.updateEmailsSent >= LIMITS.updateEmailsPerEvent) return false;
+    // Queue first: an email that never left shouldn't use up one of the event's five.
+    const queued = await queueFollowUp(jobs, "guests.event-update", {
+      eventId: event.id,
+      kind,
+      changes,
+    });
+    if (!queued) return false;
     await repos.events.incrementUpdateEmailsSent(event.id);
     await repos.activity.add({ eventId: event.id, type: "update_email_sent", data: { changes } });
-    await jobs.enqueue("guests.event-update", { eventId: event.id, kind, changes });
     return true;
   }
 
@@ -292,8 +299,14 @@ export function createEventService(deps: ServiceDeps) {
         }
         await tx.invitees.addMany(event.id, invitees);
       });
+      try {
+        await jobs.enqueue("guests.nudge", { eventId: event.id });
+      } catch (error) {
+        // An event gets one reminder. Give it back when it never left, so the host can retry.
+        await repos.events.update(event.id, { nudgeSentAt: null });
+        throw error;
+      }
       await signalDashboards(repos, event.id);
-      await jobs.enqueue("guests.nudge", { eventId: event.id });
       return { recipients: recipients.length };
     },
 

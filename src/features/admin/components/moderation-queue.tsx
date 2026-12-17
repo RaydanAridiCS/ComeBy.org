@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { ConfirmDialog, outcomeOf } from "@/components/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useServerCall } from "@/lib/use-server-call";
 import { deleteEventAsAdminAction, restoreEventAction } from "../actions";
 
 /** What the page passes down: plain values only, so it can cross the server/client boundary. */
@@ -34,6 +35,7 @@ const REASON_LABEL = {
 
 export function ModerationQueue({ items }: { items: QueueItem[] }) {
   const t = useTranslations("admin");
+  const call = useServerCall();
   const tReport = useTranslations("report");
   const [dialog, setDialog] = useState<{ kind: "restore" | "delete"; item: QueueItem } | null>(
     null,
@@ -142,8 +144,8 @@ export function ModerationQueue({ items }: { items: QueueItem[] }) {
           const { kind, item } = dialog;
           const result =
             kind === "delete"
-              ? await deleteEventAsAdminAction(item.id)
-              : await restoreEventAction(item.id);
+              ? await call(() => deleteEventAsAdminAction(item.id))
+              : await call(() => restoreEventAction(item.id));
           if (result.ok) toast.success(kind === "delete" ? t("deleted") : t("restored"));
           return outcomeOf(result);
         }}

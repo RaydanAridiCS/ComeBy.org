@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useServerCall } from "@/lib/use-server-call";
 import { unsubscribeAction } from "../actions";
 
 /** Asks for confirmation first, so link scanners that open every URL can't unsubscribe anyone. */
@@ -20,6 +21,7 @@ export function UnsubscribeForm({
   email: string;
 }) {
   const t = useTranslations("unsubscribe");
+  const call = useServerCall();
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function UnsubscribeForm({
         onClick={() =>
           startTransition(async () => {
             setError(null);
-            const result = await unsubscribeAction({ token });
+            const result = await call(() => unsubscribeAction({ token }));
             if (result.ok) setDone(true);
             else setError(result.error.message);
           })

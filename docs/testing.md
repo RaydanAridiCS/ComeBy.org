@@ -112,9 +112,11 @@ docker compose exec postgres psql -U comeby -d postgres -c "DROP DATABASE comeby
 
 ### Rate limits in tests
 
-The app limits sign-ups to 3 per network per day and responses to 5 per device per hour, and those counters live in the database, so they survive between runs.
+The app limits sign-ups to 20 per network per day and responses to 5 per device per hour, and those counters live in the database, so they survive between runs.
 
 - The `test` fixture in `tests/e2e/support.ts` gives every test its own fake client address through an `x-forwarded-for` header. Import `test` from there, not from `@playwright/test`, in every new spec.
+- Emails from an earlier run stay in Mailpit. When a test uses an address more than once, take `emailIds(address)` first and pass it to `waitForEmail` as `ignore`, or it can pick up an old link.
+- On Windows, use `127.0.0.1` in `DATABASE_URL`, `SMTP_HOST` and `MAILPIT_URL`. `localhost` can resolve to IPv6, where Docker resets the connection.
 - If counters still get in the way while developing, clear them: `docker compose exec postgres psql -U comeby -c "delete from rate_limits"`.
 
 ## Testing things a browser can't reach

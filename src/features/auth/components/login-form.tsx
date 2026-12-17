@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { signIn } from "@/lib/auth-client";
+import { authErrorKey, signIn } from "@/lib/auth-client";
 import { firstRunNext, safeNext } from "../safe-next";
 import { GoogleButton } from "./google-button";
 import { ResendVerification } from "./resend-verification";
@@ -61,8 +61,7 @@ export function LoginForm() {
       setFormError(t("invalidCredentials"));
       // The button was disabled while sending, which drops focus: put it where the fix is.
       form.setFocus("password", { shouldSelect: true });
-    } else if (error.status === 429) setFormError(translateError("errors.rate_limited") ?? null);
-    else setFormError(translateError("errors.generic") ?? null);
+    } else setFormError(translateError(authErrorKey(error)) ?? null);
   }, focusFirstInvalid);
 
   const { errors, isSubmitting } = form.formState;

@@ -12,11 +12,12 @@ import * as schema from "@/db/schema";
 import { changeEmailConfirm, resetPassword, verifyEmail } from "@/emails/templates";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
+import { scrubText } from "@/lib/safe-error";
 import { getFileStorage } from "../adapters/storage";
 import { jobQueue } from "../jobs/queue";
+import { reportError } from "../monitoring/error-reporting";
 import { repositories } from "../repositories";
-import { hmac } from "../security/crypto";
-import { clientIpFrom } from "../security/request-info";
+import { CLIENT_IP_HEADERS, networkHash } from "../security/request-info";
 import { isTurnstileEnabled } from "../security/turnstile";
 import { DAY_MS } from "../services/deps";
 import { queueEmail } from "../services/email.service";
@@ -112,9 +113,8 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       // Free-tier limit: at most N new accounts from the same network per day.
       if (ctx.path !== "/sign-up/email") return;
-      const ip = ctx.headers ? clientIpFrom(ctx.headers) : "unknown";
       const hits = await repositories.rateLimits.hit(
-        `signup:${hmac(`net:${ip}`)}`,
+        `signup:${networkHash(ctx.headers ?? new Headers())}`,
         DAY_MS,
         new Date(),
       );
@@ -128,8 +128,30 @@ export const auth = betterAuth({
   },
   advanced: {
     useSecureCookies: env.NEXT_PUBLIC_APP_URL.startsWith("https://"),
+    // The per-minute limits above are counted per address. By default Better Auth reads only
+    // `x-forwarded-for` and gives up when it lists several, which puts every visitor in one
+    // shared bucket. It shortens IPv6 to the /64 network, as `networkOf` does.
+    ipAddress: { ipAddressHeaders: [...CLIENT_IP_HEADERS] },
   },
   telemetry: { enabled: false },
+  // Better Auth's own log lines go through ours: JSON, and with addresses removed.
+  logger: {
+    level: "warn",
+    log: (level, message, ...details) => {
+      const err = details.find((detail) => detail instanceof Error);
+      logger[level]({ auth: true, ...(err ? { err } : {}) }, scrubText(String(message)));
+    },
+  },
+  onAPIError: {
+    // Called for every refused request too. Only a failure of ours is worth a report: it is
+    // answered with a 500 here, so Next.js never sees it.
+    onError: async (error) => {
+      const expected = error instanceof APIError && error.statusCode < 500;
+      if (expected) return;
+      logger.error({ err: error }, "Sign-in service failed");
+      await reportError(error, { source: "server", route: "/api/auth/[...all]" });
+    },
+  },
   plugins: [
     // Bot check on the two forms that send email to arbitrary addresses. Off when
     // Turnstile isn't configured (local development).

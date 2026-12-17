@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
+import { useServerCall } from "@/lib/use-server-call";
 import { removePushSubscriptionAction, savePushSubscriptionAction } from "../actions";
 
 type PushState = "loading" | "unsupported" | "not-configured" | "denied" | "off" | "on";
@@ -28,6 +29,7 @@ async function getRegistration(): Promise<ServiceWorkerRegistration> {
 /** Turns push notifications on or off for this browser/device. */
 export function PushSettings() {
   const t = useTranslations("settings");
+  const call = useServerCall();
   const [state, setState] = useState<PushState>("loading");
   const [pending, startTransition] = useTransition();
   const publicKey = env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -49,13 +51,19 @@ export function PushSettings() {
       if (!publicKey) return;
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return setState("denied");
-      const registration = await getRegistration();
-      await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey),
-      });
-      const result = await savePushSubscriptionAction(subscription.toJSON());
+      let subscription: PushSubscription;
+      try {
+        const registration = await getRegistration();
+        await navigator.serviceWorker.ready;
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      } catch {
+        // The browser's own push service said no: offline, private window, or blocked by policy.
+        return void toast.error(t("pushFailed"));
+      }
+      const result = await call(() => savePushSubscriptionAction(subscription.toJSON()));
       if (!result.ok) return void toast.error(result.error.message);
       setState("on");
       toast.success(t("pushEnabled"));
@@ -66,7 +74,8 @@ export function PushSettings() {
       const registration = await navigator.serviceWorker.getRegistration("/");
       const subscription = await registration?.pushManager.getSubscription();
       if (subscription) {
-        await removePushSubscriptionAction(subscription.endpoint);
+        const result = await call(() => removePushSubscriptionAction(subscription.endpoint));
+        if (!result.ok) return void toast.error(result.error.message);
         await subscription.unsubscribe();
       }
       setState("off");

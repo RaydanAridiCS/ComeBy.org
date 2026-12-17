@@ -3,6 +3,7 @@ import "server-only";
 import { PgBoss } from "pg-boss";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
+import { reportError } from "../monitoring/error-reporting";
 import { JOB_NAMES, type JobName, type JobPayloads, type JobQueue } from "./types";
 
 /** How long a finished email job stays in the queue tables (pg-boss keeps jobs 7 days by default). */
@@ -14,7 +15,10 @@ const globalForBoss = globalThis as unknown as { comebyBoss?: Promise<PgBoss> };
 export function getBoss(): Promise<PgBoss> {
   globalForBoss.comebyBoss ??= (async () => {
     const boss = new PgBoss({ connectionString: env.DATABASE_URL, schema: "pgboss", max: 4 });
-    boss.on("error", (error) => logger.error({ err: error }, "pg-boss error"));
+    boss.on("error", (error) => {
+      logger.error({ err: error }, "pg-boss error");
+      void reportError(error, { source: "job", job: "pg-boss" });
+    });
     await boss.start();
     for (const name of JOB_NAMES) {
       await boss.createQueue(name, { retryLimit: 3, retryDelay: 30, retryBackoff: true });

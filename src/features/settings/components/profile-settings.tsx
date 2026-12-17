@@ -16,7 +16,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { FIELD_LIMITS } from "@/config/limits";
-import { authClient } from "@/lib/auth-client";
+import { authClient, authErrorKey } from "@/lib/auth-client";
 
 const nameSchema = z.object({
   name: z
@@ -43,7 +43,7 @@ function NameForm({ initialName }: { initialName: string }) {
   const onSubmit = form.handleSubmit(async ({ name }) => {
     const { error } = await authClient.updateUser({ name });
     if (error) {
-      toast.error(translateError("errors.generic") ?? null);
+      toast.error(translateError(authErrorKey(error)) ?? null);
       return;
     }
     toast.success(t("nameSaved"));
@@ -100,11 +100,7 @@ function EmailForm({ currentEmail }: { currentEmail: string }) {
       callbackURL: "/dashboard/settings",
     });
     if (error) {
-      setFormError(
-        error.status === 429
-          ? (translateError("errors.rate_limited") ?? null)
-          : (translateError("errors.generic") ?? null),
-      );
+      setFormError(translateError(authErrorKey(error)) ?? null);
       return;
     }
     // The same message whether or not the address is taken, so nobody can probe for accounts.

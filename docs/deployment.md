@@ -37,7 +37,7 @@ Day-to-day running (backups, monitoring, upgrades, troubleshooting) is in [opera
    - `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`
    - `TURNSTILE_SECRET_KEY`
    - `ADMIN_EMAILS`, or nobody can open the moderation queue
-   - `ERROR_REPORTING_DSN`
+   - `ERROR_REPORTING_DSN` (Coolify adds `SOURCE_COMMIT` by itself, so reports name the version)
 5. Set the domain to `https://comeby.org` and deploy. Migrations run automatically on start.
 
 ### Run one instance
