@@ -21,6 +21,7 @@ export const THEMES = [
   "matcha",
 ] as const;
 export type ThemeId = (typeof THEMES)[number];
+export const isThemeId = (value: unknown): value is ThemeId => THEMES.includes(value as ThemeId);
 
 export const LOCATION_TYPES = ["physical", "online", "tbd"] as const;
 export const PHONE_MODES = ["required", "optional", "hidden"] as const;

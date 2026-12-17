@@ -36,6 +36,8 @@
   --color-block: var(--block);
   --color-block-foreground: var(--block-foreground);
   --color-block-muted: var(--block-muted);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-ink: var(--success-ink);
@@ -163,6 +165,8 @@
   --block: oklch(0.45 0.17 264);
   --block-foreground: oklch(1 0 0);
   --block-muted: oklch(0.9 0.045 264);
+  --ink: oklch(0.19 0.03 264);
+  --ink-foreground: oklch(1 0 0);
 
   --float: 0 12px 32px -8px oklch(0.25 0.05 264 / 0.22);
   --scrim: oklch(0.19 0.03 264 / 0.5);
@@ -197,6 +201,8 @@
 
   --background: oklch(0.165 0.022 264);
   --foreground: oklch(0.965 0.006 264);
+  --ink: oklch(0.21 0.028 264);
+  --ink-foreground: oklch(0.965 0.006 264);
   --card: oklch(0.21 0.028 264);
   --popover: oklch(0.245 0.032 264);
   --primary: oklch(0.55 0.175 264);

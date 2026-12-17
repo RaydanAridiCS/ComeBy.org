@@ -34,7 +34,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="flex flex-col gap-3">
           <Logo className="self-start text-foreground" />
           <p className="max-w-xs text-muted-foreground text-sm">{t("common.tagline")}</p>
@@ -63,7 +63,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-[calc(1.25rem+var(--safe-bottom))] sm:px-6">
           <p className="text-muted-foreground text-sm">{t("landing.footerMade")}</p>
           <AppearanceSwitch />
         </div>

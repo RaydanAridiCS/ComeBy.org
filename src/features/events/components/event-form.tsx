@@ -70,7 +70,8 @@ import {
   updateEventAction,
   uploadCoverAction,
 } from "../actions";
-import { type EventFormInput, eventFormSchema, THEMES, type ThemeId } from "../schema";
+import { clearEventDraft, readEventDraft } from "../event-draft";
+import { type EventFormInput, eventFormSchema, isThemeId } from "../schema";
 import { CoverPicker } from "./cover-picker";
 import { CustomQuestionsField } from "./custom-questions-field";
 import { InvitePreview } from "./invite-preview";
@@ -186,8 +187,8 @@ export function EventForm(props: EventFormProps) {
   // A quick-start link (/dashboard/events/new?theme=wild) preselects the theme.
   const [initialValues] = useState<EventFormInput>(() => {
     const requested = searchParams.get("theme");
-    return props.mode === "create" && THEMES.includes(requested as ThemeId)
-      ? { ...props.defaultValues, theme: requested as ThemeId }
+    return props.mode === "create" && isThemeId(requested)
+      ? { ...props.defaultValues, theme: requested }
       : props.defaultValues;
   });
 
@@ -230,6 +231,16 @@ export function EventForm(props: EventFormProps) {
       });
     }
   }, [props.mode, form]);
+
+  // An invite started on the landing page: its name and look become the starting values too.
+  // A look in the address (a quick start) wins over the one in the draft.
+  useEffect(() => {
+    if (props.mode !== "create" || form.getValues("title")) return;
+    const draft = readEventDraft();
+    if (!draft) return;
+    if (draft.title) form.resetField("title", { defaultValue: draft.title });
+    if (!searchParams.get("theme")) form.resetField("theme", { defaultValue: draft.theme });
+  }, [props.mode, form, searchParams]);
 
   const watched = useWatch({ control });
   const locationType = watched.locationType ?? "physical";
@@ -301,8 +312,9 @@ export function EventForm(props: EventFormProps) {
         const result = await call(() => createEventAction(values));
         if (!result.ok) return applyServerErrors(result);
         releaseUnsaved();
+        clearEventDraft();
         afterSave.current = () => {
-          form.reset();
+          form.reset(initialValues);
           setCoverFile(null);
         };
         if (coverFile) await uploadCover(result.data.id, coverFile);

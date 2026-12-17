@@ -42,6 +42,9 @@ export function InviteMini({
   const date = new Date(SAMPLE_DATES[id]);
   const parts = formatDateParts(date, "UTC");
   const statuses = [t("rsvp.going"), t("rsvp.maybe"), t("rsvp.notGoing")];
+  const heading = title || t(`themes.${id}.sampleTitle`);
+  // Longer names step down in size, as on the real invite, before they are cut.
+  const fit = heading.length > 44 ? 0.66 : heading.length > 22 ? 0.8 : 1;
 
   return (
     <div
@@ -60,10 +63,13 @@ export function InviteMini({
             {t("eventPage.hostedBy", { name: t(`themes.${id}.sampleHost`) })}
           </p>
           <p
-            className="invite-heading line-clamp-2 leading-[1.02]"
-            style={{ fontSize: `calc(9.5cqw * ${theme.displayScale})` }}
+            className={cn(
+              "invite-heading leading-[1.02]",
+              heading.length > 44 ? "line-clamp-3" : "line-clamp-2",
+            )}
+            style={{ fontSize: `calc(9.5cqw * ${theme.displayScale * fit})` }}
           >
-            {title || t(`themes.${id}.sampleTitle`)}
+            {heading}
           </p>
           <p className="invite-chip self-start whitespace-nowrap rounded-full px-[3.2cqw] py-[1.5cqw] font-semibold text-[3.4cqw]">
             {parts.weekday.slice(0, 3)} {parts.day} {parts.month} · {formatEventTime(date, "UTC")}

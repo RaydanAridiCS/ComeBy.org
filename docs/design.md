@@ -4,7 +4,7 @@ The app is the plain frame; the invites are the show. Flat colour, solid edges a
 
 ## Rules
 
-- **Colour:** cobalt and ink. Whole areas of solid colour (`bg-block`) instead of tints and glows. Green, yellow and red mean going, maybe and can't go, or a warning; they are never decoration. No orange, purple, violet or indigo in the app.
+- **Colour:** cobalt and ink. Whole areas of solid colour (`bg-block`, or `bg-ink`, which is dark in both modes) instead of tints and glows. Green, yellow and red mean going, maybe and can't go, or a warning; they are never decoration. No orange, purple, violet or indigo in the app.
 - **Type:** Bricolage Grotesque for headings (the `heading` utility: heavy and tight), Geist for everything else. `text-display` is for the one biggest line on a public page.
 - **Edges:** cards have a border and no shadow. Fields and outline buttons have a darker border that passes 3:1 on its own.
 - **One shadow,** `shadow-float`, for things that float over the page: menus, dialogs, sheets, toasts.

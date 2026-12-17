@@ -72,6 +72,8 @@ Playwright drives Chromium through real flows: signing up (reading the confirmat
 
 `tests/e2e/realtime.spec.ts` checks the live event page: a guest's response appears in well under the 15-second poll; with the stream blocked it polls and says "Updates every 15 s"; offline it says it can't reach the server and recovers when the connection returns; and a session that ends shows "You're signed out" instead of new data. The subscriber registry and which changes send a signal are unit-tested in `tests/unit/realtime.test.ts`.
 
+`tests/e2e/landing.spec.ts` types an event name on the landing page, picks a look and signs up, and finds both in the new-event form (and nothing typed in any request before that); it also tries a look from the wall and answers in the live demo.
+
 `tests/e2e/first-run.spec.ts` follows a new host from the confirmation link to the share panel (the tip, closing it for good, nothing in between), a confirmation link that carries a `next` page, the "Nothing coming up" state for a host with only past events, and the public header for a signed-in host.
 
 `tests/e2e/account-screens.spec.ts` walks the forgot-password flow to a new password and back to sign-in, the broken reset link, going back from "Check your email" to fix an address, and sign-in's field messages and focus.

@@ -61,6 +61,7 @@ const APP_PAIRS: [label: string, fg: string, min: number, on: string[]][] = [
   ["button against the page", "primary", 3, ["background", "card"]],
   ["text on cobalt", "block-foreground", 4.5, ["block"]],
   ["muted text on cobalt", "block-muted", 4.5, ["block"]],
+  ["text on ink", "ink-foreground", 4.5, ["ink"]],
   ["going", "success-ink", 4.5, ["success-soft"]],
   ["maybe", "warning-ink", 4.5, ["warning-soft"]],
   ["can't go, danger", "danger-ink", 4.5, ["danger-soft"]],

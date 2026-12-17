@@ -16,7 +16,7 @@ export function SiteHeader() {
   ];
   return (
     <header className="sticky top-0 z-40 border-b bg-background pt-(--safe-top)">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 ps-4 pe-3 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 ps-4 pe-3 sm:px-6">
         <Logo compact />
         <nav aria-label={t("mainNav")} className="hidden items-center gap-1 md:flex">
           {links.map((link) => (
