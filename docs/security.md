@@ -71,6 +71,8 @@ Rate limits are fixed-window counters in the `rate_limits` table ([ADR 0015](adr
 | Responses to one event | 5 an hour | Device cookie + network |
 | Event creations | 5 an hour, 20 a month, 10 upcoming at once | Host |
 | Reports | 10 a day, and one per event | Network |
+| Comment reports | 20 a day, and one per comment | Network |
+| Comments | 5 an hour per invite, 200 per invite | Response (the host: their event) |
 | Guest download or delete requests | 10 an hour | Response |
 | Account downloads | 5 a day | Host |
 | Browser error reports | 20 an hour | Network |
@@ -85,6 +87,7 @@ Better Auth's limiter keeps counters in memory, so they reset when the app resta
 - Cloudflare Turnstile on sign-up, password reset and every RSVP submission, when keys are set. For RSVPs, if Cloudflare cannot be reached the submission is rejected rather than allowed (`src/server/security/turnstile.ts`).
 - Hard limits on everything that costs money: responses per event (200), update emails per event (5), one nudge per event to at most 100 pasted addresses, cover image size (5 MB).
 - Every invite has a report button. Three reports from different networks hide the event and email the operators.
+- The comments wall is off unless the host turns it on. Only guests holding a response credential can post, in plain text, and every comment has a report button: three networks hide it until an operator looks ([ADR 0022](adr/0022-comments-wall.md)).
 - An operator can suspend a host from a reported event. It ends their sessions, refuses every new one (password, Google or an emailed link) where Better Auth creates it, puts all their invites under review, and stops emails, pushes and reminders for them. Operators can't be suspended. See [admin.md](admin.md#suspending-a-host).
 - The suppression list stops email to addresses that bounced, complained or unsubscribed.
 

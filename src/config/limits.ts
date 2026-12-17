@@ -50,6 +50,12 @@ export const LIMITS = {
   inviteesPerEvent: 100,
   /** Nudges per event. Fixed at one: it is tracked by `events.nudge_sent_at`. */
   nudgesPerEvent: 1,
+  /** Comments an invite's wall can hold, the host's included. */
+  commentsPerEvent: 200,
+  /** Comments one guest (or the host) can post on one invite per hour. */
+  commentsPerAuthorPerHour: 5,
+  /** Reports from different networks before a comment is hidden for review. */
+  reportsBeforeCommentHidden: 3,
 } as const;
 
 /** Field length limits that aren't part of the published free-tier table. */
@@ -67,6 +73,7 @@ export const FIELD_LIMITS = {
   answerMaxLength: 300,
   cancelMessageMaxLength: 500,
   reportDetailsMaxLength: 1000,
+  commentMaxLength: 300,
 } as const;
 
 /**

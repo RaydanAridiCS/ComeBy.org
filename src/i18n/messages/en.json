@@ -184,7 +184,7 @@
       "limit": "Up to {responses} responses.",
       "ads": "None, on the invite or in the emails.",
       "sending": "You paste the link wherever your people are. There is a WhatsApp button and a QR code.",
-      "extras": "+1s, a guest limit with a waitlist, your own questions, updates and reminders by email, and the answers as a spreadsheet.",
+      "extras": "+1s, a guest limit with a waitlist, a comments wall, your own questions, updates and reminders by email, and the answers as a spreadsheet.",
       "strangers": "No. Only people with the link can open an invite, and search engines are told to skip it.",
       "teaser": "No paid plan, no ads, up to {responses} responses."
     },
@@ -553,6 +553,10 @@
         "q": "Can I limit how many people come?",
         "a": "Yes. Choose a number, counting the people guests bring. Once it's full, guests can join a waitlist. When someone drops out, the first guest on it who fits gets the spot, and an email if they left one."
       },
+      "comments": {
+        "q": "Can guests talk to each other on the invite?",
+        "a": "If you turn on the comments wall, guests who answered can post short notes that everyone with the link can read. You can hide or delete any of them, and anyone can report one. It needs the guest list to show names, and comments are deleted with the rest of the guests' data 90 days after the event."
+      },
       "alerts": {
         "q": "How do I find out that someone answered?",
         "a": "Your event page updates while you look at it. You can also get an email for each answer, one summary a day, or nothing."
@@ -782,6 +786,9 @@
     "choicePlaceholder": "Choice {number}",
     "removeQuestion": "Remove question",
     "guestListVisibility": "What guests can see",
+    "commentsEnabled": "Comments wall",
+    "commentsHint": "Guests who answered can post short notes that everyone with the link can read. You can hide or delete any of them.",
+    "commentsNeedNames": "Show guests' names to turn this on. Every comment shows who wrote it.",
     "visibilityNames": "Names of who's going",
     "visibilityCount": "Only the number going",
     "visibilityHidden": "Nothing (only you see responses)",
@@ -835,6 +842,7 @@
     "summaryNoDeadline": "No deadline",
     "summaryDeadline": "Deadline set",
     "summaryNoLimit": "No guest limit",
+    "summaryComments": "Comments on",
     "summaryLimit": "{count, plural, one {Up to # person} other {Up to # people}}",
     "coverDrop": "Drop a photo here or click to browse",
     "coverOptional": "Optional. Without a photo, guests see the theme artwork.",
@@ -941,6 +949,25 @@
     "removeConfirmTitle": "Remove {name}'s response?",
     "removeConfirmBody": "Use this for spam or mistakes. They can respond again with the link.",
     "removeConfirmFillsSpot": "The first person on the waitlist who fits gets the spot, and an email.",
+    "commentsTitle": "Comments",
+    "commentsBody": "Everyone with the link can read these. Hide or delete anything that doesn't belong.",
+    "commentsOffBody": "The wall is off, so nobody sees these. They're deleted with the rest of your guests' data 90 days after the event.",
+    "commentsWrite": "Write on the wall",
+    "commentsPlaceholder": "Parking tips, what to bring, a change of plan",
+    "commentsEmpty": "No comments yet.",
+    "commentYou": "You",
+    "commentHiddenByYou": "Hidden by you",
+    "commentHiddenByReports": "Hidden after reports",
+    "commentHide": "Hide",
+    "commentShow": "Show",
+    "commentHideLabel": "Hide {name}'s comment",
+    "commentShowLabel": "Show {name}'s comment again",
+    "commentDeleteLabel": "Delete {name}'s comment",
+    "commentDeleteTitle": "Delete this comment?",
+    "commentDeleteBody": "It's gone from the invite and from here. This can't be undone.",
+    "commentHidden": "Comment hidden",
+    "commentShown": "Comment shown again",
+    "commentDeleted": "Comment deleted",
     "removed": "Response removed",
     "activityTitle": "Activity",
     "activityEmpty": "Nothing yet.",
@@ -1110,7 +1137,7 @@
     "downloadData": "Download my data",
     "deleteResponse": "Delete my response",
     "deleteConfirmTitle": "Delete your response?",
-    "deleteConfirmBody": "This removes your name, contact details, message and answers. The host will see that a guest removed their response. You can respond again later.",
+    "deleteConfirmBody": "This removes your name, contact details, message and answers, and anything you wrote on the invite's wall. The host will see that a guest removed their response. You can respond again later.",
     "deleteConfirm": "Yes, delete it",
     "deleteCancel": "Keep it",
     "deletedTitle": "Your response was deleted",
@@ -1128,6 +1155,26 @@
     "details": "Details (optional)",
     "submit": "Send report",
     "thanks": "Thanks. We'll take a look."
+  },
+  "comments": {
+    "title": "Comments",
+    "label": "Add a comment",
+    "placeholder": "Ask what to bring, offer a ride, or just say hi.",
+    "post": "Post",
+    "charactersLeft": "{count, plural, one {# character left} other {# characters left}}",
+    "answerFirst": "Answer the invite to post here.",
+    "empty": "No comments yet.",
+    "host": "Host",
+    "deleteLabel": "Delete your comment",
+    "reportLabel": "Report {name}'s comment",
+    "deleteConfirm": "Delete your comment? This can't be undone.",
+    "reportConfirm": "Report this comment? After a few reports it's hidden until we've looked at it.",
+    "delete": "Delete",
+    "report": "Report",
+    "cancel": "Cancel",
+    "reported": "Thanks. We'll take a look.",
+    "errorEmpty": "Write something first.",
+    "errorTooLong": "That's too long for a comment. Make it shorter."
   },
   "settings": {
     "title": "Settings",
@@ -1310,7 +1357,9 @@
       "responsesPerDevicePerEventPerHour": "This device has sent {max} responses to this invite in the last hour. Please try again in an hour.",
       "coverImageMaxBytes": "That image is too big. The limit is {max} MB.",
       "default": "You've reached a limit of the free plan.",
-      "eventCreationsPerHostPerHour": "You've created {max} events in the last hour. Take a short break, then try again."
+      "eventCreationsPerHostPerHour": "You've created {max} events in the last hour. Take a short break, then try again.",
+      "commentsPerEvent": "This wall has {max} comments, the most it can hold.",
+      "commentsPerAuthorPerHour": "You've posted {max} comments in the last hour. Please wait a bit, then try again."
     }
   },
   "push": {
@@ -1404,7 +1453,7 @@
       },
       {
         "title": "What guests give us",
-        "body": "Guests don't need an account. When you respond to an invite you give your name and, if the host asks, your phone number. If you're going or might go, the host can also ask a few questions of their own. A message and an email for updates are optional. Your phone number, email and message are only visible to the host. Other guests only see names if the host chose to show who's going."
+        "body": "Guests don't need an account. When you respond to an invite you give your name and, if the host asks, your phone number. If you're going or might go, the host can also ask a few questions of their own. A message and an email for updates are optional. Your phone number, email and message are only visible to the host. Other guests only see names if the host chose to show who's going. If the host turns on comments, a guest who answered can also post short comments. A comment shows your name and is visible to everyone with the link."
       },
       {
         "title": "How we use it",
@@ -1412,7 +1461,7 @@
       },
       {
         "title": "How long we keep it",
-        "body": "Guests' phone numbers and emails, and any addresses a host pasted to be reminded, are deleted automatically 90 days after an event ends. Hosts can delete events, responses or their whole account at any time, which deletes the related data. Guests can delete their own response at any time. Copies of delivered emails are removed from our job queue within a day. Backups are overwritten within 30 days. If you unsubscribe from our emails, or an address bounces or is reported as spam, we keep that address on a do-not-email list so we never email it again. If we suspend an account for breaking our rules, we keep a record of that: the email address, the date and the event that led to it."
+        "body": "Guests' phone numbers and emails, comments, and any addresses a host pasted to be reminded, are deleted automatically 90 days after an event ends. Hosts can delete events, responses or their whole account at any time, which deletes the related data. Guests can delete their own response at any time, which also deletes their comments. A reported comment is kept with a salted hash of each reporter's network, so one person can't report it twice, until the comment is deleted. Copies of delivered emails are removed from our job queue within a day. Backups are overwritten within 30 days. If you unsubscribe from our emails, or an address bounces or is reported as spam, we keep that address on a do-not-email list so we never email it again. If we suspend an account for breaking our rules, we keep a record of that: the email address, the date and the event that led to it."
       },
       {
         "title": "Cookies",
@@ -1424,7 +1473,7 @@
       },
       {
         "title": "Your rights",
-        "body": "You can see, correct, export or delete your data. Hosts can do most of this from Settings and the event dashboard. Guests can change, download or delete their own response from the invite page on the device they responded from, or from the private link in their confirmation email. Deleting removes the name, phone number, email, message and answers, and takes the guest off the host's list. For anything else, email hello@comeby.org and we'll help."
+        "body": "You can see, correct, export or delete your data. Hosts can do most of this from Settings and the event dashboard. Guests can change, download or delete their own response from the invite page on the device they responded from, or from the private link in their confirmation email. Deleting removes the name, phone number, email, message, answers and comments, and takes the guest off the host's list. The download includes your comments too. For anything else, email hello@comeby.org and we'll help."
       },
       {
         "title": "Children",
@@ -1446,7 +1495,7 @@
       },
       {
         "title": "Not allowed",
-        "body": "Do not use Comeby for spam, scams, phishing, harassment, illegal activity, or to collect people's data under false pretences. Do not try to break, overload or get around Comeby's limits and security. We may remove events and suspend or remove accounts that break these rules, and reported events may be hidden while we review them. While an account is suspended its host can't sign in and its invites aren't shown. If you think we got it wrong, write to hello@comeby.org and a person will look at it again."
+        "body": "Do not use Comeby for spam, scams, phishing, harassment, illegal activity, or to collect people's data under false pretences. Do not try to break, overload or get around Comeby's limits and security. We may remove events and comments, and suspend or remove accounts, that break these rules. Reported events and comments may be hidden while we review them, and a host can hide or delete comments on their own invites. While an account is suspended its host can't sign in and its invites aren't shown. If you think we got it wrong, write to hello@comeby.org and a person will look at it again."
       },
       {
         "title": "Free-tier limits",
@@ -1495,6 +1544,18 @@
     "suspended": "Host suspended.",
     "suspendedTitle": "Suspended hosts",
     "suspendedEmpty": "Nobody is suspended.",
+    "commentsTitle": "Hidden comments",
+    "commentsEmpty": "No comments are waiting for review.",
+    "commentByHost": "{name} (host)",
+    "commentOn": "On \"{event}\" · hidden {date}",
+    "commentRestore": "Show again",
+    "commentDelete": "Delete",
+    "commentRestoreTitle": "Show this comment again?",
+    "commentRestoreBody": "Its reports are cleared and it's back on the invite.",
+    "commentDeleteTitle": "Delete this comment?",
+    "commentDeleteBody": "It's deleted for good. This can't be undone.",
+    "commentRestored": "Comment shown again",
+    "commentDeleted": "Comment deleted",
     "suspendedSince": "Since {date}",
     "lift": "Lift suspension",
     "liftTitle": "Let {name} back in?",
@@ -1505,7 +1566,9 @@
     "auditRestore": "{admin} restored \"{event}\"",
     "auditDelete": "{admin} deleted \"{event}\"",
     "auditSuspend": "{admin} suspended {host} after \"{event}\"",
-    "auditLift": "{admin} lifted the suspension of {host}"
+    "auditLift": "{admin} lifted the suspension of {host}",
+    "auditRestoreComment": "{admin} showed a comment on \"{event}\" again",
+    "auditDeleteComment": "{admin} deleted a comment on \"{event}\""
   },
   "unsubscribe": {
     "title": "Unsubscribe from Comeby emails",

@@ -2,6 +2,7 @@ import type {
   adminAuditLog,
   emailSuppressions,
   eventActivity,
+  eventComments,
   events,
   pushSubscriptions,
   reports,
@@ -52,6 +53,28 @@ export type ModerationItem = {
   reasons: Partial<Record<ReportReason, number>>;
   /** The most recent reporter comments (free text from the public, so display as plain text). */
   recentDetails: string[];
+};
+
+export type CommentRecord = typeof eventComments.$inferSelect;
+export type NewCommentRecord = typeof eventComments.$inferInsert;
+export type CommentHiddenBy = NonNullable<CommentRecord["hiddenBy"]>;
+
+/** A comment with the name it shows: the guest's, or null when the host wrote it. */
+export type CommentView = CommentRecord & { authorName: string | null };
+
+/** A comment hidden by reports, for the operators. */
+export type ReportedComment = {
+  id: string;
+  body: string;
+  /** The guest's name, or null when the host wrote it. */
+  authorName: string | null;
+  eventId: string;
+  eventTitle: string;
+  eventSlug: string;
+  hostName: string;
+  reportCount: number;
+  hiddenAt: Date | null;
+  createdAt: Date;
 };
 
 export type HostSummary = { id: string; name: string; email: string; suspendedAt: Date | null };

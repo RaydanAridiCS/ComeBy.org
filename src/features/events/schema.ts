@@ -91,6 +91,8 @@ export const eventFormSchema = z
     maxPlusOnes: z.number().int().min(0).max(LIMITS.maxPlusOnesPerGuest),
     customQuestions: z.array(customQuestionSchema).max(LIMITS.customQuestionsPerEvent),
     guestListVisibility: z.enum(GUEST_LIST_VISIBILITIES),
+    /** The wall; it only takes effect while the guest list shows names. */
+    commentsEnabled: z.boolean().default(false),
     reminderEnabled: z.boolean().default(true),
     /** How many people can come, +1s included. Null means no limit. */
     capacity: z

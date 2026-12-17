@@ -6,10 +6,12 @@ import { formatEventWhen } from "@/lib/dates";
 import { eventDisplayUrl, eventUrl } from "@/lib/share";
 import type {
   ActivityRecord,
+  CommentView,
   EventRecord,
   RsvpRecord,
   RsvpStats,
 } from "@/server/repositories/types";
+import { commentsOn, commentsOpen } from "@/server/services/comment.service";
 import { isEventOver } from "@/server/services/event.service";
 import { rsvpBlockReason } from "@/server/services/rsvp.service";
 import { canFillSpots } from "@/server/services/waitlist";
@@ -42,6 +44,17 @@ export type DashboardActivity = {
   createdAt: string;
 };
 
+export type DashboardComment = {
+  id: string;
+  /** The guest's name, or the host's own. */
+  name: string;
+  byHost: boolean;
+  body: string;
+  createdAt: string;
+  /** Who hid it, if anyone. One hidden by reports waits for an operator. */
+  hiddenBy: CommentView["hiddenBy"];
+};
+
 export type DashboardData = {
   event: {
     id: string;
@@ -72,12 +85,17 @@ export type DashboardData = {
     guestLimit: number | null;
     /** Whether a waiting guest can still be given a spot (not once it's over or called off). */
     canFillSpots: boolean;
+    /** Whether the invite shows a wall, and whether it takes new comments. */
+    commentsOn: boolean;
+    commentsOpen: boolean;
   };
   stats: RsvpStats;
   /** Responses against the platform's limit per event, which is not the host's own limit. */
   capacity: { used: number; max: number };
   responses: DashboardResponse[];
   activity: DashboardActivity[];
+  /** The wall, newest first, hidden comments included. */
+  comments: DashboardComment[];
   /** When this snapshot was taken (ISO). */
   at: string;
 };
@@ -88,6 +106,7 @@ export function toDashboardData(
     responses: RsvpRecord[];
     stats: RsvpStats;
     activity: ActivityRecord[];
+    comments: CommentView[];
   },
   now: Date,
 ): DashboardData {
@@ -128,6 +147,8 @@ export function toDashboardData(
       nudgeSent: Boolean(event.nudgeSentAt),
       guestLimit: event.capacity,
       canFillSpots: canFillSpots(event, now),
+      commentsOn: commentsOn(event),
+      commentsOpen: commentsOpen(event),
     },
     stats: input.stats,
     capacity: { used: input.responses.length, max: LIMITS.responsesPerEvent },
@@ -152,6 +173,14 @@ export function toDashboardData(
       type: item.type,
       data: item.data,
       createdAt: item.createdAt.toISOString(),
+    })),
+    comments: input.comments.map((comment) => ({
+      id: comment.id,
+      name: comment.rsvpId ? (comment.authorName ?? "") : event.hostName,
+      byHost: comment.rsvpId === null,
+      body: comment.body,
+      createdAt: comment.createdAt.toISOString(),
+      hiddenBy: comment.hiddenBy,
     })),
     at: now.toISOString(),
   };

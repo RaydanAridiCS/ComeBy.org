@@ -33,7 +33,7 @@ Run on a schedule (cron, UTC):
 |---|---|---|
 | `guests.reminders-due` | Every 15 minutes | Sends the one reminder to going and maybe guests of events starting in the next 24 hours ([ADR 0011](adr/0011-reminders-by-sweep.md)). Looks at up to 200 events per run |
 | `hosts.daily-digest` | 18:00 every day | Summary email for hosts on "daily" mode, and for hosts who went over the instant-email quota |
-| `privacy.purge-guest-data` | 03:30 every day | Deletes guests' phone numbers and emails, and pasted invitee addresses, for events that ended more than 90 days ago ([privacy-and-data.md](privacy-and-data.md)) |
+| `privacy.purge-guest-data` | 03:30 every day | Deletes guests' phone numbers and emails, comments on the wall, and pasted invitee addresses, for events that ended more than 90 days ago ([privacy-and-data.md](privacy-and-data.md)) |
 | `maintenance.cleanup-rate-limits` | 15 minutes past every hour | Deletes expired rate-limit counters |
 
 ## Retries and retention

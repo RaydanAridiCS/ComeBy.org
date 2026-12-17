@@ -14,6 +14,7 @@ import { ThemeHeroArt } from "@/themes/decorations";
 import type { DashboardData } from "../dto";
 import { useEventStream } from "../use-event-stream";
 import { ActivityFeed } from "./activity-feed";
+import { CommentsCard } from "./comments-card";
 import { EventActions } from "./event-actions";
 import { EventStateBadge } from "./event-status-badges";
 import { InviteReadyPanel } from "./invite-ready-panel";
@@ -197,6 +198,8 @@ export function EventDashboard({
 
           {/* The list takes the full width, so a response fits on one line on a wide screen. */}
           <ResponsesTable data={data} />
+
+          <CommentsCard data={data} />
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             {live ? <NudgeCard event={event} maybe={data.stats.maybe} /> : null}

@@ -11,6 +11,7 @@ A daily job, `privacy.purge-guest-data` (03:30 UTC), finds events that ended mor
 - sets `phone` and `email` to null on every response,
 - overwrites each response's edit-token hash,
 - deletes the pasted invitee addresses,
+- deletes the comments on the event's wall (added with [ADR 0022](0022-comments-wall.md)),
 - stamps `events.guest_data_purged_at` so it is done once.
 
 An event without an end time counts as ending 6 hours after it starts.

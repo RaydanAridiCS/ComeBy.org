@@ -173,3 +173,61 @@ test("an admin suspends a host and lets them back in", async ({ page, browser })
   await guestContext.close();
   await hostContext.close();
 });
+
+test("three reports hide a comment until an admin shows it again or deletes it", async ({
+  page,
+  browser,
+}) => {
+  await signUpHost(page, { email: adminEmail ?? "" });
+  const { eventId, inviteHref } = await createInvite(page, `Movie night ${run}`);
+  await page.goto(`/dashboard/events/${eventId}/edit`);
+  await page.locator("summary").filter({ hasText: "Privacy" }).click();
+  await page.getByRole("radio", { name: "Names of who's going" }).click();
+  await page.getByRole("switch", { name: "Comments wall" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dashboard/events/${eventId}$`));
+
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto(inviteHref);
+  await guest.getByRole("radio", { name: "Going" }).click();
+  await guest.getByLabel("Your name").fill("Sami");
+  await guest.getByRole("button", { name: "Send response" }).click();
+  await expect(guest.getByText("You're in!")).toBeVisible();
+  await guest.getByLabel("Add a comment").fill(`Cheap watches at my shop ${run}`);
+  await guest.getByRole("button", { name: "Post" }).click();
+  await expect(guest.getByText(`Cheap watches at my shop ${run}`)).toBeVisible();
+
+  for (let i = 0; i < 3; i++) {
+    const context = await browser.newContext({
+      extraHTTPHeaders: { "x-forwarded-for": `10.98.${i}.${Math.floor(Math.random() * 250) + 1}` },
+    });
+    const visitor = await context.newPage();
+    await visitor.goto(inviteHref);
+    await visitor.getByRole("button", { name: "Report Sami's comment" }).click();
+    await visitor.getByRole("button", { name: "Report", exact: true }).click();
+    await expect(visitor.getByText("Thanks. We'll take a look.")).toBeVisible();
+    await context.close();
+  }
+  await guest.reload();
+  await expect(guest.getByText(`Cheap watches at my shop ${run}`)).toHaveCount(0);
+
+  // The host can't show it again, only delete it; the operator decides.
+  await page.goto(`/dashboard/events/${eventId}`);
+  await expect(page.getByText("Hidden after reports")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show Sami's comment again" })).toHaveCount(0);
+
+  await page.goto("/admin");
+  const hidden = page.getByRole("region", { name: "Hidden comments" });
+  const item = hidden.getByRole("listitem").filter({ hasText: `Cheap watches at my shop ${run}` });
+  await expect(item).toContainText("Sami");
+  await expect(item).toContainText(`Movie night ${run}`);
+  await item.getByRole("button", { name: "Show again" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Show again" }).click();
+  await expect(page.getByText("Comment shown again")).toBeVisible();
+  await expect(item).toHaveCount(0);
+  await guest.reload();
+  await expect(guest.getByText(`Cheap watches at my shop ${run}`)).toBeVisible();
+  await expect(page.getByText(`showed a comment on "Movie night ${run}" again`)).toBeVisible();
+  await guestContext.close();
+});

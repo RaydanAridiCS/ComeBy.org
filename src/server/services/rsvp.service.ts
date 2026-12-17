@@ -3,6 +3,7 @@ import { LIMITS } from "@/config/limits";
 import { type EventState, eventState, isHidden } from "@/features/events/state";
 import type { RsvpFormValues } from "@/features/rsvp/schema";
 import { AppError, LimitReachedError } from "../errors";
+import type { Repositories } from "../repositories/interfaces";
 import type { EventRecord, RsvpRecord } from "../repositories/types";
 import { randomToken, safeEqualHex, sha256 } from "../security/crypto";
 import { signalDashboards } from "./dashboard-signal";
@@ -77,19 +78,24 @@ export function parseCredential(value: string | undefined | null): RsvpCredentia
   return { rsvpId, token };
 }
 
+/** The guest's own response, when the credential is theirs and for this event. */
+export async function guestByCredential(
+  repos: Repositories,
+  eventId: string,
+  credential: RsvpCredential | null,
+): Promise<RsvpRecord | null> {
+  if (!credential) return null;
+  const rsvp = await repos.rsvps.findById(credential.rsvpId).catch(() => null);
+  if (!rsvp || rsvp.eventId !== eventId) return null;
+  if (!safeEqualHex(rsvp.editTokenHash, sha256(credential.token))) return null;
+  return rsvp;
+}
+
 export function createRsvpService(deps: ServiceDeps) {
   const { repos, transaction, jobs, now } = deps;
 
-  async function findByCredential(
-    eventId: string,
-    credential: RsvpCredential | null,
-  ): Promise<RsvpRecord | null> {
-    if (!credential) return null;
-    const rsvp = await repos.rsvps.findById(credential.rsvpId).catch(() => null);
-    if (!rsvp || rsvp.eventId !== eventId) return null;
-    if (!safeEqualHex(rsvp.editTokenHash, sha256(credential.token))) return null;
-    return rsvp;
-  }
+  const findByCredential = (eventId: string, credential: RsvpCredential | null) =>
+    guestByCredential(repos, eventId, credential);
 
   /** The event, when it takes answers right now; otherwise the error that says why not. */
   function assertOpen(event: EventRecord | null): EventRecord {
@@ -301,6 +307,11 @@ export function createRsvpService(deps: ServiceDeps) {
           submittedAt: rsvp.createdAt.toISOString(),
           updatedAt: rsvp.updatedAt.toISOString(),
         },
+        comments: (await repos.comments.listByRsvp(rsvp.id)).map((comment) => ({
+          text: comment.body,
+          postedAt: comment.createdAt.toISOString(),
+          hidden: Boolean(comment.hiddenAt),
+        })),
       };
     },
 
@@ -318,12 +329,13 @@ export function createRsvpService(deps: ServiceDeps) {
       const event = await repos.events.findById(eventId);
       if (!event) throw new AppError("not_found");
       if (event.hostId !== hostId) throw new AppError("forbidden");
-      const [responses, stats, activity] = await Promise.all([
+      const [responses, stats, activity, comments] = await Promise.all([
         repos.rsvps.listByEvent(eventId),
         repos.rsvps.statsByEvent(eventId),
         repos.activity.listByEvent(eventId, 50),
+        repos.comments.listByEvent(eventId, { includeHidden: true }),
       ]);
-      return { event, responses, stats, activity };
+      return { event, responses, stats, activity, comments };
     },
 
     /**

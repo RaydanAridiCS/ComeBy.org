@@ -289,6 +289,13 @@ export function EventForm(props: EventFormProps) {
     t("summaryQuestions", { count: watched.customQuestions?.length ?? 0 }),
     ...(watched.reminderEnabled === false ? [t("summaryReminderOff")] : []),
   ].join(" · ");
+  // The wall needs names on the guest list: every comment shows who wrote it.
+  const namesShown = watched.guestListVisibility === "names";
+  const commentsOnNow = namesShown && watched.commentsEnabled === true;
+  const privacySummary = [
+    visibilityLabel(watched.guestListVisibility),
+    ...(commentsOnNow ? [t("summaryComments")] : []),
+  ].join(" · ");
   const linkSummary = [
     watched.slug ? `${SITE.domain}/${watched.slug}` : t("summaryAutoLink"),
     watched.rsvpDeadline ? t("summaryDeadline") : t("summaryNoDeadline"),
@@ -710,7 +717,7 @@ export function EventForm(props: EventFormProps) {
 
         <OptionalSection
           title={t("sectionPrivacy")}
-          summary={visibilityLabel(watched.guestListVisibility)}
+          summary={privacySummary}
           forceOpen={Boolean(errors.guestListVisibility)}
         >
           <Field>
@@ -735,6 +742,31 @@ export function EventForm(props: EventFormProps) {
               )}
             />
           </Field>
+          <Controller
+            control={control}
+            name="commentsEnabled"
+            render={({ field }) => (
+              <div className="flex flex-col gap-1.5 rounded-2xl border px-4 py-3">
+                <label
+                  className={cn(
+                    "flex min-h-11 items-center justify-between gap-4 text-sm",
+                    namesShown ? "cursor-pointer" : "cursor-not-allowed text-muted-foreground",
+                  )}
+                >
+                  {t("commentsEnabled")}
+                  <Switch
+                    checked={namesShown && field.value === true}
+                    onCheckedChange={field.onChange}
+                    disabled={!namesShown}
+                    aria-describedby="comments-hint"
+                  />
+                </label>
+                <p id="comments-hint" className="text-muted-foreground text-sm">
+                  {namesShown ? t("commentsHint") : t("commentsNeedNames")}
+                </p>
+              </div>
+            )}
+          />
         </OptionalSection>
 
         <OptionalSection

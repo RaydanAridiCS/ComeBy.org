@@ -311,7 +311,7 @@ export function createNotificationService(deps: ServiceDeps) {
       }
     },
 
-    /** Deletes guests' phone numbers and emails once events are long over. */
+    /** Deletes guests' phone numbers, emails and comments once events are long over. */
     async handleGuestDataPurge(): Promise<void> {
       const cutoff = new Date(now().getTime() - LIMITS.guestDataRetentionDays * DAY_MS);
       for (;;) {
@@ -319,6 +319,7 @@ export function createNotificationService(deps: ServiceDeps) {
         if (due.length === 0) break;
         for (const { id } of due) {
           await repos.rsvps.purgeContactDetails(id);
+          await repos.comments.deleteByEvent(id);
           await repos.invitees.deleteByEvent(id);
           await repos.events.update(id, { guestDataPurgedAt: now() });
         }

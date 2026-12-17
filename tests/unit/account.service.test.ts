@@ -55,6 +55,34 @@ describe("account export", () => {
     });
   });
 
+  it("contains the wall, oldest first, hidden comments included", async () => {
+    const mine = makeEvent({
+      hostId: "host-1",
+      commentsEnabled: true,
+      guestListVisibility: "names",
+    });
+    world.events.set(mine.id, mine);
+    addResponse(mine.id, "Omar", "omar@example.com");
+    const comments = world.deps.repos.comments;
+    await comments.create({ eventId: mine.id, rsvpId: "rsvp-Omar", body: "Bringing chairs" });
+    world.setNow(new Date("2026-10-17T13:00:00Z"));
+    const later = await comments.create({ eventId: mine.id, rsvpId: null, body: "Thanks!" });
+    await comments.setHidden(later.id, { at: new Date(), by: "host" });
+
+    const [event] = (await service.exportData("host-1")).events;
+    expect(event?.commentsWall).toBe(true);
+    expect(event?.comments).toEqual([
+      {
+        by: "Omar",
+        byHost: false,
+        text: "Bringing chairs",
+        postedAt: expect.any(String),
+        hidden: false,
+      },
+      { by: "Lina", byHost: true, text: "Thanks!", postedAt: expect.any(String), hidden: true },
+    ]);
+  });
+
   it("never includes another host's events, guests or any edit secret", async () => {
     const mine = makeEvent({ hostId: "host-1" });
     const theirs = makeEvent({ hostId: "host-2", title: "Karim's secret party" });

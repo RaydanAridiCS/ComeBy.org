@@ -12,6 +12,7 @@ import { adminService } from "@/server/services";
 
 const eventIdSchema = z.uuid();
 const hostIdSchema = z.string().min(1).max(64);
+const commentIdSchema = z.uuid();
 
 /** Makes the invite pages of these events show what is true now. */
 function refreshEvents(events: EventAddress[]): void {
@@ -61,6 +62,26 @@ export async function liftSuspensionAction(hostId: string): Promise<ActionResult
   return runAction("liftSuspension", async () => {
     const admin = await requireAdmin();
     refreshEvents(await adminService.liftSuspension(admin, hostIdSchema.parse(hostId)));
+    return undefined;
+  });
+}
+
+/** Shows a comment hidden after reports again, and clears its reports. */
+export async function restoreCommentAction(commentId: string): Promise<ActionResult> {
+  return runAction("restoreComment", async () => {
+    const admin = await requireAdmin();
+    await adminService.restoreComment(admin, commentIdSchema.parse(commentId));
+    refresh();
+    return undefined;
+  });
+}
+
+/** Deletes a reported comment for good. */
+export async function deleteCommentAsAdminAction(commentId: string): Promise<ActionResult> {
+  return runAction("deleteCommentAsAdmin", async () => {
+    const admin = await requireAdmin();
+    await adminService.removeComment(admin, commentIdSchema.parse(commentId));
+    refresh();
     return undefined;
   });
 }

@@ -57,6 +57,13 @@
       "when": 1797543283249,
       "tag": "0007_guest_limit_and_waitlist",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797545670166,
+      "tag": "0008_comments_wall",
+      "breakpoints": true
     }
   ]
 }

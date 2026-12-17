@@ -25,6 +25,7 @@ export const INVITE_NAMESPACES: Namespace[] = [
   "rsvp",
   "report",
   "status",
+  "comments",
 ];
 /** The landing page: the invite maker, the wall of looks and the live demo. */
 export const LANDING_NAMESPACES: Namespace[] = [
@@ -59,6 +60,7 @@ export const DASHBOARD_NAMESPACES: Namespace[] = [
   "dashboard",
   "eventForm",
   "eventDashboard",
+  "comments",
   "eventPage",
   "rsvp",
   "report",

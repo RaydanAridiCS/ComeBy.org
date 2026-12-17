@@ -31,6 +31,7 @@ Guests have no account. A response holds:
 | Email | Optional | The host only |
 | Message to the host | Optional | The host only |
 | Answers to the host's questions | If the host asks, and only from guests who are going or might (someone who can't go is not asked, and nothing they send is kept) | The host only |
+| Comments on the invite's wall, with their name | Optional, and only when the host turned the wall on and shows names | Everyone with the link. Deleted with the response, and with the 90-day purge. A report keeps a salted hash of the reporter's network until the comment is deleted |
 
 Also stored per response: a SHA-256 hash of the secret that lets the guest edit it (never the secret), and when the reminder was sent.
 
@@ -63,6 +64,7 @@ IP addresses are never written to the application tables in the clear, with one 
 |---|---|
 | Guest phone numbers and emails | 90 days after the event ends, then deleted automatically |
 | Pasted invitee addresses | The same 90-day purge |
+| Comments on the wall, and their reports | The same 90-day purge, or earlier when the guest's response is deleted, the comment is deleted, or the wall's event is deleted |
 | Guest names, answers, messages, +1s | The host deletes the response, the event or their account, or the guest deletes their own response |
 | Events | The host deletes them or their account |
 | Host account data | The host deletes the account |
@@ -79,12 +81,14 @@ The job `privacy.purge-guest-data` runs every day at 03:30 UTC. For every event 
 1. sets `phone` and `email` to null on every response,
 2. overwrites each response's edit-token hash with the word `purged`,
 3. deletes the event's pasted invitee addresses,
-4. stamps `events.guest_data_purged_at`.
+4. deletes every comment on the event's wall, and with them their reports,
+5. stamps `events.guest_data_purged_at`.
 
 Consequences worth knowing:
 
 - Guests' edit links and cookies for that event stop working, so after the purge a guest can no longer change, download or delete their response themselves. The host still can delete it.
-- Names, messages and answers are **not** purged. Only contact details are.
+- Names, messages and answers are **not** purged. Only contact details and comments are.
+- A purged event has no wall any more, even if the host left it switched on.
 - An event with no end time is treated as ending 6 hours after it starts (`eventEndSql` in `src/server/repositories/drizzle/event.repository.ts`, and `isEventOver` in the event service).
 - The nudge cannot be sent for a purged event.
 
@@ -93,8 +97,10 @@ Consequences worth knowing:
 On the invite page, from the device they responded on, or after opening the private link in their confirmation email:
 
 - **Change** their response, while the event is still accepting responses.
-- **Download** it: `GET /api/rsvp/export?event=<id>` returns a JSON file with the event title and time, and everything stored about their own response. Nothing about other guests.
-- **Delete** it. This works even after the event ended, was cancelled or was hidden. Deleting removes the response row, and also strips the guest's name from the host's activity timeline; the entries stay, without a name. If they had left an email they get a short confirmation.
+- **Download** it: `GET /api/rsvp/export?event=<id>` returns a JSON file with the event title and time, everything stored about their own response, and their own comments. Nothing about other guests.
+- **Delete** it. This works even after the event ended, was cancelled or was hidden. Deleting removes the response row and the guest's comments, and also strips the guest's name from the host's activity timeline; the entries stay, without a name. If they had left an email they get a short confirmation.
+
+- **Delete a comment** of their own on the wall, one at a time, whatever state the event is in.
 
 Download and delete together are limited to 10 requests per response per hour.
 

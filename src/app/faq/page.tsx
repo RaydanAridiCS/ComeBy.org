@@ -52,7 +52,7 @@ export default async function FaqPage() {
       items: [
         landing("Free"),
         landing("Send"),
-        ...items("edit", "photo", "link", "plusOnes", "limit"),
+        ...items("edit", "photo", "link", "plusOnes", "limit", "comments"),
         landing("See"),
         ...items("alerts", "cancel"),
       ],

@@ -54,6 +54,8 @@ export function formValuesToColumns(values: EventFormValues) {
       ...(question.type === "choice" ? { choices: question.choices.filter(Boolean) } : {}),
     })),
     guestListVisibility: values.guestListVisibility,
+    // Every comment shows who wrote it, so the wall needs a guest list with names.
+    commentsEnabled: values.commentsEnabled && values.guestListVisibility === "names",
     reminderEnabled: values.reminderEnabled,
     capacity: values.capacity,
     rsvpDeadline,
@@ -351,6 +353,7 @@ export function createEventService(deps: ServiceDeps) {
           theme: source.theme,
           coverImageKey: null,
           guestListVisibility: source.guestListVisibility,
+          commentsEnabled: source.commentsEnabled,
           phoneMode: source.phoneMode,
           allowMessage: source.allowMessage,
           allowPlusOnes: source.allowPlusOnes,

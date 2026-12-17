@@ -1,6 +1,9 @@
 import type {
   ActivityRecord,
   AuditEntryRecord,
+  CommentHiddenBy,
+  CommentRecord,
+  CommentView,
   EventAddress,
   EventPatch,
   EventRecord,
@@ -9,11 +12,13 @@ import type {
   ModerationItem,
   NewActivityRecord,
   NewAuditEntryRecord,
+  NewCommentRecord,
   NewEventRecord,
   NewPushSubscriptionRecord,
   NewReportRecord,
   NewRsvpRecord,
   PushSubscriptionRecord,
+  ReportedComment,
   RsvpPatch,
   RsvpRecord,
   RsvpStats,
@@ -144,6 +149,29 @@ export interface ReportRepository {
   create(input: NewReportRecord): Promise<boolean>;
 }
 
+export interface CommentRepository {
+  /** Newest first, with the author's name. Hidden comments only when asked for. */
+  listByEvent(eventId: string, options: { includeHidden: boolean }): Promise<CommentView[]>;
+  /** One guest's own comments, oldest first, for their data download. */
+  listByRsvp(rsvpId: string): Promise<CommentRecord[]>;
+  countByEvent(eventId: string): Promise<number>;
+  findById(id: string): Promise<CommentRecord | null>;
+  create(input: NewCommentRecord): Promise<CommentRecord>;
+  /** Hides a comment (`by` says who), or shows it again with null. */
+  setHidden(id: string, hidden: { at: Date; by: CommentHiddenBy } | null): Promise<void>;
+  delete(id: string): Promise<void>;
+  deleteByEvent(eventId: string): Promise<void>;
+  /**
+   * Records a report from one network. Returns the comment's report count, or null when this
+   * network already reported it.
+   */
+  addReport(commentId: string, reporterHash: string): Promise<number | null>;
+  /** Comments hidden by reports, most recent first. */
+  listReported(limit: number): Promise<ReportedComment[]>;
+  /** Clears a comment's reports and shows it again. */
+  restore(id: string): Promise<void>;
+}
+
 export interface EmailSuppressionRepository {
   /** Why an address is suppressed, or `null` when we may email it. */
   find(email: string): Promise<SuppressionReason | null>;
@@ -183,6 +211,7 @@ export type Repositories = {
   userSettings: UserSettingsRepository;
   pushSubscriptions: PushSubscriptionRepository;
   reports: ReportRepository;
+  comments: CommentRepository;
   rateLimits: RateLimitRepository;
   emailSuppressions: EmailSuppressionRepository;
   admin: AdminRepository;

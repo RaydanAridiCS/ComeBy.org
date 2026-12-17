@@ -3,6 +3,7 @@ import "server-only";
 import { type Database, type DatabaseOrTransaction, db } from "@/db/client";
 import { createActivityRepository } from "./drizzle/activity.repository";
 import { createAdminRepository } from "./drizzle/admin.repository";
+import { createCommentRepository } from "./drizzle/comment.repository";
 import { createEventRepository } from "./drizzle/event.repository";
 import {
   createEmailSuppressionRepository,
@@ -29,6 +30,7 @@ export function createRepositories(handle: DatabaseOrTransaction): Repositories 
     userSettings: createUserSettingsRepository(handle),
     pushSubscriptions: createPushSubscriptionRepository(handle),
     reports: createReportRepository(handle),
+    comments: createCommentRepository(handle),
     rateLimits: createRateLimitRepository(handle),
     emailSuppressions: createEmailSuppressionRepository(handle),
     admin: createAdminRepository(handle),

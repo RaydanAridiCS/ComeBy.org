@@ -22,6 +22,9 @@ erDiagram
     events ||--o{ event_invitees : "nudge list"
     events ||--o{ event_activity : timeline
     events ||--o{ reports : "reported by"
+    events ||--o{ event_comments : wall
+    rsvps ||--o{ event_comments : wrote
+    event_comments ||--o{ comment_reports : "reported by"
     rsvps ||--o{ event_activity : "mentioned in"
     user ||--o{ admin_audit_log : "acted as operator"
 
@@ -42,6 +45,7 @@ erDiagram
         theme theme
         event_status status
         integer capacity
+        boolean comments_enabled
         timestamptz hidden_at
         timestamptz suspended_at
         timestamptz guest_data_purged_at
@@ -75,6 +79,19 @@ erDiagram
         uuid event_id FK
         report_reason reason
         text reporter_hash
+    }
+    event_comments {
+        uuid id PK
+        uuid event_id FK
+        uuid rsvp_id FK
+        text body
+        timestamptz hidden_at
+        comment_hidden_by hidden_by
+        integer report_count
+    }
+    comment_reports {
+        uuid comment_id PK
+        text reporter_hash PK
     }
     user_settings {
         text user_id PK
@@ -121,6 +138,7 @@ One row per event. The columns fall into groups:
 | Look | `theme` (one of ten), `cover_image_key` (a key in file storage) |
 | State | `status` (`active`, `cancelled`), `cancel_message`, `rsvp_deadline`, `rsvp_closed` |
 | Guest limit | `capacity`: how many people can come, counting +1s and not counting maybes. Null means no limit ([ADR 0021](adr/0021-waitlist-oldest-who-fits.md)) |
+| Wall | `comments_enabled`: whether guests who answered can post comments. It only takes effect while `guest_list_visibility` is `names` ([ADR 0022](adr/0022-comments-wall.md)) |
 | Guest form | `guest_list_visibility` (`hidden`, `count`, `names`), `phone_mode` (`required`, `optional`, `hidden`), `allow_message`, `allow_plus_ones`, `max_plus_ones`, `custom_questions` (JSON array, up to 3) |
 | Email | `update_emails_sent` (capped at 5), `reminder_enabled`, `nudge_sent_at` (set once; a nudge goes out once per event), `last_notable_update_at` and `last_notable_update_summary` (drive the "Updated" banner) |
 | Moderation | `report_count`, `hidden_at` (reported too often), `suspended_at` (a copy of the host's, so reading an invite needs no join). Either one hides the event: `isHidden` in `src/features/events/state.ts` |
@@ -150,6 +168,14 @@ The host's timeline. `type` is one of `event_created`, `event_updated`, `event_c
 
 One row per report: reason, optional details, and `reporter_hash`, a keyed hash of the reporter's network. A unique index on `(event_id, reporter_hash)` stops the same network reporting an event twice. Restoring an event deletes its reports.
 
+### `event_comments`
+
+The invite's wall, in plain text up to 300 characters. `rsvp_id` is the guest who wrote it, and null when the host did; the name shown is read from the response (or the event's `host_name`) when the wall is drawn, so it follows a changed name. `hidden_at` and `hidden_by` (`host` or `reports`) hide it from the invite; the host can show their own hides again, and only an operator can show one hidden by reports. Deleting the response deletes the guest's comments, and the 90-day purge deletes every comment on the event. At most 200 per event.
+
+### `comment_reports`
+
+One row per comment and reporter network (`reporter_hash`, as for event reports), so one person can't report a comment twice. `event_comments.report_count` counts them; at 3 the comment is hidden. An operator who shows the comment again deletes its reports.
+
 ### `push_subscriptions`
 
 Web Push subscriptions for hosts: the browser's endpoint (unique) and two keys. A subscription the push service reports as gone is deleted the next time an alert is sent.
@@ -164,15 +190,15 @@ Addresses that must not be emailed: the lower-cased `email` is the primary key, 
 
 ### `admin_audit_log`
 
-What operators did: `admin_id` (set to null if that account is later deleted), `admin_email`, `action` (`restore_event`, `delete_event`, `suspend_host` or `lift_suspension`), a copy of the event's id, title and slug, and `host_email` for the last two. A lifted suspension names no event. `event_id` is deliberately not a foreign key, because the event may be gone.
+What operators did: `admin_id` (set to null if that account is later deleted), `admin_email`, `action` (`restore_event`, `delete_event`, `suspend_host`, `lift_suspension`, `restore_comment` or `delete_comment`), a copy of the event's id, title and slug, and `host_email` for the last two. A lifted suspension names no event. `event_id` is deliberately not a foreign key, because the event may be gone.
 
 ## What deleting does
 
 | Deleted | Also removed (cascade) | Left behind |
 |---|---|---|
 | A host account | Sessions, accounts, settings, push subscriptions, events and everything under them | Audit entries (operator id nulled), suppressions |
-| An event | Responses, invitees, activity, reports | Audit entries about it; the cover file is removed by the action, not the database |
-| A response | Nothing | Activity entries, with `rsvp_id` null |
+| An event | Responses, invitees, activity, reports, comments and their reports | Audit entries about it; the cover file is removed by the action, not the database |
+| A response | The guest's comments | Activity entries, with `rsvp_id` null |
 
 ## JSON columns
 

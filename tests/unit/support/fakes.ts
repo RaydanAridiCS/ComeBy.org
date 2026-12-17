@@ -3,6 +3,7 @@ import type { Repositories } from "@/server/repositories/interfaces";
 import type {
   ActivityRecord,
   AuditEntryRecord,
+  CommentRecord,
   EventRecord,
   HostSummary,
   RsvpRecord,
@@ -47,6 +48,7 @@ export function makeEvent(overrides: Partial<EventRecord> = {}): EventRecord {
     maxPlusOnes: 0,
     customQuestions: [],
     capacity: null,
+    commentsEnabled: false,
     rsvpDeadline: null,
     rsvpClosed: false,
     updateEmailsSent: 0,
@@ -72,6 +74,9 @@ export type FakeWorld = {
   deps: ServiceDeps;
   events: Map<string, EventRecord>;
   rsvps: Map<string, RsvpRecord>;
+  comments: Map<string, CommentRecord>;
+  /** Reporter hashes per comment id. */
+  commentReports: Map<string, Set<string>>;
   activity: ActivityRecord[];
   jobs: { name: JobName; data: unknown }[];
   counters: Map<string, number>;
@@ -90,6 +95,8 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
   let now = start;
   const events = new Map<string, EventRecord>();
   const rsvps = new Map<string, RsvpRecord>();
+  const comments = new Map<string, CommentRecord>();
+  const commentReports = new Map<string, Set<string>>();
   const activity: ActivityRecord[] = [];
   const jobs: { name: JobName; data: unknown }[] = [];
   const counters = new Map<string, number>();
@@ -266,7 +273,13 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
         rsvps.set(id, updated);
         return updated;
       },
-      delete: async (id) => void rsvps.delete(id),
+      delete: async (id) => {
+        rsvps.delete(id);
+        // The real foreign key takes the guest's comments with the response.
+        for (const [commentId, comment] of comments) {
+          if (comment.rsvpId === id) comments.delete(commentId);
+        }
+      },
       purgeContactDetails: async (eventId) => {
         for (const [id, rsvp] of rsvps) {
           if (rsvp.eventId === eventId) rsvps.set(id, { ...rsvp, phone: null, email: null });
@@ -368,6 +381,86 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
         return true;
       },
     },
+    comments: {
+      // Mirrors the real repository: newest first, the guest's name joined in.
+      listByEvent: async (eventId, { includeHidden }) =>
+        [...comments.values()]
+          .filter((c) => c.eventId === eventId && (includeHidden || !c.hiddenAt))
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+          .map((c) => ({
+            ...c,
+            authorName: c.rsvpId ? (rsvps.get(c.rsvpId)?.name ?? null) : null,
+          })),
+      listByRsvp: async (rsvpId) => [...comments.values()].filter((c) => c.rsvpId === rsvpId),
+      countByEvent: async (eventId) =>
+        [...comments.values()].filter((c) => c.eventId === eventId).length,
+      findById: async (id) => comments.get(id) ?? null,
+      create: async (input) => {
+        const comment: CommentRecord = {
+          id: nextId(),
+          eventId: input.eventId,
+          rsvpId: input.rsvpId ?? null,
+          body: input.body,
+          hiddenAt: null,
+          hiddenBy: null,
+          reportCount: 0,
+          createdAt: now,
+        };
+        comments.set(comment.id, comment);
+        return comment;
+      },
+      setHidden: async (id, hidden) => {
+        const comment = comments.get(id);
+        if (comment) {
+          comments.set(id, {
+            ...comment,
+            hiddenAt: hidden?.at ?? null,
+            hiddenBy: hidden?.by ?? null,
+          });
+        }
+      },
+      delete: async (id) => {
+        comments.delete(id);
+      },
+      deleteByEvent: async (eventId) => {
+        for (const [id, c] of comments) if (c.eventId === eventId) comments.delete(id);
+      },
+      addReport: async (commentId, reporterHash) => {
+        const seen = commentReports.get(commentId) ?? new Set<string>();
+        if (seen.has(reporterHash)) return null;
+        seen.add(reporterHash);
+        commentReports.set(commentId, seen);
+        const comment = comments.get(commentId);
+        if (!comment) return null;
+        comments.set(commentId, { ...comment, reportCount: comment.reportCount + 1 });
+        return comment.reportCount + 1;
+      },
+      listReported: async (limit) =>
+        [...comments.values()]
+          .filter((c) => c.hiddenBy === "reports")
+          .slice(0, limit)
+          .map((c) => {
+            const event = events.get(c.eventId);
+            return {
+              id: c.id,
+              body: c.body,
+              authorName: c.rsvpId ? (rsvps.get(c.rsvpId)?.name ?? null) : null,
+              eventId: c.eventId,
+              eventTitle: event?.title ?? "",
+              eventSlug: event?.slug ?? "",
+              hostName: event?.hostName ?? "",
+              reportCount: c.reportCount,
+              hiddenAt: c.hiddenAt,
+              createdAt: c.createdAt,
+            };
+          }),
+      restore: async (id) => {
+        commentReports.delete(id);
+        const comment = comments.get(id);
+        if (comment)
+          comments.set(id, { ...comment, hiddenAt: null, hiddenBy: null, reportCount: 0 });
+      },
+    },
     rateLimits: {
       hit: async (key, windowMs, at) => {
         const fullKey = `${key}@${Math.floor(at.getTime() / windowMs)}`;
@@ -447,6 +540,8 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
     deps: { repos, transaction: (work) => work(repos), jobs: jobQueue, now: () => now },
     events,
     rsvps,
+    comments,
+    commentReports,
     activity,
     jobs,
     counters,

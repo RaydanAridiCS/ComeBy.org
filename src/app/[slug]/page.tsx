@@ -19,6 +19,7 @@ import { LogoMark } from "@/components/brand/logo";
 import { StatusMessage } from "@/components/layout/status-message";
 import { StatusPage } from "@/components/layout/status-page";
 import { Button } from "@/components/ui/button";
+import { CommentWall } from "@/features/comments/components/comment-wall";
 import { getPublicEvent } from "@/features/events/queries";
 import { type EventState, eventState, isHidden } from "@/features/events/state";
 import { CalendarMenu } from "@/features/rsvp/components/calendar-menu";
@@ -42,6 +43,7 @@ import { eventUrl } from "@/lib/share";
 import { validateSlug } from "@/lib/slug";
 import { fileUrl } from "@/server/adapters/storage";
 import type { EventRecord } from "@/server/repositories/types";
+import { commentsOn } from "@/server/services/comment.service";
 import { rsvpBlockReason } from "@/server/services/rsvp.service";
 import { THEME_TOKENS, themeStyle } from "@/themes";
 import { ThemeBackdrop } from "@/themes/decorations";
@@ -348,6 +350,12 @@ async function Invite({ params }: { params: Promise<{ slug: string }> }) {
             <GuestSection event={event} calendarLinks={calendarLinks} />
           </Suspense>
         </InviteCard>
+
+        {commentsOn(event) ? (
+          <Suspense fallback={null}>
+            <CommentWall event={event} />
+          </Suspense>
+        ) : null}
 
         <footer
           data-surface={theme.surface}

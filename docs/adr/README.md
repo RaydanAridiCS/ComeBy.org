@@ -25,3 +25,4 @@ Short notes explaining *why* a big decision was made, so future contributors don
 | [0019](0019-service-worker-network-only.md) | Service worker: network only, one offline page, hosts only |
 | [0020](0020-realtime-dashboard-sse.md) | Realtime dashboard with server-sent events and Postgres LISTEN/NOTIFY |
 | [0021](0021-waitlist-oldest-who-fits.md) | Guest limit and waitlist: the oldest guest who fits moves up, under the event's row lock |
+| [0022](0022-comments-wall.md) | Comments wall: off by default, only with names shown, deleted with the guest data |

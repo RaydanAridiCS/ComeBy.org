@@ -168,6 +168,7 @@ describe("guest limit and waitlist", () => {
           maxPlusOnes: 5,
           customQuestions: [],
           guestListVisibility: "count",
+          commentsEnabled: false,
           reminderEnabled: true,
           capacity,
           slug: "",

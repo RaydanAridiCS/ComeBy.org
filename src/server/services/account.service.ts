@@ -25,9 +25,10 @@ export function createAccountService(deps: ServiceDeps) {
 
       const withResponses = await Promise.all(
         events.map(async (event) => {
-          const [responses, invitees] = await Promise.all([
+          const [responses, invitees, comments] = await Promise.all([
             repos.rsvps.listByEvent(event.id),
             repos.invitees.listEmails(event.id),
+            repos.comments.listByEvent(event.id, { includeHidden: true }),
           ]);
           return {
             title: event.title,
@@ -49,6 +50,7 @@ export function createAccountService(deps: ServiceDeps) {
             createdAt: event.createdAt.toISOString(),
             reminderEmails: event.reminderEnabled,
             guestLimit: event.capacity,
+            commentsWall: event.commentsEnabled,
             nudgeSentAt: event.nudgeSentAt?.toISOString() ?? null,
             /** Addresses pasted for the one-time nudge. */
             invitees,
@@ -63,6 +65,14 @@ export function createAccountService(deps: ServiceDeps) {
               waitingSince: response.waitlistedAt?.toISOString() ?? null,
               submittedAt: response.createdAt.toISOString(),
               updatedAt: response.updatedAt.toISOString(),
+            })),
+            /** The wall, oldest first. `by` is the guest's name, or the host's for their own. */
+            comments: [...comments].reverse().map((comment) => ({
+              by: comment.rsvpId ? comment.authorName : event.hostName,
+              byHost: comment.rsvpId === null,
+              text: comment.body,
+              postedAt: comment.createdAt.toISOString(),
+              hidden: Boolean(comment.hiddenAt),
             })),
           };
         }),

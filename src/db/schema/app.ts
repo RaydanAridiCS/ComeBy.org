@@ -6,6 +6,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -58,7 +59,11 @@ export const adminActionEnum = pgEnum("admin_action", [
   "delete_event",
   "suspend_host",
   "lift_suspension",
+  "restore_comment",
+  "delete_comment",
 ]);
+/** Who hid a comment: the host can show it again; one hidden by reports waits for an operator. */
+export const commentHiddenByEnum = pgEnum("comment_hidden_by", ["host", "reports"]);
 export const suppressionReasonEnum = pgEnum("suppression_reason", [
   "unsubscribed",
   "bounced",
@@ -141,6 +146,11 @@ export const events = pgTable(
     allowPlusOnes: boolean().notNull().default(false),
     maxPlusOnes: smallint().notNull().default(0),
     customQuestions: jsonb().$type<CustomQuestion[]>().notNull().default([]),
+    /**
+     * Whether guests who answered can post on the invite's wall. Only takes effect while the
+     * guest list shows names, because every comment shows who wrote it.
+     */
+    commentsEnabled: boolean().notNull().default(false),
     /** How many people can come, counting the ones guests bring. Null means no limit. */
     capacity: integer(),
     rsvpDeadline: timestamp({ withTimezone: true }),
@@ -269,6 +279,45 @@ export const reports = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("reports_event_reporter_idx").on(table.eventId, table.reporterHash)],
+);
+
+/**
+ * Short public notes on an invite's wall, in plain text. A guest's comments go with their
+ * response; the host's have no response. All of them go with the guests' data after the event.
+ */
+export const eventComments = pgTable(
+  "event_comments",
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    eventId: uuid()
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    /** The guest who wrote it. Null when the host did. */
+    rsvpId: uuid().references(() => rsvps.id, { onDelete: "cascade" }),
+    body: text().notNull(),
+    hiddenAt: timestamp({ withTimezone: true }),
+    hiddenBy: commentHiddenByEnum(),
+    reportCount: integer().notNull().default(0),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("event_comments_event_id_created_at_idx").on(table.eventId, table.createdAt),
+    index("event_comments_rsvp_id_idx").on(table.rsvpId),
+  ],
+);
+
+/** One report per network per comment, so the same person can't hide a comment alone. */
+export const commentReports = pgTable(
+  "comment_reports",
+  {
+    commentId: uuid()
+      .notNull()
+      .references(() => eventComments.id, { onDelete: "cascade" }),
+    /** Salted hash of the reporter's network, as for event reports. */
+    reporterHash: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.commentId, table.reporterHash] })],
 );
 
 /** Fixed-window counters used for rate limits and daily quotas. */

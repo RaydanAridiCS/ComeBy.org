@@ -8,6 +8,7 @@ import type { ServiceDeps } from "./deps";
 const QUEUE_LIMIT = 100;
 const AUDIT_LIMIT = 30;
 const SUSPENDED_LIMIT = 100;
+const COMMENTS_LIMIT = 100;
 
 /** The admin performing an action, recorded in the audit log. */
 export type AdminActor = { id: string; email: string };
@@ -33,6 +34,51 @@ export function createAdminService(deps: ServiceDeps) {
 
     suspendedHosts() {
       return repos.admin.listSuspendedHosts(SUSPENDED_LIMIT);
+    },
+
+    /** Comments hidden after reports, waiting for someone to look at them. */
+    reportedComments() {
+      return repos.comments.listReported(COMMENTS_LIMIT);
+    },
+
+    /** Shows a comment again and clears its reports (reported by mistake, or out of spite). */
+    async restoreComment(actor: AdminActor, commentId: string): Promise<void> {
+      const comment = await repos.comments.findById(commentId).catch(() => null);
+      if (!comment) throw new AppError("not_found");
+      const event = await getEvent(comment.eventId);
+      await transaction(async (tx) => {
+        await tx.comments.restore(comment.id);
+        await tx.admin.addAudit({
+          adminId: actor.id,
+          adminEmail: actor.email,
+          action: "restore_comment",
+          eventId: event.id,
+          eventTitle: event.title,
+          eventSlug: event.slug,
+        });
+      });
+      logger.info({ commentId: comment.id, adminId: actor.id }, "Admin restored comment");
+      await signalDashboards(repos, event.id);
+    },
+
+    /** Deletes a comment for good. */
+    async removeComment(actor: AdminActor, commentId: string): Promise<void> {
+      const comment = await repos.comments.findById(commentId).catch(() => null);
+      if (!comment) throw new AppError("not_found");
+      const event = await getEvent(comment.eventId);
+      await transaction(async (tx) => {
+        await tx.comments.delete(comment.id);
+        await tx.admin.addAudit({
+          adminId: actor.id,
+          adminEmail: actor.email,
+          action: "delete_comment",
+          eventId: event.id,
+          eventTitle: event.title,
+          eventSlug: event.slug,
+        });
+      });
+      logger.info({ commentId: comment.id, adminId: actor.id }, "Admin deleted comment");
+      await signalDashboards(repos, event.id);
     },
 
     /**

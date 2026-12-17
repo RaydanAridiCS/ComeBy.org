@@ -46,6 +46,8 @@ For each event there are three actions:
 
 Delete cannot be undone, and the host is not notified by the app.
 
+**Hidden comments** lists up to 100 comments that three different networks reported, newest first: who wrote it, on which event, when it was hidden, and the text itself. **Show again** deletes its reports and puts it back on the invite; **Delete** removes it for good. The host can delete such a comment too, but can't show it again. No email goes out when a comment is hidden, so look at this list when you look at the queue.
+
 **Suspended hosts** lists everyone who is suspended now, since when, and a button to lift it.
 
 **Recent actions** shows the last 30 operator actions: who did what to which event, and when (UTC).
@@ -66,7 +68,7 @@ The button is on events in the queue. To suspend a host who has no reported even
 
 ## The audit log
 
-Every restore, delete, suspension and lifted suspension is written to the `admin_audit_log` table in the same transaction as the action: the operator's id and email, the action, and a copy of the event's id, title and link. A suspension also keeps the host's email. The copies are there because a deleted event or account no longer exists to look up. Entries are kept indefinitely, and survive the operator's own account being deleted.
+Every restore, delete, suspension, lifted suspension and comment you show again or delete is written to the `admin_audit_log` table in the same transaction as the action: the operator's id and email, the action, and a copy of the event's id, title and link. A suspension also keeps the host's email. The copies are there because a deleted event or account no longer exists to look up. Entries are kept indefinitely, and survive the operator's own account being deleted.
 
 ## What operators cannot do
 
@@ -83,5 +85,5 @@ Every restore, delete, suspension and lifted suspension is written to the `admin
 ## Suggested routine
 
 - Act on "event hidden" emails the same day. A hidden event is offline for a real host until someone looks.
-- Glance at the queue weekly for events with one or two reports that never reached three.
+- Glance at the queue weekly for events with one or two reports that never reached three, and at hidden comments.
 - When deleting for a scam, suspend the host first: the suspension records their email, while deleting alone doesn't say who created the event.

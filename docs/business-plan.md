@@ -234,6 +234,9 @@ These limits keep Comeby free, fast and safe from abuse, so one person or bot ca
 | New events one host can create per hour | **5** (stops scripted event creation) |
 | New host accounts from the same network per day | **20** (a dorm, an office or a mobile carrier can share one network) |
 | Reports before an event is automatically hidden for review | **3** |
+| Comments on one invite's wall | **200**, of up to **300 characters** each |
+| Comments one guest (or the host) can post on one invite per hour | **5** |
+| Reports from different networks before a comment is hidden for review | **3** |
 | Whole-account data downloads per host per day | **5** |
 | Download or delete requests per guest response per hour | **10** |
 | Days after an event before guests' contact details are deleted | **90** |
@@ -246,7 +249,7 @@ The numbers live in `src/config/limits.ts`; change both together.
 - ✅ **More themes** (built): ten instead of five.
 - ✅ **Guest limit + waitlist** (built): "Only 20 spots", counting +1s but not maybes. Later guests join a waitlist; when a spot opens, the guest who has waited longest and fits gets it, with an email. The host sees the order and can let someone in or remove them
 - **Co-hosts:** invite friends to help manage an event and see the dashboard
-- **Comments wall:** guests can post short messages or hype on the event page (the host can turn it off and moderate)
+- ✅ **Comments wall** (built): guests who answered can post short notes on the invite, which everyone with the link can read. Off by default, and only when the guest list shows names. The host can hide or delete any comment; three reports hide one until an operator looks. Deleted with the guest's response and with the 90-day purge
 
 ### v2: Group planning extras
 - **Bring list:** "Who brings what?" Guests claim items (drinks, snacks, speaker, ball).
@@ -415,7 +418,7 @@ Every invite reaches 10–100 guests. Every guest sees **"Make your own free inv
 | **1b. Polish** | It feels good to use | First-run and sharing flow, error pages, accessibility, mobile feel, installable app, themed emails, live dashboard | In progress |
 | **2. Private beta** | Real events with real friends | 10–20 real events; fix every point of confusion | Not started |
 | **3. Public launch** | Get noticed | GitHub public, Show HN, Product Hunt, Reddit, social demos, public roadmap and changelog | Not started |
-| **4. v1.1** | Retention | Co-hosts, comments (reminders, nudges, more themes and the waitlist are already built) | Partly done |
+| **4. v1.1** | Retention | Co-hosts (reminders, nudges, more themes, the waitlist and comments are already built) | Partly done |
 | **5. v2** | Group planning | Bring list, chip-in, polls, carpool, translations, recurring events | Not started |
 
 The order changed from the original plan in one way: reminders, the nudge, guest privacy controls and account settings were built before the beta, and the rest of v1.1 waits for beta feedback.
