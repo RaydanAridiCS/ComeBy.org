@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { findLink, waitForEmail } from "./mailpit";
+import { emailIds, findLink, waitForEmail } from "./mailpit";
 
 /**
  * Every test acts from its own fake client address. The app rate-limits by network (sign-ups
@@ -47,6 +47,9 @@ export function tomorrowAt(hour: number): string {
  */
 export async function signUpHost(page: Page, options: { email?: string; name?: string } = {}) {
   const email = options.email ?? uniqueEmail();
+  // A confirmation link belongs to one account, so an email from an earlier account with the
+  // same address (the admin tests share one) must not be picked up.
+  const ignore = await emailIds(email);
   await page.goto("/signup");
   // Submitting before the page has hydrated would send a plain form request instead.
   await page.waitForLoadState("networkidle");
@@ -56,7 +59,7 @@ export async function signUpHost(page: Page, options: { email?: string; name?: s
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Check your email")).toBeVisible();
 
-  const verification = await waitForEmail(email, "Confirm your email");
+  const verification = await waitForEmail(email, "Confirm your email", { ignore });
   await page.goto(findLink(verification, "verify-email"));
   await expect(page).toHaveURL(/\/dashboard\/events\/new$/);
   return { email };

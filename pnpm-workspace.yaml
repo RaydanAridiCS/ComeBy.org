@@ -3,3 +3,8 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 fetchTimeout: 600000
+# Security fixes for packages of packages whose own ranges still allow the vulnerable version.
+# Remove a line once `pnpm audit --prod` stays clean without it.
+overrides:
+  # Through react-email's preview server (never runs in production).
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"

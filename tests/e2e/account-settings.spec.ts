@@ -195,6 +195,8 @@ test("auth forms are marked method=post, so a plain submit never puts a password
 test("the settings section nav jumps to a section and marks where you are", async ({ page }) => {
   await signUpHost(page);
   await page.goto("/dashboard/settings");
+  // Before the page is interactive the links still jump, but focus stays where it was.
+  await page.waitForLoadState("networkidle");
   const nav = page.getByRole("navigation", { name: "Settings sections" });
   await expect(nav.getByRole("link", { name: "Profile" })).toHaveAttribute(
     "aria-current",

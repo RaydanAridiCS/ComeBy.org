@@ -17,15 +17,25 @@ async function search(to: string): Promise<MailpitSearch["messages"]> {
   return ((await response.json()) as MailpitSearch).messages;
 }
 
-/** Waits for an email to `to` whose subject contains `subject`, and returns it. */
+/** The emails `to` has now. Pass them to `waitForEmail` to wait for a newer one. */
+export async function emailIds(to: string): Promise<Set<string>> {
+  return new Set((await search(to)).map((message) => message.ID));
+}
+
+/**
+ * Waits for an email to `to` whose subject contains `subject`, and returns it. Emails in
+ * `ignore` don't count: an address used twice still has the first email in its inbox.
+ */
 export async function waitForEmail(
   to: string,
   subject: string,
-  timeoutMs = 60_000,
+  { timeoutMs = 60_000, ignore }: { timeoutMs?: number; ignore?: Set<string> } = {},
 ): Promise<MailpitMessage> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const match = (await search(to)).find((message) => message.Subject.includes(subject));
+    const match = (await search(to)).find(
+      (message) => message.Subject.includes(subject) && !ignore?.has(message.ID),
+    );
     if (match) {
       const message = await fetch(`${MAILPIT_URL}/api/v1/message/${match.ID}`);
       return (await message.json()) as MailpitMessage;

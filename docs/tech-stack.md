@@ -19,7 +19,7 @@ Every choice below serves the [product principles](business-plan.md#5-product-pr
 
 | Concern | Choice | Why |
 |---|---|---|
-| Components | **shadcn/ui** (Radix base) | Accessible components we own and can restyle. |
+| Components | **shadcn/ui** (Radix base) | Accessible components we own and can restyle. The components and their state variants (`src/app/state-variants.css`) are copied in; the `shadcn` command-line tool is not a dependency. |
 | Styling | **Tailwind CSS 4** | Required by shadcn; invite themes are CSS variables on top. |
 | Animation | **Motion** (`motion/react`, `LazyMotion`) | The confetti burst on "You're in!". Loaded lazily and skipped for reduced-motion users. |
 | Client state | **Zustand** | UI-only state such as response filters (sort order persisted). Never a copy of server data. |
