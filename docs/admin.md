@@ -1,6 +1,6 @@
 # Operator guide
 
-Operators are the people who review reported events on comeby.org. This page explains how someone becomes one and what the moderation page does.
+Operators are the people who run comeby.org: they see how it is doing and review what gets reported. This page explains how someone becomes one and what the admin pages do.
 
 ## Becoming an operator
 
@@ -10,9 +10,22 @@ Operators are the people who review reported events on comeby.org. This page exp
 
 Both conditions must hold: the address is on the list **and** the account's email is verified. Signing up with a listed address doesn't help until the confirmation link in that inbox has been clicked.
 
-Everyone else, signed in or not, sees the ordinary "not found" page at `/admin`. There is no link to it anywhere in the app.
+Everyone else, signed in or not, sees the ordinary "not found" page at `/admin` and every page under it. Operators also get an "Admin" link in the menu behind their picture; nobody else does.
+
+The list lives only in the server's environment, so the public code doesn't say who the operators are. Whoever gets into an operator's account gets these pages too: give that account a password used nowhere else, or sign in with a Google account that has two-step verification.
 
 To remove an operator, take their address out of `ADMIN_EMAILS` and restart. The reasoning behind this design is in [ADR 0010](adr/0010-operators-by-email-allowlist.md).
+
+## The admin pages
+
+| Page | What it shows |
+|---|---|
+| `/admin` | How many hosts, events and responses there are, how many are from the last 7 days, and how much is waiting for review |
+| `/admin/hosts` | Everyone with an account, newest first, 50 to a page: name, email, sign-up date, number of events, and whether the email is unconfirmed or the host suspended |
+| `/admin/events` | Every event, newest first, 50 to a page: title, host, dates, number of responses, and whether it is hidden or cancelled |
+| `/admin/moderation` | What was reported or hidden, and the actions ([below](#the-moderation-page)) |
+
+The first three are read-only. They leave out guests entirely, and the event list leaves out the invite links: events are link-only, so whoever has the link is in. Only a reported event shows its link.
 
 ## How an event gets reported
 
@@ -20,13 +33,13 @@ Every invite page has a report button. A report has a reason (spam, scam, inappr
 
 - One network can report a given event once, and can file at most 10 reports a day.
 - The **third** report on an event hides it automatically. Guests who open the link then see an "under review" page, nobody can respond, and the nudge and reminders stop.
-- When an event is hidden, every address in `ADMIN_EMAILS` gets an email with the event title, the number of reports and a link to `/admin`.
+- When an event is hidden, every address in `ADMIN_EMAILS` gets an email with the event title, the number of reports and a link to `/admin/moderation`.
 
 The host is not told who reported them, and reports store only a keyed hash of the reporter's network.
 
 ## The moderation page
 
-`/admin` has three parts.
+`/admin/moderation` has four parts.
 
 **The queue** lists up to 100 events that have at least one report or are hidden. Hidden events come first, then the most-reported. Each row shows:
 
@@ -80,7 +93,7 @@ Every restore, delete, suspension, lifted suspension and comment you show again 
   update events set hidden_at = now() where slug = 'the-link';
   ```
 
-  The public event is cached, and a change made straight in the database does not clear that cache, so the invite can stay visible until the cached copy expires. A restore or delete through `/admin` clears it immediately, which makes that the reliable route.
+  The public event is cached, and a change made straight in the database does not clear that cache, so the invite can stay visible until the cached copy expires. A restore or delete through `/admin/moderation` clears it immediately, which makes that the reliable route.
 
 ## Suggested routine
 

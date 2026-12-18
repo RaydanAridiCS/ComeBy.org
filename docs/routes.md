@@ -96,9 +96,12 @@ A JSON attachment named `comeby-my-data.json` with `exportedAt`, `profile`, `set
 
 | Path | What it is |
 |---|---|
-| `/admin` | The moderation queue and recent operator actions ([admin.md](admin.md)) |
+| `/admin` | Counts for the whole site, and how much is waiting for review ([admin.md](admin.md)) |
+| `/admin/hosts` | Everyone with an account, newest first. `?page=<n>` |
+| `/admin/events` | Every event, newest first, without invite links. `?page=<n>` |
+| `/admin/moderation` | The moderation queue, hidden comments, suspended hosts and recent operator actions |
 
-Anyone who isn't an operator gets the not-found page, tab title included.
+Anyone who isn't an operator gets the not-found page on all of them, tab title included.
 
 ## Called by other services
 

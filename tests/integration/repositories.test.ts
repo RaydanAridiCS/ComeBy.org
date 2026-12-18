@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { events, type rsvps } from "@/db/schema";
+import { eventComments, events, type rsvps, user } from "@/db/schema";
 import { createEvent, createHost, db, repos, resetDatabase } from "./support";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -298,6 +298,77 @@ describe("admin repository", () => {
       recentDetails: ["Asks for money"],
     });
     expect(queue[1]?.id).toBe(some.id);
+  });
+
+  it("counts hosts, events, responses and what waits for review", async () => {
+    const now = new Date();
+    const day = 24 * 60 * 60 * 1000;
+    const longAgo = new Date(now.getTime() - 30 * day);
+    const since = new Date(now.getTime() - 7 * day);
+    const host = await createHost();
+    const old = await createHost();
+    await db.update(user).set({ createdAt: longAgo, suspendedAt: now }).where(eq(user.id, old.id));
+    const event = await createEvent(host.id);
+    await createEvent(host.id, { status: "cancelled" });
+    await createEvent(host.id, { startsAt: longAgo, createdAt: longAgo });
+    // Started an hour ago with no end time, so it isn't over yet.
+    await createEvent(host.id, { startsAt: new Date(now.getTime() - 60 * 60 * 1000) });
+    await createEvent(host.id, { reportCount: 1 });
+    await createEvent(host.id, { hiddenAt: now });
+    const guest = { eventId: event.id, editTokenHash: "x" };
+    await repos.rsvps.create({ ...guest, name: "Sami", status: "going" });
+    await repos.rsvps.create({ ...guest, name: "Rana", status: "maybe", createdAt: longAgo });
+    await db.insert(eventComments).values([
+      { eventId: event.id, body: "Spam", hiddenAt: now, hiddenBy: "reports" },
+      { eventId: event.id, body: "Off topic", hiddenAt: now, hiddenBy: "host" },
+      { eventId: event.id, body: "See you there" },
+    ]);
+
+    expect(await repos.admin.stats(now, since)).toEqual({
+      hosts: { total: 2, recent: 1, suspended: 1 },
+      events: { total: 6, recent: 5, upcoming: 4 },
+      responses: { total: 2, recent: 1 },
+      review: { events: 2, comments: 1 },
+    });
+  });
+
+  it("lists hosts and events newest first, page by page, with their counts", async () => {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const lina = await createHost({ name: "Lina", email: "lina@example.com" });
+    const rami = await createHost({ name: "Rami", email: "rami@example.com" });
+    await db
+      .update(user)
+      .set({ createdAt: minutesAgo(20) })
+      .where(eq(user.id, lina.id));
+    await db
+      .update(user)
+      .set({ createdAt: minutesAgo(10), emailVerified: false, suspendedAt: new Date() })
+      .where(eq(user.id, rami.id));
+    const dinner = await createEvent(lina.id, { title: "Dinner", createdAt: minutesAgo(9) });
+    await createEvent(lina.id, { title: "Hike", createdAt: minutesAgo(5), hiddenAt: new Date() });
+    const guest = { eventId: dinner.id, editTokenHash: "x", phone: "+96170123456" };
+    await repos.rsvps.create({ ...guest, name: "Sami", status: "going" });
+    await repos.rsvps.create({ ...guest, name: "Rana", status: "not_going" });
+
+    const hosts = await repos.admin.listHosts(10, 0);
+    expect(hosts).toMatchObject([
+      { name: "Rami", emailVerified: false, suspended: true, eventCount: 0 },
+      { name: "Lina", emailVerified: true, suspended: false, eventCount: 2 },
+    ]);
+    expect(hosts[0]?.createdAt).toBeInstanceOf(Date);
+    expect(await repos.admin.listHosts(1, 1)).toMatchObject([{ name: "Lina" }]);
+
+    const events = await repos.admin.listEvents(10, 0);
+    expect(events).toMatchObject([
+      { title: "Hike", hidden: true, responseCount: 0 },
+      { title: "Dinner", hidden: false, responseCount: 2, hostEmail: "lina@example.com" },
+    ]);
+    expect(await repos.admin.listEvents(1, 1)).toMatchObject([{ title: "Dinner" }]);
+    // Neither the invite's link nor anything about a guest leaves the database.
+    const everything = JSON.stringify(events);
+    for (const secret of [dinner.slug, "Sami", "+96170123456"]) {
+      expect(everything).not.toContain(secret);
+    }
   });
 
   it("restoring clears reports and shows the event again", async () => {

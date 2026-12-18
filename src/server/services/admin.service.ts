@@ -3,17 +3,24 @@ import { adminEmails } from "../auth/admin-policy";
 import { AppError } from "../errors";
 import type { EventAddress, EventRecord } from "../repositories/types";
 import { signalDashboards } from "./dashboard-signal";
-import type { ServiceDeps } from "./deps";
+import { DAY_MS, type ServiceDeps } from "./deps";
 
 const QUEUE_LIMIT = 100;
 const AUDIT_LIMIT = 30;
 const SUSPENDED_LIMIT = 100;
 const COMMENTS_LIMIT = 100;
+/** How many hosts or events one page of the admin lists shows. */
+export const ADMIN_PAGE_SIZE = 50;
+/** What "recent" means on the overview. The words on the page say 7 days. */
+const RECENT_DAYS = 7;
+
+/** One page of a list, and whether an older one follows. */
+export type AdminPage<T> = { items: T[]; hasMore: boolean };
 
 /** The admin performing an action, recorded in the audit log. */
 export type AdminActor = { id: string; email: string };
 
-/** Moderation actions for operators. Callers must have checked `isAdmin` first. */
+/** What operators see and do. Callers must have checked `isAdmin` first. */
 export function createAdminService(deps: ServiceDeps) {
   const { repos, transaction } = deps;
 
@@ -23,7 +30,32 @@ export function createAdminService(deps: ServiceDeps) {
     return event;
   }
 
+  /** Asks for one row more than a page holds, which says whether there is a next page. */
+  async function pageOf<T>(
+    page: number,
+    list: (limit: number, offset: number) => Promise<T[]>,
+  ): Promise<AdminPage<T>> {
+    const rows = await list(ADMIN_PAGE_SIZE + 1, (page - 1) * ADMIN_PAGE_SIZE);
+    return { items: rows.slice(0, ADMIN_PAGE_SIZE), hasMore: rows.length > ADMIN_PAGE_SIZE };
+  }
+
   return {
+    /** Counts for the whole site. */
+    overview() {
+      const now = deps.now();
+      return repos.admin.stats(now, new Date(now.getTime() - RECENT_DAYS * DAY_MS));
+    },
+
+    /** Everyone with an account, newest first. Pages start at 1. */
+    hosts(page: number) {
+      return pageOf(page, repos.admin.listHosts);
+    },
+
+    /** Every event, newest first. Pages start at 1. */
+    events(page: number) {
+      return pageOf(page, repos.admin.listEvents);
+    },
+
     queue() {
       return repos.admin.listModerationQueue(QUEUE_LIMIT);
     },

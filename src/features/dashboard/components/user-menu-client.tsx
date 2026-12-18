@@ -87,7 +87,7 @@ export function UserMenuClient({
           <DropdownMenuItem asChild>
             <GuardedLink href="/admin">
               <ShieldCheck />
-              {t("moderation")}
+              {t("admin")}
             </GuardedLink>
           </DropdownMenuItem>
         ) : null}

@@ -519,6 +519,52 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
         [...users.values()]
           .flatMap((host) => (host.suspendedAt ? [{ ...host, suspendedAt: host.suspendedAt }] : []))
           .slice(0, limit),
+      // Fake hosts have no sign-up date, so every one of them counts as recent.
+      stats: async (at, since) => {
+        const all = [...events.values()];
+        const responses = [...rsvps.values()];
+        return {
+          hosts: {
+            total: users.size,
+            recent: users.size,
+            suspended: [...users.values()].filter((host) => host.suspendedAt).length,
+          },
+          events: {
+            total: all.length,
+            recent: all.filter((e) => e.createdAt >= since).length,
+            upcoming: all.filter((e) => e.status === "active" && (e.endsAt ?? e.startsAt) > at)
+              .length,
+          },
+          responses: {
+            total: responses.length,
+            recent: responses.filter((r) => r.createdAt >= since).length,
+          },
+          review: {
+            events: all.filter((e) => e.reportCount > 0 || e.hiddenAt).length,
+            comments: [...comments.values()].filter((c) => c.hiddenBy === "reports").length,
+          },
+        };
+      },
+      listHosts: async (limit, offset) =>
+        [...users.values()].slice(offset, offset + limit).map(({ suspendedAt, ...host }) => ({
+          ...host,
+          emailVerified: true,
+          suspended: Boolean(suspendedAt),
+          createdAt: now,
+          eventCount: [...events.values()].filter((e) => e.hostId === host.id).length,
+        })),
+      listEvents: async (limit, offset) =>
+        [...events.values()].slice(offset, offset + limit).map((e) => ({
+          id: e.id,
+          title: e.title,
+          status: e.status,
+          hidden: Boolean(e.hiddenAt || e.suspendedAt),
+          hostName: users.get(e.hostId)?.name ?? "",
+          hostEmail: users.get(e.hostId)?.email ?? "",
+          startsAt: e.startsAt,
+          createdAt: e.createdAt,
+          responseCount: stats(e.id).total,
+        })),
     },
     emailSuppressions: {
       find: async (email) => suppressions.get(email) ?? null,

@@ -81,6 +81,44 @@ export type HostSummary = { id: string; name: string; email: string; suspendedAt
 
 export type SuspendedHost = { id: string; name: string; email: string; suspendedAt: Date };
 
+/** Site-wide counts for the admin overview. Numbers only, nothing about a person. */
+export type AdminStats = {
+  hosts: { total: number; recent: number; suspended: number };
+  /** `upcoming` is every event that isn't cancelled and isn't over yet. */
+  events: { total: number; recent: number; upcoming: number };
+  responses: { total: number; recent: number };
+  /** What is waiting on the moderation page. */
+  review: { events: number; comments: number };
+};
+
+/** One host in the admin's list. */
+export type AdminHost = {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  suspended: boolean;
+  createdAt: Date;
+  eventCount: number;
+};
+
+/**
+ * One event in the admin's list. The invite link is left out on purpose: events are link-only,
+ * so whoever has the link is in. Reported events carry theirs (`ModerationItem`).
+ */
+export type AdminEvent = {
+  id: string;
+  title: string;
+  status: EventRecord["status"];
+  /** Hidden for its reports, or because the host is suspended. */
+  hidden: boolean;
+  hostName: string;
+  hostEmail: string;
+  startsAt: Date;
+  createdAt: Date;
+  responseCount: number;
+};
+
 /** What a cache needs to forget an event: its id and its link. */
 export type EventAddress = Pick<EventRecord, "id" | "slug">;
 

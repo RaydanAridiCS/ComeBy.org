@@ -36,7 +36,7 @@ Day-to-day running (backups, monitoring, upgrades, troubleshooting) is in [opera
    - `STORAGE_PROVIDER=s3` with the `S3_*` values
    - `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`
    - `TURNSTILE_SECRET_KEY`
-   - `ADMIN_EMAILS`, or nobody can open the moderation queue
+   - `ADMIN_EMAILS`, or nobody can open the admin pages
    - `ERROR_REPORTING_DSN` (Coolify adds `SOURCE_COMMIT` by itself, so reports name the version)
 5. Set the domain to `https://comeby.org` and deploy. Migrations run automatically on start.
 

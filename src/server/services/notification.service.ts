@@ -305,7 +305,7 @@ export function createNotificationService(deps: ServiceDeps) {
           eventHiddenAlert({
             eventTitle: event.title,
             reportCount: event.reportCount,
-            adminUrl: absoluteUrl("/admin"),
+            adminUrl: absoluteUrl("/admin/moderation"),
           }),
         );
       }

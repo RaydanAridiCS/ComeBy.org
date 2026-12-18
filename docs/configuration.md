@@ -29,7 +29,7 @@ Everything else is read when the server starts.
 |---|---|---|
 | `DATABASE_URL` | yes | `postgres://user:pass@host:5432/db` |
 | `BETTER_AUTH_SECRET` | yes | 32+ random characters (`openssl rand -base64 32`). Besides signing sessions, it is the key for hashed IP addresses and for unsubscribe links. A production server refuses to start with the example value from `.env.example`. See [Rotating the secret](#rotating-the-secret). |
-| `ADMIN_EMAILS` | | Comma-separated emails of operators who can open `/admin` (the moderation queue). The account must have a verified email. Those addresses also get an email when an event is hidden automatically after reports. |
+| `ADMIN_EMAILS` | | Comma-separated emails of operators who can open `/admin` (overview, hosts, events and moderation). The account must have a verified email. Those addresses also get an email when an event is hidden automatically after reports. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Enables "Sign in with Google". Redirect URI: `<APP_URL>/api/auth/callback/google` |
 | `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | | `true` to show the Google button. Build-time, like every `NEXT_PUBLIC_*` value. |
 

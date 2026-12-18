@@ -21,7 +21,7 @@ src/
   app/                 Routes only: pages, layouts, route handlers. Thin; no business logic.
     (auth)/            Sign in, sign up, password reset
     dashboard/         Host area (events, event dashboard, settings)
-    admin/             Operator moderation queue (allowlisted emails only)
+    admin/             Operator pages: overview, hosts, events, moderation (allowlisted emails only)
     [slug]/            Public invite page + preview image, calendar file, QR code
     r/[credential]/    Guests' private "change my response" links
     unsubscribe/       Confirmation page for email unsubscribe links
@@ -99,7 +99,7 @@ Templates are React Email components rendered to HTML and plain text. Each email
 
 ## Moderation
 
-Every invite has a report button. After 3 reports from different networks an event is hidden automatically and operators are emailed. Operators are the addresses in `ADMIN_EMAILS`; they review hidden events at `/admin` and either restore or delete them, or suspend the host, and each action is written to an audit log. See [admin.md](admin.md).
+Every invite has a report button. After 3 reports from different networks an event is hidden automatically and operators are emailed. Operators are the addresses in `ADMIN_EMAILS`; they review hidden events at `/admin/moderation` and either restore or delete them, or suspend the host, and each action is written to an audit log. See [admin.md](admin.md).
 
 ## Dates and time zones
 

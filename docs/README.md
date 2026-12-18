@@ -30,7 +30,7 @@
 | [configuration.md](configuration.md) | Environment variables: what each one does and when it is read |
 | [deployment.md](deployment.md) | How comeby.org is deployed (Docker, Coolify, Cloudflare) |
 | [operations.md](operations.md) | Backups, monitoring, upgrades and troubleshooting |
-| [admin.md](admin.md) | Operator guide: the moderation queue and audit log |
+| [admin.md](admin.md) | Operator guide: the admin pages, moderation and the audit log |
 
 ## Trust
 

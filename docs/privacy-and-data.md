@@ -18,6 +18,8 @@ Tables and columns are described in [data-model.md](data-model.md).
 | Push subscriptions | `push_subscriptions` | The browser's push endpoint and keys |
 | Events they created | `events` and a cover image in file storage | |
 
+Operators can see a list of hosts (name, email, sign-up date, number of events, whether the email is confirmed or the account suspended) and of events (title, dates, host, number of responses) in the [admin pages](admin.md#the-admin-pages). Nothing in those lists comes from a guest's response except the count.
+
 ### About guests
 
 Guests have no account. A response holds:

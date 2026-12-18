@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LIMITS } from "@/config/limits";
+import { pageParam } from "@/features/admin/format";
 import { isHidden } from "@/features/events/state";
 import { isAdmin } from "@/server/auth/admin-policy";
-import { createAdminService } from "@/server/services/admin.service";
+import { ADMIN_PAGE_SIZE, createAdminService } from "@/server/services/admin.service";
 import { createEventService } from "@/server/services/event.service";
 import { createNotificationService } from "@/server/services/notification.service";
 import { createReportService } from "@/server/services/report.service";
@@ -95,6 +96,45 @@ describe("admin service", () => {
     await expect(service.restore(admin, "missing")).rejects.toMatchObject({ code: "not_found" });
     await expect(service.remove(admin, "missing")).rejects.toMatchObject({ code: "not_found" });
     expect(await service.recentActions()).toHaveLength(0);
+  });
+});
+
+describe("overview and lists", () => {
+  let world: FakeWorld;
+  let service: ReturnType<typeof createAdminService>;
+
+  beforeEach(() => {
+    world = createFakeWorld();
+    service = createAdminService(world.deps);
+    world.users.set("host-1", makeHost());
+  });
+
+  it("counts what was created in the last 7 days as recent", async () => {
+    const now = world.deps.now().getTime();
+    const day = 24 * 60 * 60 * 1000;
+    world.events.set("new", makeEvent({ id: "new", createdAt: new Date(now - 6 * day) }));
+    world.events.set("old", makeEvent({ id: "old", createdAt: new Date(now - 8 * day) }));
+    expect((await service.overview()).events).toMatchObject({ total: 2, recent: 1 });
+  });
+
+  it("shows a list one page at a time and says when more follows", async () => {
+    for (let i = 0; i < ADMIN_PAGE_SIZE + 1; i++) {
+      world.events.set(`e${i}`, makeEvent({ id: `e${i}` }));
+    }
+    const first = await service.events(1);
+    expect(first).toMatchObject({ hasMore: true });
+    expect(first.items).toHaveLength(ADMIN_PAGE_SIZE);
+    const second = await service.events(2);
+    expect(second.items.map((event) => event.id)).toEqual([`e${ADMIN_PAGE_SIZE}`]);
+    expect(second.hasMore).toBe(false);
+    expect(await service.hosts(1)).toMatchObject({ hasMore: false, items: [{ id: "host-1" }] });
+  });
+
+  it("treats anything that isn't a page number as the first page", () => {
+    expect(pageParam.parse("3")).toBe(3);
+    for (const value of [undefined, "", "0", "-1", "1.5", "abc", "1e9", ["2", "3"]]) {
+      expect(pageParam.parse(value)).toBe(1);
+    }
   });
 });
 

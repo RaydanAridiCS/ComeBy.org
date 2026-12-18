@@ -1,143 +1,82 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ModerationQueue, type QueueItem } from "@/features/admin/components/moderation-queue";
-import {
-  type ReportedCommentItem,
-  ReportedComments,
-} from "@/features/admin/components/reported-comments";
-import { SuspendedHosts } from "@/features/admin/components/suspended-hosts";
+import { AdminHeading } from "@/features/admin/components/admin-heading";
+import { adminMetadata } from "@/features/admin/metadata";
 import { requireAdmin } from "@/server/auth/admin";
-import { adminEmails, isAdmin } from "@/server/auth/admin-policy";
-import { getCurrentUser } from "@/server/auth/session";
 import { adminService } from "@/server/services";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations();
-  // Everyone else gets the not-found page, and the tab title must not give it away either.
-  if (!isAdmin(await getCurrentUser())) return { title: t("notFound.title") };
-  return { title: t("admin.title") };
-}
+export const generateMetadata = () => adminMetadata("overviewTitle");
 
-const AUDIT_LABEL = {
-  restore_event: "auditRestore",
-  delete_event: "auditDelete",
-  suspend_host: "auditSuspend",
-  lift_suspension: "auditLift",
-  restore_comment: "auditRestoreComment",
-  delete_comment: "auditDeleteComment",
-} as const;
-
-/** Operators work in different places, so times are UTC and say so. */
-const utcMinute = (date: Date) => `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`;
-
-async function AdminContent() {
+async function Overview() {
   await requireAdmin();
-  const [queue, suspended, comments, actions, t] = await Promise.all([
-    adminService.queue(),
-    adminService.suspendedHosts(),
-    adminService.reportedComments(),
-    adminService.recentActions(),
+  const [{ hosts, events, responses, review }, t, format] = await Promise.all([
+    adminService.overview(),
     getTranslations("admin"),
+    getFormatter(),
   ]);
 
-  const operators = adminEmails();
-  const items: QueueItem[] = queue.map((item) => ({
-    id: item.id,
-    slug: item.slug,
-    title: item.title,
-    status: item.status,
-    hostName: item.hostName,
-    hostEmail: item.hostEmail,
-    reportCount: item.reportCount,
-    hidden: Boolean(item.hiddenAt),
-    hostSuspended: item.hostSuspended,
-    canSuspendHost: !operators.includes(item.hostEmail.toLowerCase()),
-    reasons: Object.entries(item.reasons).map(([reason, count]) => ({
-      reason: reason as QueueItem["reasons"][number]["reason"],
-      count: count ?? 0,
-    })),
-    recentDetails: item.recentDetails,
-  }));
-
-  const reportedComments: ReportedCommentItem[] = comments.map((comment) => ({
-    id: comment.id,
-    body: comment.body,
-    by: comment.authorName ?? comment.hostName,
-    byHost: comment.authorName === null,
-    eventTitle: comment.eventTitle,
-    eventSlug: comment.eventSlug,
-    reportCount: comment.reportCount,
-    hiddenSince: comment.hiddenAt ? utcMinute(comment.hiddenAt) : "",
-  }));
+  const recent = (count: number) => t("recentCount", { count });
+  const counts = [
+    {
+      label: t("hostsTitle"),
+      total: hosts.total,
+      notes: [recent(hosts.recent), t("suspendedCount", { count: hosts.suspended })],
+    },
+    {
+      label: t("eventsTitle"),
+      total: events.total,
+      notes: [recent(events.recent), t("upcomingCount", { count: events.upcoming })],
+    },
+    {
+      label: t("responsesTitle"),
+      total: responses.total,
+      notes: [recent(responses.recent)],
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-2">
-        <h1 className="heading text-headline">{t("title")}</h1>
-        <p className="text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <AdminHeading title={t("overviewTitle")} subtitle={t("overviewSubtitle")} />
 
-      <section className="flex flex-col gap-4" aria-labelledby="queue-heading">
-        <h2 id="queue-heading" className="heading text-xl">
-          {t("queueTitle")}
-        </h2>
-        <ModerationQueue items={items} />
-      </section>
-
-      <section className="flex flex-col gap-4" aria-labelledby="comments-heading">
-        <h2 id="comments-heading" className="heading text-xl">
-          {t("commentsTitle")}
-        </h2>
-        <ReportedComments items={reportedComments} />
-      </section>
-
-      <section className="flex flex-col gap-4" aria-labelledby="suspended-heading">
-        <h2 id="suspended-heading" className="heading text-xl">
-          {t("suspendedTitle")}
-        </h2>
-        <SuspendedHosts
-          hosts={suspended.map(({ suspendedAt, ...host }) => ({
-            ...host,
-            since: utcMinute(suspendedAt),
-          }))}
-        />
-      </section>
-
-      <section className="flex flex-col gap-4" aria-labelledby="audit-heading">
-        <h2 id="audit-heading" className="heading text-xl">
-          {t("auditTitle")}
-        </h2>
-        {actions.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("auditEmpty")}</p>
-        ) : (
-          <ul className="flex flex-col divide-y rounded-3xl border bg-card">
-            {actions.map((entry) => (
-              <li key={entry.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm">
-                <span>
-                  {t(AUDIT_LABEL[entry.action], {
-                    admin: entry.adminEmail,
-                    event: entry.eventTitle ?? "",
-                    host: entry.hostEmail ?? "",
-                  })}
-                </span>
-                <time dateTime={entry.createdAt.toISOString()} className="text-muted-foreground">
-                  {utcMinute(entry.createdAt)}
-                </time>
-              </li>
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {counts.map(({ label, total, notes }) => (
+          <div key={label} className="flex flex-col gap-2 rounded-3xl border bg-card p-5">
+            <dt className="font-medium text-sm">{label}</dt>
+            <dd className="heading text-4xl tabular-nums leading-none">{format.number(total)}</dd>
+            {notes.map((note) => (
+              <dd key={note} className="text-muted-foreground text-sm">
+                {note}
+              </dd>
             ))}
+          </div>
+        ))}
+      </dl>
+
+      <section className="flex flex-col gap-4" aria-labelledby="review-heading">
+        <h2 id="review-heading" className="heading text-xl">
+          {t("reviewTitle")}
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border bg-card p-5">
+          <ul className="flex flex-col gap-1">
+            <li>{t("reviewEvents", { count: review.events })}</li>
+            <li>{t("reviewComments", { count: review.comments })}</li>
           </ul>
-        )}
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/moderation">{t("reviewOpen")}</Link>
+          </Button>
+        </div>
       </section>
     </div>
   );
 }
 
-export default function AdminPage() {
+export default function AdminOverviewPage() {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full rounded-3xl" />}>
-      <AdminContent />
+      <Overview />
     </Suspense>
   );
 }

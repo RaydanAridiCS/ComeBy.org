@@ -46,7 +46,7 @@ export const AUTH_NAMESPACES: Namespace[] = [
   "eventPage",
   "rsvp",
 ];
-/** The operator moderation page. */
+/** The admin pages. */
 export const ADMIN_NAMESPACES: Namespace[] = ["common", "errors", "admin", "report"];
 /** The host dashboard, event form and settings. */
 export const DASHBOARD_NAMESPACES: Namespace[] = [

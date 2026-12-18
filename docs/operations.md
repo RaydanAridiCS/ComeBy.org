@@ -46,7 +46,7 @@ Lines worth knowing:
 | `Background workers started` | Jobs will run |
 | `Background jobs disabled (JOBS_ENABLED=false)` | Jobs run inline and scheduled jobs never run. Wrong for production |
 | `Email skipped: address is suppressed` | Working as intended |
-| `Event auto-hidden after reports; needs review` | Open `/admin` ([admin.md](admin.md)) |
+| `Event auto-hidden after reports; needs review` | Open `/admin/moderation` ([admin.md](admin.md)) |
 | `Purged guest contact details` | The nightly 90-day purge found events to clean |
 
 ## Error reporting
@@ -185,7 +185,7 @@ Push to `main`; Coolify builds the Dockerfile and replaces the container.
 
 | Task | How |
 |---|---|
-| Review reported events | `/admin`, see [admin.md](admin.md) |
+| Review reported events | `/admin/moderation`, see [admin.md](admin.md) |
 | Stop emailing an address | It happens automatically on a bounce, complaint or unsubscribe. To add one by hand: `insert into email_suppressions (email, reason) values ('person@example.com', 'complained')` (lower-case address) |
 | Let a suppressed address receive email again | `delete from email_suppressions where email = '...'`. Only do this when the person asked |
 | Clear rate-limit counters | `delete from rate_limits` (they also expire on their own and are cleaned hourly) |

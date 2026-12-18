@@ -1,5 +1,8 @@
 import type {
   ActivityRecord,
+  AdminEvent,
+  AdminHost,
+  AdminStats,
   AuditEntryRecord,
   CommentHiddenBy,
   CommentRecord,
@@ -194,6 +197,12 @@ export interface AdminRepository {
   /** Undoes `suspendHost`, except the sessions. Returns the events. */
   liftSuspension(hostId: string): Promise<EventAddress[]>;
   listSuspendedHosts(limit: number): Promise<SuspendedHost[]>;
+  /** Counts for the whole site. `recent` counts what was created since `since`. */
+  stats(now: Date, since: Date): Promise<AdminStats>;
+  /** Every host, newest first. */
+  listHosts(limit: number, offset: number): Promise<AdminHost[]>;
+  /** Every event, newest first, without its link or anything about its guests. */
+  listEvents(limit: number, offset: number): Promise<AdminEvent[]>;
 }
 
 export interface RateLimitRepository {

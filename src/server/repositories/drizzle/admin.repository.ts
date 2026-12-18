@@ -1,10 +1,17 @@
-import { desc, eq, gt, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { count, desc, eq, gt, inArray, isNotNull, or, type SQL, sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "@/db/client";
-import { adminAuditLog, events, reports, session, user } from "@/db/schema";
+import { adminAuditLog, eventComments, events, reports, rsvps, session, user } from "@/db/schema";
 import type { AdminRepository } from "../interfaces";
 import type { ModerationItem, ReportReason } from "../types";
+import { eventEndSql } from "./event.repository";
 
 const DETAILS_PER_EVENT = 3;
+
+/** What the moderation queue lists, and what the overview counts as waiting. */
+const needsReview = or(gt(events.reportCount, 0), isNotNull(events.hiddenAt));
+
+const countWhere = (condition: SQL | undefined) =>
+  sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
 
 export function createAdminRepository(db: DatabaseOrTransaction): AdminRepository {
   const setEventsSuspended = (hostId: string, suspendedAt: Date | null) =>
@@ -32,7 +39,7 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
         })
         .from(events)
         .innerJoin(user, eq(user.id, events.hostId))
-        .where(or(gt(events.reportCount, 0), sql`${events.hiddenAt} is not null`))
+        .where(needsReview)
         .orderBy(sql`${events.hiddenAt} desc nulls last`, desc(events.reportCount))
         .limit(limit);
       if (rows.length === 0) return [];
@@ -105,6 +112,97 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
         .orderBy(desc(user.suspendedAt))
         .limit(limit);
       return rows;
+    },
+
+    async stats(now, since) {
+      const sinceSql = sql`${since.toISOString()}::timestamptz`;
+      const [[hosts], [eventCounts], [responses], [comments]] = await Promise.all([
+        db
+          .select({
+            total: count(),
+            recent: countWhere(sql`${user.createdAt} >= ${sinceSql}`),
+            suspended: countWhere(isNotNull(user.suspendedAt)),
+          })
+          .from(user),
+        db
+          .select({
+            total: count(),
+            recent: countWhere(sql`${events.createdAt} >= ${sinceSql}`),
+            upcoming: countWhere(
+              sql`${events.status} = 'active' and ${eventEndSql} > ${now.toISOString()}::timestamptz`,
+            ),
+            review: countWhere(needsReview),
+          })
+          .from(events),
+        db
+          .select({
+            total: count(),
+            recent: countWhere(sql`${rsvps.createdAt} >= ${sinceSql}`),
+          })
+          .from(rsvps),
+        db
+          .select({ review: count() })
+          .from(eventComments)
+          .where(eq(eventComments.hiddenBy, "reports")),
+      ]);
+      return {
+        hosts: {
+          total: hosts?.total ?? 0,
+          recent: hosts?.recent ?? 0,
+          suspended: hosts?.suspended ?? 0,
+        },
+        events: {
+          total: eventCounts?.total ?? 0,
+          recent: eventCounts?.recent ?? 0,
+          upcoming: eventCounts?.upcoming ?? 0,
+        },
+        responses: { total: responses?.total ?? 0, recent: responses?.recent ?? 0 },
+        review: { events: eventCounts?.review ?? 0, comments: comments?.review ?? 0 },
+      };
+    },
+
+    async listHosts(limit, offset) {
+      return (
+        db
+          .select({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            emailVerified: user.emailVerified,
+            suspended: sql<boolean>`${user.suspendedAt} is not null`,
+            createdAt: user.createdAt,
+            eventCount: count(events.id),
+          })
+          .from(user)
+          .leftJoin(events, eq(events.hostId, user.id))
+          .groupBy(user.id)
+          // The id settles ties, so no row is skipped or repeated between two pages.
+          .orderBy(desc(user.createdAt), desc(user.id))
+          .limit(limit)
+          .offset(offset)
+      );
+    },
+
+    async listEvents(limit, offset) {
+      return db
+        .select({
+          id: events.id,
+          title: events.title,
+          status: events.status,
+          hidden: sql<boolean>`(${events.hiddenAt} is not null or ${events.suspendedAt} is not null)`,
+          hostName: user.name,
+          hostEmail: user.email,
+          startsAt: events.startsAt,
+          createdAt: events.createdAt,
+          responseCount: count(rsvps.id),
+        })
+        .from(events)
+        .innerJoin(user, eq(user.id, events.hostId))
+        .leftJoin(rsvps, eq(rsvps.eventId, events.id))
+        .groupBy(events.id, user.id)
+        .orderBy(desc(events.createdAt), desc(events.id))
+        .limit(limit)
+        .offset(offset);
     },
   };
 }

@@ -91,18 +91,31 @@ test("robots.txt and the sitemap advertise the public pages and nothing else", a
   expect(sitemap).not.toContain("/signup");
 });
 
-test("the moderation page looks like it doesn't exist to everyone else", async ({ page }) => {
+test("the admin pages look like they don't exist to everyone else", async ({ page }) => {
+  const paths = ["/admin", "/admin/hosts", "/admin/events", "/admin/moderation"];
+  const expectNothing = async (email?: string) => {
+    for (const path of paths) {
+      const response = await page.goto(path);
+      await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Admin pages" })).toHaveCount(0);
+      // The tab title must not name the page either.
+      await expect(page).toHaveTitle(/Page not found/);
+      // Nothing of the lists may sit in the page's source, not even their own address.
+      if (email) expect(await response?.text()).not.toContain(email);
+      expect(response?.headers()["cross-origin-resource-policy"]).toBe("same-origin");
+    }
+  };
+
   // Signed out.
-  await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expectNothing();
 
   // Signed in, but not an admin.
-  await signUpHost(page);
-  await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(page.getByText("Moderation")).toBeHidden();
-  // The tab title must not name the page either.
-  await expect(page).toHaveTitle(/Page not found/);
+  const { email } = await signUpHost(page);
+  await expectNothing(email);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Lina", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Admin" })).toHaveCount(0);
 });
 
 test("creating events in a burst is rate-limited with a friendly message", async ({ page }) => {

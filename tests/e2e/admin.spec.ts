@@ -46,6 +46,40 @@ async function report(browser: Browser, inviteHref: string, visitors = 3) {
   }
 }
 
+test("the admin sees the counts, every host and every event, without invite links", async ({
+  page,
+  browser,
+}) => {
+  await signUpHost(page, { email: adminEmail ?? "" });
+  const hostContext = await browser.newContext({
+    extraHTTPHeaders: { "x-forwarded-for": `10.97.0.${Math.floor(Math.random() * 250) + 1}` },
+  });
+  const host = await hostContext.newPage();
+  const { email } = await signUpHost(host, { name: "Maya" });
+  const { inviteHref } = await createInvite(host, `Rooftop brunch ${run}`);
+  await hostContext.close();
+
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Lina", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Admin" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByText(/new in the last 7 days/).first()).toBeVisible();
+
+  const nav = page.getByRole("navigation", { name: "Admin pages" });
+  await nav.getByRole("link", { name: "Hosts" }).click();
+  await expect(page.getByRole("heading", { name: "Hosts" })).toBeVisible();
+  const row = page.getByRole("listitem").filter({ hasText: email });
+  await expect(row).toContainText("Maya");
+  await expect(row).toContainText("1 event");
+
+  await nav.getByRole("link", { name: "Events" }).click();
+  await expect(page.getByRole("heading", { name: "Events" })).toBeVisible();
+  const event = page.getByRole("listitem").filter({ hasText: `Rooftop brunch ${run}` });
+  await expect(event).toContainText(email);
+  await expect(event).toContainText("No responses");
+  expect(await page.content()).not.toContain(new URL(inviteHref, page.url()).pathname);
+});
+
 test("a reported event is hidden, the admin is told, and can restore it", async ({
   page,
   browser,
@@ -78,7 +112,7 @@ test("a reported event is hidden, the admin is told, and can restore it", async 
   );
   expect(alert.Text).toContain(`Totally legit giveaway ${run}`);
 
-  await page.goto("/admin");
+  await page.goto("/admin/moderation");
   await expect(page.getByRole("heading", { name: "Moderation" })).toBeVisible();
   const card = page.getByRole("listitem").filter({ hasText: `Totally legit giveaway ${run}` });
   await expect(card.getByText("Hidden")).toBeVisible();
@@ -98,7 +132,7 @@ test("an admin deletes a reported event for good", async ({ page, browser }) => 
   const { inviteHref } = await createInvite(page, `Phishing party ${run}`);
   await report(browser, inviteHref);
 
-  await page.goto("/admin");
+  await page.goto("/admin/moderation");
   const card = page.getByRole("listitem").filter({ hasText: `Phishing party ${run}` });
   await card.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete" }).last().click();
@@ -124,7 +158,7 @@ test("an admin suspends a host and lets them back in", async ({ page, browser })
   // One report is enough to reach the queue; the invite itself is still up.
   await report(browser, reported.inviteHref, 1);
 
-  await page.goto("/admin");
+  await page.goto("/admin/moderation");
   const card = page.getByRole("listitem").filter({ hasText: `Free concert tickets ${run}` });
   await expect(card.getByText("Visible")).toBeVisible();
   await card.getByRole("button", { name: "Suspend host" }).click();
@@ -217,7 +251,7 @@ test("three reports hide a comment until an admin shows it again or deletes it",
   await expect(page.getByText("Hidden after reports")).toBeVisible();
   await expect(page.getByRole("button", { name: "Show Sami's comment again" })).toHaveCount(0);
 
-  await page.goto("/admin");
+  await page.goto("/admin/moderation");
   const hidden = page.getByRole("region", { name: "Hidden comments" });
   const item = hidden.getByRole("listitem").filter({ hasText: `Cheap watches at my shop ${run}` });
   await expect(item).toContainText("Sami");
