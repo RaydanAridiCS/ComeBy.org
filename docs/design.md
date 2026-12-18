@@ -15,7 +15,7 @@ The app is the plain frame; the invites are the show. Flat colour, solid edges a
 Every colour is a variable in `src/app/globals.css`, declared once for light and once for dark. Components use the variables and never a `dark:` variant, so there is one place to change a colour.
 
 - The `brand` scale is for text and tints: 50 is the softest tint and 950 the strongest ink *against the page*, in both modes. Filled areas use `primary` (buttons) or `block` (large areas, the same in both modes).
-- The app follows the device until the person picks Light or Dark in the user menu, in Settings or in the site footer. The choice is kept in the browser's local storage (`comeby:appearance`) and nowhere else.
+- The app is light until the person picks Dark, or Device to follow their device, in the user menu, in Settings or in the site footer. The choice is kept in the browser's local storage (`comeby:appearance`) and nowhere else. The offline page can't read it and is always light.
 - A small script in `<head>` sets `data-theme="dark"` on `<html>` before the first paint (`src/lib/color-mode.ts`), so nothing flashes while the static page loads.
 - **Invites never change with it.** `.invite-page` goes back to the light values, so a preview inside a dark dashboard is what guests will see. On the invite itself `InviteAppearance` also keeps dialogs light.
 

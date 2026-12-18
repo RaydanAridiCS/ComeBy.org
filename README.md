@@ -41,7 +41,7 @@ Comeby is an open-source invitation and RSVP app for casual plans: birthdays, pi
 - **Sharing tools.** Copy link, share to WhatsApp, QR code, add to calendar (Google, Apple, Outlook).
 - **Built to stay free.** Hard limits, bot protection and rate limits. No SMS, no paid APIs.
 - **Abuse handling.** A report button on every invite and comment, automatic hiding after repeated reports, a moderation queue for operators, and suspending a host who breaks the rules.
-- **Light and dark,** following the device, with a switch.
+- **Light and dark.** Light by default, with a switch for dark or to follow the device.
 
 ## Tech stack
 

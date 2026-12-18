@@ -1,15 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { createInvite, expect, respondAsGuest, signUpHost, test } from "./support";
+import { createInvite, expect, respondAsGuest, setAppearance, signUpHost, test } from "./support";
 
 // Entrance animations make colours mid-fade, which axe would misread as low contrast.
 test.use({ reducedMotion: "reduce" });
 
 /** Fails on serious and critical WCAG A/AA problems, in light and in dark; lists them readably. */
 async function expectNoSeriousViolations(page: Page, label: string) {
-  for (const colorScheme of ["dark", "light"] as const) {
-    // An open page follows the device, so the same state is checked in both.
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+  for (const mode of ["dark", "light"] as const) {
+    // An open page changes at once, so the same state is checked in both.
+    await setAppearance(page, mode);
     // The new colours are there from the next frame on.
     await page.evaluate(
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -22,7 +22,7 @@ async function expectNoSeriousViolations(page: Page, label: string) {
     );
     expect(
       serious.map((violation) => ({
-        page: `${label} (${colorScheme})`,
+        page: `${label} (${mode})`,
         rule: violation.id,
         impact: violation.impact,
         nodes: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")),

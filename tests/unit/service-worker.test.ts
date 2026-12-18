@@ -43,6 +43,12 @@ describe("offlinePageHtml", () => {
     expect(html).not.toContain("<script");
   });
 
+  it("is light whatever the device is set to, like the app before anyone picks", () => {
+    const html = offlinePageHtml(`${origin}/dashboard`);
+    expect(html).not.toContain("prefers-color-scheme");
+    expect(html).toContain('<meta name="color-scheme" content="light">');
+  });
+
   it("escapes the address it links back to", () => {
     const html = offlinePageHtml(`${origin}/x?a="><script>`);
     expect(html).not.toContain('"><script>');

@@ -50,7 +50,7 @@ Also stored per response: a SHA-256 hash of the secret that lets the guest edit 
 
 Cookies: one session cookie for signed-in hosts, one cookie per invite holding the guest's edit credential, one random device id used only for rate limiting, and, for hosts, `comeby_first_event_tip`, which remembers that the tip on the first new-event form was closed (no personal data, one year). All are `httpOnly`. There are no advertising or tracking cookies.
 
-In the browser, for anyone who picks light or dark: local storage keeps that choice (`comeby:appearance`, the word `light` or `dark`, until they choose the device setting again).
+In the browser, for anyone who uses the light and dark switch: local storage keeps that choice (`comeby:appearance`, the word `light`, `dark` or `device`).
 
 On the landing page and the occasion pages, pressing "Make this invite" or "Use these words" keeps the event name, the look and the borrowed text in local storage (`comeby:event-draft`) so the new-event form can open with them after sign-up. Nothing typed there is sent to us before the event is created. It is removed when the host creates an event, and ignored and removed if it is older than 24 hours.
 

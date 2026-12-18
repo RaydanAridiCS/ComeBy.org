@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { createInvite, expect, signUpHost, test } from "./support";
+import { createInvite, expect, setAppearance, signUpHost, test } from "./support";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -10,8 +10,8 @@ async function expectAccessible(page: Page, label: string) {
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
   // From the top, as a visitor arrives: scrolled down, the sticky bar covers what's under it.
   await page.evaluate(() => window.scrollTo(0, 0));
-  for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+  for (const mode of ["dark", "light"] as const) {
+    await setAppearance(page, mode);
     await page.evaluate(
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
     );
@@ -22,7 +22,7 @@ async function expectAccessible(page: Page, label: string) {
       .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
       .map(
         (violation) =>
-          `${label} (${colorScheme}): ${violation.id} at ${violation.nodes
+          `${label} (${mode}): ${violation.id} at ${violation.nodes
             .slice(0, 3)
             .map(
               (node) =>

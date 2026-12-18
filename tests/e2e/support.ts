@@ -17,6 +17,26 @@ export const test = base.extend({
 
 export { expect };
 
+/**
+ * Puts an open page in light or dark the way the app's own switch does (src/lib/color-mode.ts):
+ * the device alone doesn't change it. An invite keeps its look, whatever the choice.
+ */
+export async function setAppearance(page: Page, mode: "light" | "dark") {
+  await page.evaluate((choice) => {
+    localStorage.setItem("comeby:appearance", choice);
+    window.dispatchEvent(new Event("comeby:appearance-changed"));
+  }, mode);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        if (root.hasAttribute("data-light-only")) return "invite";
+        return root.dataset.theme === "dark" ? "dark" : "light";
+      }),
+    )
+    .toMatch(new RegExp(`^(${mode}|invite)$`));
+}
+
 const databaseUrl = process.env.DATABASE_URL ?? "postgres://comeby:comeby@localhost:5432/comeby";
 
 /**

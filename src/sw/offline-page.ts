@@ -1,8 +1,9 @@
 /*
  * The page a host sees when a page can't load because there's no connection. It is built
  * into the service worker, so it needs no cache and no network: inline styles, the mark as
- * inline SVG, no scripts, no fonts. Its words come from the `offline` namespace of the
- * message catalogue at build time (esbuild keeps only that part of the JSON).
+ * inline SVG, no scripts, no fonts. Without a script it can't read the host's light or dark
+ * choice, so it is always light, the app's default. Its words come from the `offline`
+ * namespace of the message catalogue at build time (esbuild keeps only that part of the JSON).
  */
 import { offline } from "../i18n/messages/en.json";
 
@@ -26,18 +27,13 @@ export function offlinePageHtml(url: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f9fafc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0e17" media="(prefers-color-scheme: dark)">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f9fafc">
+<meta name="color-scheme" content="light">
 <title>${escapeHtml(offline.title)} · Comeby</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   :root { color-scheme: light; --page: #f9fafc; --card: #fff; --line: #d0d4dc; --text: #0e1324; --muted: #555b6a;
     --button: #224bb2; --focus: #224bb2; }
-  @media (prefers-color-scheme: dark) {
-    :root { color-scheme: dark; --page: #0a0e17; --card: #141925; --line: #323948; --text: #f2f4f8; --muted: #aab0bd;
-      --button: #3a68d8; --focus: #88a9f5; }
-  }
   body {
     margin: 0; min-height: 100vh; min-height: 100dvh;
     display: flex; align-items: center; justify-content: center;

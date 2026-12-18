@@ -29,11 +29,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Lets pages reach under the notch and home bar; globals.css pads for them (--safe-*).
   viewportFit: "cover",
-  // So the phone's status bar blends in with the page.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: PAGE_COLORS.light },
-    { media: "(prefers-color-scheme: dark)", color: PAGE_COLORS.dark },
-  ],
+  // So the phone's status bar blends in with the page (lib/color-mode.ts changes it for dark).
+  themeColor: PAGE_COLORS.light,
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
