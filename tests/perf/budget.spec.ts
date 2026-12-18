@@ -6,7 +6,7 @@ import { signUpHost, test, tomorrowAt } from "../e2e/support";
 
 /*
  * Performance budget for the two pages most people see: the landing page and an invite
- * with a cover photo (P13). Each page is loaded three times in a fresh browser, throttled
+ * with a cover photo. Each page is loaded three times in a fresh browser, throttled
  * like Lighthouse's mobile preset (slow 4G, 4x slower CPU), and the medians are checked
  * against tests/perf/budgets.json. Bytes count what the page loads up to its load event (not
  * the idle-time prefetching of linked pages). Bytes, fonts and layout shift are the hard limits; the

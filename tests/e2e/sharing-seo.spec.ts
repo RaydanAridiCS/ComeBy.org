@@ -3,7 +3,7 @@ import { INDEXABLE_PATHS } from "@/config/seo";
 import { createInvite, expect, signUpHost, test } from "./support";
 
 /*
- * Sharing and SEO basics (P12, L08): the public pages may be indexed and carry a canonical URL,
+ * Sharing and SEO basics: the public pages may be indexed and carry a canonical URL,
  * full social tags, a preview image and structured data; everything else is `noindex`; invites
  * stay private and get their own preview with alt text; each event tab says which event it is.
  */

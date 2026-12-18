@@ -1,7 +1,7 @@
 import { createInvite, expect, respondAsGuest, signUpHost, test } from "./support";
 
 /*
- * The host's event page (P18): sharing within the first screen, the QR code behind "More",
+ * The host's event page: sharing within the first screen, the QR code behind "More",
  * numbers that read the same on the list and the page, and an activity feed that only says
  * what the response list can't.
  */

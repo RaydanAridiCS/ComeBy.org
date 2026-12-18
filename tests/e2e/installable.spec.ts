@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { createInvite, expect, signUpHost, test } from "./support";
 
 /*
- * The installable app (P10): the worker is a host's alone, it caches nothing, a failed page
+ * The installable app: the worker is a host's alone, it caches nothing, a failed page
  * load shows the offline page, and the install offer appears only once there's an event.
  */
 

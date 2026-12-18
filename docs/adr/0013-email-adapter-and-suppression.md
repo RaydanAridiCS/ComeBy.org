@@ -6,7 +6,7 @@
 Email is the only way Comeby reaches people outside the app, and the only running cost that grows with every guest. Three things have to hold: we can change provider without touching features, we stop emailing addresses that bounce or complain (or the sending domain's reputation suffers), and people can opt out of what they didn't directly ask for.
 
 ## Decision
-- **One small interface.** `EmailSender` has a single `send` method. `EMAIL_PROVIDER` picks `console`, `smtp` (nodemailer) or `resend`. Since P09 (2026-11-20) a message may carry `attachments` (filename, text content, content type); each provider passes them on, so the interface is still one method.
+- **One small interface.** `EmailSender` has a single `send` method. `EMAIL_PROVIDER` picks `console`, `smtp` (nodemailer) or `resend`. Since 2026-11-20 a message may carry `attachments` (filename, text content, content type); each provider passes them on, so the interface is still one method.
 - **Render first, queue second.** `queueEmail` renders the React Email template to HTML and plain text, then queues an `email.send` job holding the result. The worker only delivers.
 - **Every email has a category**: `transactional` (the person asked for it), `guest-update` or `host-alert`.
 - **A suppression list** (`email_suppressions`) holds lower-cased addresses with a reason. `isSendAllowed` decides: an `unsubscribed` address still gets transactional email; a `bounced` or `complained` address gets nothing at all.

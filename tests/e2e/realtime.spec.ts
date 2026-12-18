@@ -2,7 +2,7 @@ import type { Browser } from "@playwright/test";
 import { createInvite, expect, respondAsGuest, signUpHost, test } from "./support";
 
 /*
- * The realtime dashboard (P11, ADR 0020): a signal over server-sent events makes a new
+ * The realtime dashboard (ADR 0020): a signal over server-sent events makes a new
  * response appear at once; without the stream the page polls and says so; it is honest
  * when it can't reach the server or the session has ended.
  */
