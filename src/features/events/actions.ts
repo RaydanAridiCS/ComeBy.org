@@ -64,7 +64,11 @@ export async function cancelEventAction(input: unknown): Promise<ActionResult> {
 export async function setRsvpClosedAction(eventId: string, closed: boolean): Promise<ActionResult> {
   return runAction("setRsvpClosed", async () => {
     const user = await requireUser();
-    const event = await eventService.setRsvpClosed(user.id, eventIdSchema.parse(eventId), closed);
+    const event = await eventService.setRsvpClosed(
+      user.id,
+      eventIdSchema.parse(eventId),
+      z.boolean().parse(closed),
+    );
     invalidate(event.id, event.slug);
     return undefined;
   });
@@ -132,6 +136,7 @@ export async function uploadCoverAction(
       throw new AppError("validation", { fieldErrors: { cover: "eventForm.coverWrongType" } });
     }
     const event = await eventService.getOwned(user.id, eventId);
+    await eventService.allowCoverUpload(user.id);
     const { key, body } = await processCoverImage(file);
     const storage = await getFileStorage();
     await storage.put(key, body, "image/webp");

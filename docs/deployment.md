@@ -27,7 +27,7 @@ Day-to-day running (backups, monitoring, upgrades, troubleshooting) is in [opera
    - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
    - `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` (if Google sign-in is used)
    - `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (if analytics is used)
-   - `S3_PUBLIC_URL` (it sets the allowed image host and the Content-Security-Policy)
+   - `S3_PUBLIC_URL` (it sets the image host the Content-Security-Policy allows)
 4. Under **Environment variables**, set the rest (see [configuration.md](configuration.md)):
    - `DATABASE_URL` (the internal URL from step 1) and `BETTER_AUTH_SECRET`
    - `NEXT_PUBLIC_APP_URL` and `S3_PUBLIC_URL` again, with the same values as the build variables, so the build and the running server can never disagree (the storage adapter reads `S3_PUBLIC_URL` at run time)
@@ -46,7 +46,7 @@ The background workers run inside the web process, Better Auth's rate limiter ke
 
 ### About `docker-compose.prod.yml`
 
-The repository also contains `docker-compose.prod.yml`, which runs the app and Postgres together. It is a reference, not a supported path. If you use it, note that build arguments come from the shell or a `.env` file next to the compose file, **not** from `.env.production` (`env_file` only applies at runtime), and that it publishes port 3000 with no TLS or reverse proxy.
+The repository also contains `docker-compose.prod.yml`, which runs the app and Postgres together. It is a reference, not a supported path. If you use it, note that build arguments come from the shell or a `.env` file next to the compose file, **not** from `.env.production` (`env_file` only applies at runtime), and that it publishes port 3000 on `127.0.0.1` only, with no TLS: put a reverse proxy on the same server in front of it.
 
 ## 3. Cloudflare settings
 

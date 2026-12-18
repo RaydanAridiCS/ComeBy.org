@@ -122,7 +122,7 @@ From an event's dashboard: export responses as CSV, remove a response, delete th
 - **Cloudflare** proxies all traffic, stores cover images (R2) and, when enabled, runs Turnstile on forms.
 - The **error-reporting server** (a hosted Sentry project for comeby.org), when configured, receives scrubbed error reports with no personal data.
 - **UptimeRobot** requests the two health-check addresses every few minutes. It sees no user data.
-- **Umami** analytics, when configured, is self-hosted and cookie-less.
+- **Umami** analytics, when configured, is self-hosted and cookie-less. It records the page's path without its query string, because some links carry a secret there (a password reset, an unsubscribe link).
 - **Google**, only for hosts who choose "Sign in with Google".
 
 Nothing is shared with advertisers, and there is no code that could: no ad SDKs, no third-party trackers, and the Content-Security-Policy blocks third-party scripts.

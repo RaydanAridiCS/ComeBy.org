@@ -254,6 +254,19 @@ describe("user repositories", () => {
       pushAlerts: false,
     });
   });
+
+  it("lets a host remove only their own push subscription", async () => {
+    const lina = await createHost();
+    const karim = await createHost();
+    const endpoint = "https://push.example/send/lina-device";
+    await repos.pushSubscriptions.upsert({ userId: lina.id, endpoint, p256dh: "p", auth: "a" });
+
+    await repos.pushSubscriptions.deleteForUser(karim.id, endpoint);
+    expect(await repos.pushSubscriptions.listByUser(lina.id)).toHaveLength(1);
+
+    await repos.pushSubscriptions.deleteForUser(lina.id, endpoint);
+    expect(await repos.pushSubscriptions.listByUser(lina.id)).toHaveLength(0);
+  });
 });
 
 describe("admin repository", () => {

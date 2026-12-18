@@ -46,6 +46,11 @@ describe("RSVP rules", () => {
     expect(applyEventRules(event, answer({ answers: { day: "Sun" } })).answers).toEqual({
       day: "Sun",
     });
+    // A question id that is also a name on every object must not find something there.
+    const odd = makeEvent({
+      customQuestions: [{ id: "constructor", label: "Bring?", type: "text", required: false }],
+    });
+    expect(applyEventRules(odd, answer()).answers).toEqual({});
     // Guests who can't come aren't asked, so nothing is required and nothing they send is kept.
     expect(() => applyEventRules(event, answer({ status: "not_going" }))).not.toThrow();
     const declined = applyEventRules(
@@ -173,6 +178,42 @@ describe("RSVP service", () => {
     await expect(
       service.submit({ eventId: event.id, values: answer(), credential: null, deviceKey: "spam" }),
     ).rejects.toMatchObject({ params: { limit: "responsesPerDevicePerEventPerHour" } });
+  });
+
+  it("still limits a network that sends a new device cookie every time", async () => {
+    const event = makeEvent();
+    world.events.set(event.id, event);
+    const from = (i: number) => ({
+      eventId: event.id,
+      values: answer(),
+      credential: null,
+      deviceKey: `fresh-${i}`,
+      networkKey: "one-network",
+    });
+    for (let i = 0; i < LIMITS.responsesPerNetworkPerEventPerHour; i++) {
+      await service.submit(from(i));
+    }
+    await expect(service.submit(from(-1))).rejects.toMatchObject({
+      params: { limit: "responsesPerNetworkPerEventPerHour" },
+    });
+    // Another network is not affected.
+    await expect(
+      service.submit({ ...from(-2), networkKey: "other-network" }),
+    ).resolves.toMatchObject({ created: true });
+  });
+
+  it("allows a few confirmation emails per response and day, then stops", async () => {
+    const event = makeEvent();
+    world.events.set(event.id, event);
+    const allowed = [];
+    for (let i = 0; i < LIMITS.confirmationEmailsPerResponsePerDay + 2; i++) {
+      allowed.push(await service.mayEmailConfirmation(event.id, "rsvp-1"));
+    }
+    expect(allowed.filter(Boolean)).toHaveLength(LIMITS.confirmationEmailsPerResponsePerDay);
+    expect(await service.mayEmailConfirmation(event.id, "rsvp-2")).toBe(true);
+
+    world.setNow(new Date(world.deps.now().getTime() + 25 * 60 * 60 * 1000));
+    expect(await service.mayEmailConfirmation(event.id, "rsvp-1")).toBe(true);
   });
 
   it("refuses responses to cancelled or closed events", async () => {

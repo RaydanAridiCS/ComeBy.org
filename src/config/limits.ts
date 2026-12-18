@@ -30,8 +30,19 @@ export const LIMITS = {
   instantAlertEmailsPerHostPerDay: 50,
   /** Responses the same device can submit to the same event per hour. */
   responsesPerDevicePerEventPerHour: 5,
+  /**
+   * Responses one network can submit to the same event per hour, whatever device cookie it
+   * sends. High, because a whole office can answer from one Wi-Fi.
+   */
+  responsesPerNetworkPerEventPerHour: 100,
+  /** Confirmation emails one response can trigger per day (a new response, then new addresses). */
+  confirmationEmailsPerResponsePerDay: 3,
+  /** Confirmation emails one event can trigger per day, across all its guests. */
+  confirmationEmailsPerEventPerDay: 400,
   /** Events one host can create (or duplicate) per hour, on top of the monthly cap. */
   eventCreationsPerHostPerHour: 5,
+  /** Cover images one host can upload per hour. Each one is decoded and re-encoded. */
+  coverUploadsPerHostPerHour: 20,
   /** Whole-account data downloads per host per day. */
   accountExportsPerDay: 5,
   /** Delete or download requests per guest response per hour. */
@@ -74,6 +85,10 @@ export const FIELD_LIMITS = {
   cancelMessageMaxLength: 500,
   reportDetailsMaxLength: 1000,
   commentMaxLength: 300,
+  /** The longest an email address can be (RFC 5321). */
+  emailMaxLength: 254,
+  /** Links, such as an online event's address. */
+  urlMaxLength: 2048,
 } as const;
 
 /**

@@ -21,15 +21,20 @@ export interface EmailSender {
   send(message: EmailMessage): Promise<void>;
 }
 
-/** Prints emails to the server log. Default when nothing is configured. */
+/**
+ * Prints emails to the server log. Default when nothing is configured. The text is shown only
+ * in development: in production it would put private links (sign-in, password reset, a
+ * guest's edit link) into the logs.
+ */
 function createConsoleSender(): EmailSender {
+  const showText = process.env.NODE_ENV !== "production";
   return {
     async send(message) {
       logger.info(
         {
           to: "[redacted]",
           subject: message.subject,
-          preview: message.text.slice(0, 500),
+          preview: showText ? message.text.slice(0, 500) : undefined,
           attachments: message.attachments?.map((file) => file.filename),
         },
         "📧 Email (console provider, not actually sent)",

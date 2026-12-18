@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/server/auth/auth";
+import { getCurrentUser } from "@/server/auth/session";
 import { isAppError } from "@/server/errors";
 import { subscribeToEventChanges } from "@/server/realtime/event-changes";
 import { eventService } from "@/server/services";
@@ -26,15 +25,15 @@ const RECONNECT_MS = 3000;
 const openStreams = new Map<string, number>();
 
 export async function GET(request: Request, context: RouteContext<"/api/events/[id]/stream">) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   try {
-    await eventService.getOwned(session.user.id, id);
+    await eventService.getOwned(user.id, id);
   } catch (error) {
     if (isAppError(error)) {
       const status = error.code === "forbidden" ? 403 : 404;
@@ -43,7 +42,7 @@ export async function GET(request: Request, context: RouteContext<"/api/events/[
     throw error;
   }
 
-  const userId = session.user.id;
+  const userId = user.id;
   if ((openStreams.get(userId) ?? 0) >= MAX_STREAMS_PER_USER) {
     return NextResponse.json({ error: "too_many_streams" }, { status: 429 });
   }

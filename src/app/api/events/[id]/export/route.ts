@@ -1,9 +1,8 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerTranslator } from "@/i18n/config";
 import { slugify } from "@/lib/slug";
-import { auth } from "@/server/auth/auth";
+import { getCurrentUser } from "@/server/auth/session";
 import { isAppError } from "@/server/errors";
 import { rsvpService } from "@/server/services";
 
@@ -16,8 +15,8 @@ function csvCell(value: string | number | null | undefined): string {
 
 /** Downloads every response of an event as a spreadsheet-friendly CSV file. */
 export async function GET(_request: Request, context: RouteContext<"/api/events/[id]/export">) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) {
@@ -25,7 +24,7 @@ export async function GET(_request: Request, context: RouteContext<"/api/events/
   }
 
   try {
-    const { event, responses } = await rsvpService.dashboardData(session.user.id, id);
+    const { event, responses } = await rsvpService.dashboardData(user.id, id);
     const t = getServerTranslator();
     const questions = event.customQuestions;
     const header = [

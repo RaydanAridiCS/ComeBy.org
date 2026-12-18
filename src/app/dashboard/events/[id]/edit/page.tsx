@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LIMITS } from "@/config/limits";
 import { EventForm } from "@/features/events/components/event-form";
 import { eventToFormValues } from "@/features/events/form-values";
+import { timeZoneNames } from "@/lib/time-zones";
 import { fileUrl } from "@/server/adapters/storage";
 import { requireUser } from "@/server/auth/session";
 import { isAppError } from "@/server/errors";
@@ -34,6 +35,7 @@ async function EditEventForm({ params }: { params: Promise<{ id: string }> }) {
       mode="edit"
       eventId={event.id}
       defaultValues={eventToFormValues(event)}
+      timeZones={timeZoneNames()}
       coverUrl={event.coverImageKey ? fileUrl(event.coverImageKey) : null}
       headcount={headcount}
       updateEmailsRemaining={Math.max(0, LIMITS.updateEmailsPerEvent - event.updateEmailsSent)}

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EventForm } from "@/features/events/components/event-form";
 import { FIRST_EVENT_TIP_COOKIE } from "@/features/events/first-event-tip";
 import { newEventDefaults } from "@/features/events/form-values";
+import { timeZoneNames } from "@/lib/time-zones";
 import { requireUser } from "@/server/auth/session";
 import { eventService } from "@/server/services";
 
@@ -38,6 +39,7 @@ async function NewEventForm() {
     <EventForm
       mode="create"
       defaultValues={newEventDefaults(user.name)}
+      timeZones={timeZoneNames()}
       // Only on a host's first event, until they close it.
       firstEventTip={!hasEvents && !cookieStore.has(FIRST_EVENT_TIP_COOKIE)}
     />

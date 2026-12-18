@@ -64,6 +64,12 @@ describe("event form schema", () => {
     const result = eventFormSchema.safeParse({ ...valid, locationType: "online", onlineUrl: "" });
     expect(result.success).toBe(false);
   });
+
+  it("refuses a link longer than any real one", () => {
+    const long = `https://meet.example.com/${"a".repeat(2100)}`;
+    const result = eventFormSchema.safeParse({ ...valid, locationType: "online", onlineUrl: long });
+    expect(result.error?.issues[0]?.message).toBe("eventForm.errorInvalidUrl");
+  });
 });
 
 describe("RSVP form schema", () => {
@@ -79,5 +85,20 @@ describe("RSVP form schema", () => {
     expect(
       rsvpFormSchema.safeParse({ status: "going", name: "Omar", message: "x".repeat(301) }).success,
     ).toBe(false);
+  });
+
+  it("refuses an email longer than an address can be", () => {
+    const email = `${"a".repeat(250)}@example.com`;
+    const result = rsvpFormSchema.safeParse({ status: "going", name: "Omar", email });
+    expect(result.success).toBe(false);
+  });
+
+  it("takes no more answers than an event can have questions", () => {
+    const answers = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`q${i}`, "yes"]));
+    const result = rsvpFormSchema.safeParse({ status: "going", name: "Omar", answers });
+    expect(result.error?.issues[0]?.message).toBe("errors.validation");
+    expect(
+      rsvpFormSchema.safeParse({ status: "going", name: "Omar", answers: { q1: "yes" } }).success,
+    ).toBe(true);
   });
 });

@@ -6,7 +6,7 @@ All settings are environment variables, validated at startup by `src/env.ts`. If
 
 `NEXT_PUBLIC_*` variables are embedded in browser code **at build time**. In Docker, pass them as build args; setting them only on the running container changes the server but not the browser code. Two more are read by `next.config.ts` while building:
 
-- `S3_PUBLIC_URL` sets the allowed image host and the Content-Security-Policy. The Dockerfile has a build arg for it. Set it at run time as well, because the storage adapter uses it to build image URLs.
+- `S3_PUBLIC_URL` sets the image host the Content-Security-Policy allows. The Dockerfile has a build arg for it. Set it at run time as well, because the storage adapter uses it to build image URLs.
 - `CSP_REPORT_ONLY` (see [Security headers](#security-headers)). The Dockerfile has a build arg for it (`--build-arg CSP_REPORT_ONLY=1`); for a build you run yourself, use `CSP_REPORT_ONLY=1 pnpm run build`.
 
 Everything else is read when the server starts.
@@ -28,7 +28,7 @@ Everything else is read when the server starts.
 | Variable | Required | Notes |
 |---|---|---|
 | `DATABASE_URL` | yes | `postgres://user:pass@host:5432/db` |
-| `BETTER_AUTH_SECRET` | yes | 32+ random characters (`openssl rand -base64 32`). Besides signing sessions, it is the key for hashed IP addresses and for unsubscribe links. See [Rotating the secret](#rotating-the-secret). |
+| `BETTER_AUTH_SECRET` | yes | 32+ random characters (`openssl rand -base64 32`). Besides signing sessions, it is the key for hashed IP addresses and for unsubscribe links. A production server refuses to start with the example value from `.env.example`. See [Rotating the secret](#rotating-the-secret). |
 | `ADMIN_EMAILS` | | Comma-separated emails of operators who can open `/admin` (the moderation queue). The account must have a verified email. Those addresses also get an email when an event is hidden automatically after reports. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | Enables "Sign in with Google". Redirect URI: `<APP_URL>/api/auth/callback/google` |
 | `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | | `true` to show the Google button. Build-time, like every `NEXT_PUBLIC_*` value. |
@@ -45,7 +45,7 @@ Changing `BETTER_AUTH_SECRET` has three effects beyond signing everyone out:
 
 | Variable | Default | Notes |
 |---|---|---|
-| `EMAIL_PROVIDER` | `console` | `console` (log only), `smtp`, or `resend` |
+| `EMAIL_PROVIDER` | `console` | `console` (log only; the text is logged only in development), `smtp`, or `resend` |
 | `EMAIL_FROM` | `Comeby <hello@comeby.org>` | Must be a verified sender with your provider |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | | For `smtp` (Mailpit locally: `localhost:1025`) |
 | `RESEND_API_KEY` | | For `resend` |

@@ -9,6 +9,7 @@ import {
   zonedInputToDate,
 } from "@/lib/dates";
 import { generateSlug, slugify, validateSlug } from "@/lib/slug";
+import { timeZoneNames } from "@/lib/time-zones";
 
 describe("slugs", () => {
   it("turns titles into URL-friendly slugs", () => {
@@ -89,8 +90,32 @@ describe("calendar links", () => {
     expect(ics).toContain("DTSTART:20261105T173000Z");
   });
 
+  it("keeps a host's line breaks inside their own field", () => {
+    const ics = buildIcsFile({
+      ...input,
+      title: "Picnic\rATTENDEE:mailto:x@example.com",
+      description: "Bring food\rand drinks\r\nand a hat",
+      location: "Park\nGate 2",
+    });
+    const lines = ics.split("\r\n");
+    expect(lines.some((line) => line.startsWith("ATTENDEE"))).toBe(false);
+    expect(ics).not.toMatch(/\r(?!\n)/);
+    expect(ics).toContain("SUMMARY:Picnic ATTENDEE:mailto:x@example.com");
+    expect(ics).toContain("Bring food\\nand drinks\\nand a hat");
+    expect(ics).toContain("LOCATION:Park Gate 2");
+  });
+
   it("builds a Google Calendar link with a 2-hour default", () => {
     const url = new URL(googleCalendarUrl(input));
     expect(url.searchParams.get("dates")).toBe("20261105T173000Z/20261105T193000Z");
+  });
+});
+
+describe("time zones for the event form", () => {
+  it("are the server's own list, the same one every time", () => {
+    const zones = timeZoneNames();
+    expect(zones).toEqual(Intl.supportedValuesOf("timeZone"));
+    expect(zones.length).toBeGreaterThan(300);
+    expect(timeZoneNames()).toBe(zones);
   });
 });

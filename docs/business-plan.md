@@ -231,7 +231,10 @@ These limits keep Comeby free, fast and safe from abuse, so one person or bot ca
 | Reminder emails per guest | **1**, sent in the **24 hours** before the event, and not to guests who responded in the last **2 hours** |
 | Instant response alert emails per host per day | **50**, after which alerts switch to a daily summary for the rest of the day |
 | Responses from the same device to the same event | **5 per hour** (stops spam submissions) |
+| Responses from the same network to the same event | **100 per hour** (a device can't reset its own limit) |
+| Confirmation emails | **3 per response and 400 per event, per day** (the form can't be used to mail strangers) |
 | New events one host can create per hour | **5** (stops scripted event creation) |
+| Cover image uploads per host per hour | **20** (each upload costs processing time) |
 | New host accounts from the same network per day | **20** (a dorm, an office or a mobile carrier can share one network) |
 | Reports before an event is automatically hidden for review | **3** |
 | Comments on one invite's wall | **200**, of up to **300 characters** each |

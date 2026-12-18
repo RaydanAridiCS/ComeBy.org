@@ -95,7 +95,12 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data as { url?: unknown } | undefined;
   const path = typeof data?.url === "string" && data.url.startsWith("/") ? data.url : "/dashboard";
-  const target = new URL(path, self.location.origin).href;
+  // "//elsewhere.example" also starts with "/": only ever open a page of this site.
+  const resolved = new URL(path, self.location.origin);
+  const target =
+    resolved.origin === self.location.origin
+      ? resolved.href
+      : new URL("/dashboard", self.location.origin).href;
 
   event.waitUntil(
     (async () => {

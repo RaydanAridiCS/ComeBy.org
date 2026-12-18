@@ -5,7 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins";
-import { LIMITS } from "@/config/limits";
+import { FIELD_LIMITS, LIMITS } from "@/config/limits";
 import { SITE } from "@/config/site";
 import { db } from "@/db/client";
 import * as schema from "@/db/schema";
@@ -38,6 +38,8 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
+    // A reset is what someone does after losing a device or a password: sign every device out.
+    revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       await queueEmail(jobQueue, user.email, resetPassword({ url }));
     },
@@ -61,7 +63,9 @@ export const auth = betterAuth({
       }
     : {},
   account: {
-    accountLinking: { enabled: true, trustedProviders: ["google"] },
+    // Google is not a trusted provider on purpose: it links to an existing account only when
+    // Google itself says the address is verified.
+    accountLinking: { enabled: true },
   },
   user: {
     additionalFields: {
@@ -133,6 +137,21 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-up/email" || ctx.path === "/update-user") {
+        // The forms check these too, but only in the browser.
+        const { name, image } = (ctx.body ?? {}) as { name?: unknown; image?: unknown };
+        const tooLong = (value: unknown, max: number) =>
+          typeof value === "string" && value.trim().length > max;
+        if (
+          tooLong(name, FIELD_LIMITS.hostNameMaxLength) ||
+          tooLong(image, FIELD_LIMITS.urlMaxLength)
+        ) {
+          throw new APIError("BAD_REQUEST", {
+            message: "Name or image too long",
+            code: "TOO_LONG",
+          });
+        }
+      }
       // Free-tier limit: at most N new accounts from the same network per day.
       if (ctx.path !== "/sign-up/email") return;
       const hits = await repositories.rateLimits.hit(

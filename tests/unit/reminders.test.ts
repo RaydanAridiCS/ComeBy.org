@@ -269,6 +269,13 @@ describe("nudge address list", () => {
     expect(nudgeSchema.parse({ eventId }).invitees).toEqual([]);
   });
 
+  it("refuses a token far longer than any address, quickly", () => {
+    const started = performance.now();
+    const result = nudgeSchema.safeParse({ eventId, invitees: `${">".repeat(19_000)}a` });
+    expect(result.success).toBe(false);
+    expect(performance.now() - started).toBeLessThan(100);
+  });
+
   it("rejects the whole list when one entry is not an address", () => {
     const result = nudgeSchema.safeParse({ eventId, invitees: "mia@example.com, not-an-email" });
     expect(result.success).toBe(false);

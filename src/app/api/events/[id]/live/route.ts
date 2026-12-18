@@ -1,22 +1,21 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { toDashboardData } from "@/features/dashboard/dto";
-import { auth } from "@/server/auth/auth";
+import { getCurrentUser } from "@/server/auth/session";
 import { isAppError } from "@/server/errors";
 import { rsvpService } from "@/server/services";
 
 /** Fresh dashboard data for the host, polled every few seconds by the dashboard page. */
 export async function GET(_request: Request, context: RouteContext<"/api/events/[id]/live">) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { id } = await context.params;
   if (!z.uuid().safeParse(id).success) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
   try {
-    const data = await rsvpService.dashboardData(session.user.id, id);
+    const data = await rsvpService.dashboardData(user.id, id);
     return NextResponse.json(toDashboardData(data, new Date()), {
       headers: { "Cache-Control": "private, no-store" },
     });

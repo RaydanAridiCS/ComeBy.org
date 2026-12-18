@@ -66,7 +66,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </NextIntlClientProvider>
         <AppearanceSync />
         {umami ? (
-          <Script src={umami.src} data-website-id={umami.id} strategy="afterInteractive" />
+          // Query strings are never sent: some carry secrets (`/reset-password?token=…`,
+          // `/unsubscribe?t=…`).
+          <Script
+            src={umami.src}
+            data-website-id={umami.id}
+            data-exclude-search="true"
+            strategy="afterInteractive"
+          />
         ) : null}
       </body>
     </html>

@@ -1,5 +1,4 @@
-import { headers } from "next/headers";
-import { auth } from "@/server/auth/auth";
+import { getCurrentUser } from "@/server/auth/session";
 import { eventService } from "@/server/services";
 
 /**
@@ -8,10 +7,10 @@ import { eventService } from "@/server/services";
  * goes to sign in. Relative `Location`s, so the redirect works behind the proxy.
  */
 export async function GET() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  const to = !session
+  const user = await getCurrentUser();
+  const to = !user
     ? "/login"
-    : (await eventService.hasEvents(session.user.id))
+    : (await eventService.hasEvents(user.id))
       ? "/dashboard"
       : "/dashboard/events/new";
   return new Response(null, {

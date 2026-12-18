@@ -4,8 +4,6 @@ import { buildCsp, CSP_REPORT_GROUP, CSP_REPORT_PATH, originOf } from "./src/con
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
-const s3PublicUrl = process.env.S3_PUBLIC_URL ? new URL(process.env.S3_PUBLIC_URL) : null;
-
 // Set CSP_REPORT_ONLY=1 to log violations in the browser console without blocking anything,
 // useful when trying a new third-party service before enforcing it.
 const cspHeaderName =
@@ -73,17 +71,9 @@ const nextConfig: NextConfig = {
   // Next.js's default list plus Telegram, Viber, Pinterest and Snapchat.
   htmlLimitedBots:
     /[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|TelegramBot|Viber|Pinterest|Snapchat/i,
-  images: {
-    remotePatterns: s3PublicUrl
-      ? [
-          {
-            protocol: s3PublicUrl.protocol === "http:" ? "http" : "https",
-            hostname: s3PublicUrl.hostname,
-          },
-        ]
-      : [],
-    localPatterns: [{ pathname: "/uploads/**" }, { pathname: "/**" }],
-  },
+  // Nothing uses `next/image`: covers are re-encoded when uploaded. With the optimizer off,
+  // `/_next/image` answers 404 instead of resizing any file on request for anyone.
+  images: { unoptimized: true },
   // One address for the site: search engines would index `www.` as a copy, and a session made
   // on one host doesn't exist on the other.
   async redirects() {

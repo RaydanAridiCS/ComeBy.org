@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
 import { parseGenericEvent, parseResendEvent } from "@/server/adapters/email/webhooks";
+import { readBodyCapped } from "@/server/security/request-body";
 import { verifyBearerSecret, verifySvixSignature } from "@/server/security/webhook-signature";
 import { suppressionService } from "@/server/services";
 
@@ -24,8 +25,8 @@ export async function POST(
   { params }: RouteContext<"/api/email/webhook/[provider]">,
 ) {
   const { provider } = await params;
-  const body = await request.text();
-  if (body.length > MAX_BODY_BYTES) return empty(413);
+  const body = await readBodyCapped(request, MAX_BODY_BYTES);
+  if (body === null) return empty(413);
 
   let event: ReturnType<typeof parseResendEvent>;
   if (provider === "resend") {

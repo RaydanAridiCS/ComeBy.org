@@ -55,3 +55,6 @@ next-env.d.ts
 # local planning docs (roadmap, not committed)
 /plan/
 /motion-videos/
+
+# Security audit: open findings, raw scanner and live-check output. Never public.
+docs/security/private/

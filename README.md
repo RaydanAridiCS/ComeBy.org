@@ -13,12 +13,24 @@ Invite anyone in seconds and know exactly who's coming. Open source, no ads, no 
 
 Comeby is an open-source invitation and RSVP app for casual plans: birthdays, picnics, hikes, game nights and meetups. A host creates a themed invite in about a minute and shares one link, usually in WhatsApp. Guests open it, tap **Going** and type their name. No app, no account. The host gets a live dashboard with every response, message and change, timestamped.
 
+<p align="center">
+  <img src="docs/images/landing.png" alt="The Comeby landing page: a box to name your event and pick one of ten looks" width="820">
+</p>
+<p align="center">
+  <img src="docs/images/invite.png" alt="An invite on a phone, in the Wild look, with the date, the place and an RSVP button" width="260">
+  &nbsp;
+  <img src="docs/images/event-page.png" alt="The host's event page: the share link, counts for going, maybe and can't go, and the list of responses" width="540">
+</p>
+<p align="center"><sub>An invite as a guest sees it, and the host's page for the same event. The app also has a dark mode (<a href="docs/images/event-page-dark.png">screenshot</a>); invites keep the look their host picked.</sub></p>
+
 ## Features
 
 - **Guests never sign up.** No account, no download, a 10-second RSVP.
 - **Live host dashboard.** Headcount including +1s, every response with submit and change times, an activity timeline, search, filters and CSV export.
 - **Ten themes,** from Confetti for birthdays to Matcha for coffee dates, plus an optional cover image.
 - **Flexible guest form.** The host decides whether phone is required, optional or not asked. Also messages, +1s, up to 3 custom questions and an RSVP deadline.
+- **A guest limit with a waitlist.** Once it's full, guests can join the waitlist, and the first who fits gets a freed spot, with an email if they left an address.
+- **A comments wall,** off by default. Guests who answered can leave short notes everyone with the link can read; the host can hide or delete them.
 - **Private by default.** Link-only events, a guest list visibility setting, phone numbers only visible to the host, and guest contact details deleted automatically 90 days after the event.
 - **Guests control their own data.** Change, download or delete your response from the invite page, with no account.
 - **Updates that reach people.** Email updates for guests who opt in, plus a ready-made WhatsApp message for the host to paste in their group.
@@ -28,7 +40,8 @@ Comeby is an open-source invitation and RSVP app for casual plans: birthdays, pi
 - **Great link previews.** Every invite gets a themed preview card in WhatsApp, iMessage, Telegram and more.
 - **Sharing tools.** Copy link, share to WhatsApp, QR code, add to calendar (Google, Apple, Outlook).
 - **Built to stay free.** Hard limits, bot protection and rate limits. No SMS, no paid APIs.
-- **Abuse handling.** A report button on every invite, automatic hiding after repeated reports, and a moderation queue for operators.
+- **Abuse handling.** A report button on every invite and comment, automatic hiding after repeated reports, a moderation queue for operators, and suspending a host who breaks the rules.
+- **Light and dark,** following the device, with a switch.
 
 ## Tech stack
 

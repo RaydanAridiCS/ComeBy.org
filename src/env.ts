@@ -19,7 +19,18 @@ export const env = createEnv({
 
     DATABASE_URL: z.url(),
 
-    BETTER_AUTH_SECRET: z.string().min(32),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32)
+      // The value in .env.example is public. A production server that kept it would sign
+      // sessions and links anyone could forge, so it refuses to start (the build still runs).
+      .refine(
+        (value) =>
+          process.env.NODE_ENV !== "production" ||
+          process.env.NEXT_PHASE === "phase-production-build" ||
+          !value.startsWith("change-me"),
+        "BETTER_AUTH_SECRET is still the example value: set a random one",
+      ),
     /** Comma-separated emails of operators who can open /admin (verified accounts only). */
     ADMIN_EMAILS: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),

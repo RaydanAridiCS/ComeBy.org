@@ -1,3 +1,5 @@
+import "server-only";
+
 import { env } from "@/env";
 
 /** Operators listed in `ADMIN_EMAILS` (comma-separated, case-insensitive). */

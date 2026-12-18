@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { isKnownPushService } from "@/lib/push-endpoint";
 import type { ActionResult } from "@/lib/result";
 import { runAction } from "@/server/actions/run-action";
 import { auth } from "@/server/auth/auth";
@@ -16,7 +17,7 @@ const settingsSchema = z.object({
 });
 
 const pushSubscriptionSchema = z.object({
-  endpoint: z.url().max(2048),
+  endpoint: z.url().max(2048).refine(isKnownPushService),
   keys: z.object({ p256dh: z.string().min(1).max(512), auth: z.string().min(1).max(512) }),
 });
 
@@ -46,8 +47,8 @@ export async function savePushSubscriptionAction(input: unknown): Promise<Action
 
 export async function removePushSubscriptionAction(endpoint: string): Promise<ActionResult> {
   return runAction("removePushSubscription", async () => {
-    await requireUser();
-    await repositories.pushSubscriptions.deleteByEndpoint(z.url().parse(endpoint));
+    const user = await requireUser();
+    await repositories.pushSubscriptions.deleteForUser(user.id, z.url().parse(endpoint));
     return undefined;
   });
 }

@@ -374,6 +374,7 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
       upsert: async () => undefined,
       listByUser: async () => [],
       deleteByEndpoint: async () => undefined,
+      deleteForUser: async () => undefined,
     },
     reports: {
       create: async (input) => {

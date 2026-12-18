@@ -3,6 +3,7 @@ import "server-only";
 import webPush, { WebPushError } from "web-push";
 import { env } from "@/env";
 import { logger } from "@/lib/logger";
+import { isKnownPushService } from "@/lib/push-endpoint";
 
 export type PushTarget = { endpoint: string; p256dh: string; auth: string };
 
@@ -41,11 +42,13 @@ function configure(): boolean {
  */
 export async function sendPush(target: PushTarget, payload: PushPayload): Promise<PushResult> {
   if (!configure()) return "disabled";
+  // Saved before endpoints were checked: treat it as gone, so the caller deletes it.
+  if (!isKnownPushService(target.endpoint)) return "gone";
   try {
     await webPush.sendNotification(
       { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
       JSON.stringify(payload),
-      { TTL: 60 * 60 * 24, urgency: "normal" },
+      { TTL: 60 * 60 * 24, urgency: "normal", timeout: 10_000 },
     );
     return "sent";
   } catch (error) {

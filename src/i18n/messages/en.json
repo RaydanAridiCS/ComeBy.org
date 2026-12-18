@@ -1355,9 +1355,11 @@
       "inviteesPerEvent": "A reminder can go to up to {max} addresses you add. Remove some and try again.",
       "nudgesPerEvent": "You've already sent the reminder for this event. It can go out once per event.",
       "responsesPerDevicePerEventPerHour": "This device has sent {max} responses to this invite in the last hour. Please try again in an hour.",
+      "responsesPerNetworkPerEventPerHour": "A lot of responses to this invite came from this network in the last hour. Please try again in an hour.",
       "coverImageMaxBytes": "That image is too big. The limit is {max} MB.",
       "default": "You've reached a limit of the free plan.",
       "eventCreationsPerHostPerHour": "You've created {max} events in the last hour. Take a short break, then try again.",
+      "coverUploadsPerHostPerHour": "You've uploaded {max} cover images in the last hour. Please try again later.",
       "commentsPerEvent": "This wall has {max} comments, the most it can hold.",
       "commentsPerAuthorPerHour": "You've posted {max} comments in the last hour. Please wait a bit, then try again."
     }

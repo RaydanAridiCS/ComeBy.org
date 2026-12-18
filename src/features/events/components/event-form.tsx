@@ -4,15 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ChevronDown, Eye, Globe, HelpCircle, MapPin, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { Controller, type FieldPath, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { fieldA11y } from "@/components/forms/field-a11y";
@@ -77,7 +69,7 @@ import { CustomQuestionsField } from "./custom-questions-field";
 import { InvitePreview } from "./invite-preview";
 import { ThemePicker } from "./theme-picker";
 
-type EventFormProps =
+type EventFormProps = (
   | {
       mode: "create";
       defaultValues: EventFormInput;
@@ -92,7 +84,11 @@ type EventFormProps =
       /** People coming (+1s included) and guests on the waitlist, for the guest limit's hints. */
       headcount: { coming: number; waiting: number };
       updateEmailsRemaining: number;
-    };
+    }
+) & {
+  /** The time zones to offer, from the server (`timeZoneNames`), so both sides draw the same list. */
+  timeZones: readonly string[];
+};
 
 const selectClass =
   "h-11 w-full rounded-xl border border-input bg-card px-3.5 text-base outline-none transition-colors hover:border-foreground/70 focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-ring/35 sm:h-10 md:text-sm";
@@ -160,16 +156,6 @@ function OptionalSection({
   );
 }
 
-function useTimeZones(): string[] {
-  return useMemo(() => {
-    try {
-      return Intl.supportedValuesOf("timeZone");
-    } catch {
-      return ["UTC"];
-    }
-  }, []);
-}
-
 /** Create and edit form for events. Validation is shared with the server (../schema). */
 export function EventForm(props: EventFormProps) {
   const t = useTranslations("eventForm");
@@ -178,7 +164,7 @@ export function EventForm(props: EventFormProps) {
   const translateError = useTranslateError();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const timeZones = useTimeZones();
+  const { timeZones } = props;
   const [pending, startTransition] = useTransition();
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverUrl, setCoverUrl] = useState(props.mode === "edit" ? props.coverUrl : null);

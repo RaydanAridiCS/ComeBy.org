@@ -1,6 +1,18 @@
-/** Only allow in-app paths after sign-in, never another site (open-redirect protection). */
+const ORIGIN = "http://comeby.invalid";
+
+/**
+ * Only allow in-app paths after sign-in, never another site (open-redirect protection).
+ * Browsers drop tabs and newlines from addresses and read a backslash as a slash, so
+ * "/\t/evil.example" would become "//evil.example": refuse both, then make sure the path
+ * still resolves on our own origin.
+ */
 export function safeNext(value: string | null | undefined, fallback = "/dashboard"): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+  if (!value || !value.startsWith("/") || value.includes("\\")) return fallback;
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this refuses.
+  if (/[\u0000-\u001f\u007f]/.test(value)) return fallback;
+  try {
+    if (new URL(value, ORIGIN).origin !== ORIGIN) return fallback;
+  } catch {
     return fallback;
   }
   return value;

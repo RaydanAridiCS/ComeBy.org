@@ -81,7 +81,10 @@ export const eventFormSchema = z
     onlineUrl: z
       .union([
         z.literal(""),
-        z.url({ protocol: /^https?$/, message: "eventForm.errorInvalidUrl" }).trim(),
+        z
+          .url({ protocol: /^https?$/, message: "eventForm.errorInvalidUrl" })
+          .trim()
+          .max(FIELD_LIMITS.urlMaxLength, { message: "eventForm.errorInvalidUrl" }),
       ])
       .default(""),
     theme: z.enum(THEMES),
@@ -151,6 +154,8 @@ export const updateEventSchema = z.object({
 
 /** Longest pasted list we parse. Anything over `LIMITS.inviteesPerEvent` addresses is refused later. */
 const INVITEE_TEXT_MAX_LENGTH = 20_000;
+/** An address with a name around it, such as `"Lina" <lina@example.com>`, fits easily. */
+const INVITEE_TOKEN_MAX_LENGTH = 320;
 
 /**
  * Turns pasted text (commas, semicolons, spaces or new lines between addresses, optionally
@@ -163,6 +168,11 @@ const inviteeList = z
   .transform((text, ctx) => {
     const emails = new Set<string>();
     for (const token of text.split(/[\s,;]+/)) {
+      // Nothing this long is an address, and trimming it below would take a long time.
+      if (token.length > INVITEE_TOKEN_MAX_LENGTH) {
+        ctx.addIssue({ code: "custom", message: "eventDashboard.nudgeErrorEmails" });
+        return z.NEVER;
+      }
       const entry = token.replace(/^["'<(]+|[>)"']+$/g, "");
       if (!entry) continue;
       if (!z.email().safeParse(entry).success) {

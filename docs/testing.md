@@ -56,6 +56,14 @@ Playwright drives Chromium through real flows: signing up (reading the confirmat
 - Tests mostly move with `page.goto`, which loads a fresh page. A host moves with links, and a page reached by a link can be one that was kept alive from before. When the behaviour depends on that (a form reopened after a save), click the link in the test. `withDatabase` writes straight to the database named by `DATABASE_URL`, so that variable must point at the same database the app under test is using.
 - The admin tests are skipped unless `E2E_ADMIN_EMAIL` is set and the app was started with `ADMIN_EMAILS` set to the same address.
 
+### Safari's engine (WebKit)
+
+The projects are Chromium only. Run WebKit by hand before a release with a one-off config that adds `{ name: "webkit", use: devices["iPhone 15"] }` (skip `admin.spec.ts`). Three things to know:
+
+- **On plain-http localhost, a production build breaks in WebKit.** The policy's `upgrade-insecure-requests` makes WebKit fetch every script and stylesheet from `https://localhost`, which fails. Chromium exempts localhost. Playwright's `bypassCSP` doesn't help. Run the app on another port behind a small local proxy that drops that one directive from the `Content-Security-Policy` header, or use HTTPS.
+- **WebKit catches hydration mismatches Chromium can't.** Node and Chromium share ICU data, but Safari's engine names some things differently: its list of time zones has `Asia/Kolkata` where Node has `Asia/Calcutta`. When the server's HTML and the browser's first render differ, React throws the server's HTML away and draws it again, wiping anything typed in the meantime. Lists that come from `Intl` belong on the server, passed down as props (see `src/lib/time-zones.ts`).
+- Expected differences: Tab doesn't move to links in WebKit (Safari's default), so the skip-link test fails there; and WebKit can't grant `clipboard-read`.
+
 ### Accessibility
 
 `tests/e2e/accessibility.spec.ts` runs axe (`@axe-core/playwright`) against WCAG 2.0 A/AA and 2.2 AA rules, and fails on serious or critical violations. It covers the public pages, the not-found pages, the event list, the event page with responses, the new-event and edit forms, settings, the invite page in five themes (two of them dark), and both forms in their error state. `tests/e2e/invite-guest-flow.spec.ts` covers the guest's path: the RSVP bar on a phone, a form that fits the answer (custom questions, +1s, an unfinished phone number), the guest list cap, focus after answering, and changing or keeping an answer. A new screen or a new state of a screen (a dialog, an error state) should be added there.

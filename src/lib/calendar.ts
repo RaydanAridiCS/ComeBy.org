@@ -23,13 +23,20 @@ function toIcsDate(date: Date): [number, number, number, number, number] {
   ];
 }
 
+/**
+ * The `ics` library escapes "\n" and "\r\n" but not a lone "\r", which some calendar apps
+ * read as the end of a line: a host's text could then add lines of its own to the file.
+ */
+const asLines = (text: string) => text.replace(/\r\n?/g, "\n");
+const asOneLine = (text: string) => text.replace(/[\r\n]+/g, " ");
+
 /** Builds an .ics file (Apple Calendar, Outlook, and most other calendar apps). */
 export function buildIcsFile(input: CalendarEventInput): string {
   const end = input.endsAt ?? new Date(input.startsAt.getTime() + DEFAULT_DURATION_MS);
   const attributes: EventAttributes = {
     uid: `${input.uid}@comeby.org`,
-    title: input.title,
-    description: `${input.description}\n\n${input.url}`.trim(),
+    title: asOneLine(input.title),
+    description: asLines(`${input.description}\n\n${input.url}`).trim(),
     url: input.url,
     start: toIcsDate(input.startsAt),
     startInputType: "utc",
@@ -38,7 +45,7 @@ export function buildIcsFile(input: CalendarEventInput): string {
     endInputType: "utc",
     endOutputType: "utc",
     productId: "comeby/ics",
-    ...(input.location ? { location: input.location } : {}),
+    ...(input.location ? { location: asOneLine(input.location) } : {}),
   };
   const { error, value } = createEvent(attributes);
   if (error || !value) throw error ?? new Error("Could not build calendar file");

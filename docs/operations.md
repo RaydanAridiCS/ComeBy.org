@@ -190,6 +190,7 @@ Push to `main`; Coolify builds the Dockerfile and replaces the container.
 | Let a suppressed address receive email again | `delete from email_suppressions where email = '...'`. Only do this when the person asked |
 | Clear rate-limit counters | `delete from rate_limits` (they also expire on their own and are cleaned hourly) |
 | Change who the operators are | Edit `ADMIN_EMAILS` and restart |
+| Keep `security.txt` valid | Before the `Expires` date in `public/.well-known/security.txt` (December 2027), move it a year ahead. Make sure security@comeby.org still reaches someone |
 
 ## Troubleshooting
 

@@ -18,7 +18,15 @@ export const rsvpFormSchema = z.object({
     .min(1, { message: "rsvp.nameRequired" })
     .max(FIELD_LIMITS.guestNameMaxLength, { message: "errors.validation" }),
   phone: z.string().trim().max(32).default(""),
-  email: z.union([z.literal(""), z.email({ message: "rsvp.emailInvalid" }).trim()]).default(""),
+  email: z
+    .union([
+      z.literal(""),
+      z
+        .email({ message: "rsvp.emailInvalid" })
+        .trim()
+        .max(FIELD_LIMITS.emailMaxLength, { message: "rsvp.emailInvalid" }),
+    ])
+    .default(""),
   message: z
     .string()
     .trim()
@@ -27,6 +35,10 @@ export const rsvpFormSchema = z.object({
   plusOnes: z.number().int().min(0).max(LIMITS.maxPlusOnesPerGuest).default(0),
   answers: z
     .record(z.string().max(32), z.string().trim().max(FIELD_LIMITS.answerMaxLength))
+    // One answer per question, and an event has only a few.
+    .refine((answers) => Object.keys(answers).length <= LIMITS.customQuestionsPerEvent, {
+      message: "errors.validation",
+    })
     .default({}),
 });
 

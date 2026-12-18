@@ -141,7 +141,10 @@ export interface UserSettingsRepository {
 export interface PushSubscriptionRepository {
   upsert(input: NewPushSubscriptionRecord): Promise<void>;
   listByUser(userId: string): Promise<PushSubscriptionRecord[]>;
+  /** For subscriptions the push service says are gone, whoever they belong to. */
   deleteByEndpoint(endpoint: string): Promise<void>;
+  /** For a host turning alerts off: only ever their own row. */
+  deleteForUser(userId: string, endpoint: string): Promise<void>;
 }
 
 export interface ReportRepository {

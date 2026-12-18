@@ -1,4 +1,4 @@
-import { eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, sql } from "drizzle-orm";
 import type { DatabaseOrTransaction } from "@/db/client";
 import {
   emailSuppressions,
@@ -35,6 +35,12 @@ export function createPushSubscriptionRepository(
 
     async deleteByEndpoint(endpoint) {
       await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
+    },
+
+    async deleteForUser(userId, endpoint) {
+      await db
+        .delete(pushSubscriptions)
+        .where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)));
     },
   };
 }

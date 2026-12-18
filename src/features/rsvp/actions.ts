@@ -30,15 +30,20 @@ export async function submitRsvpAction(
     if (!(await verifyTurnstileToken(turnstileToken))) throw new AppError("bot_check_failed");
 
     const credential = await readRsvpCredential(eventId);
-    const deviceKey = hmac(`${await deviceId()}:${await networkFingerprint()}`);
+    const networkKey = await networkFingerprint();
+    const deviceKey = hmac(`${await deviceId()}:${networkKey}`);
     const previous = credential ? await rsvpService.findByCredential(eventId, credential) : null;
 
-    const result = await rsvpService.submit({ eventId, values, credential, deviceKey });
+    const result = await rsvpService.submit({ eventId, values, credential, deviceKey, networkKey });
     await writeRsvpCredential(eventId, result.credential);
 
-    // Email a confirmation with a private edit link when the guest leaves (or changes) an email.
+    // Email a confirmation with a private edit link when the guest leaves (or changes) an email,
+    // a few times per response and day at most.
     const email = result.rsvp.email;
-    const shouldEmail = Boolean(email) && (result.created || previous?.email !== email);
+    const shouldEmail =
+      Boolean(email) &&
+      (result.created || previous?.email !== email) &&
+      (await rsvpService.mayEmailConfirmation(eventId, result.rsvp.id));
     let emailed = false;
     if (email && shouldEmail) {
       const event = await repositories.events.findById(eventId);

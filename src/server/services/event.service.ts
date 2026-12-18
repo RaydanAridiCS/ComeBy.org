@@ -376,6 +376,17 @@ export function createEventService(deps: ServiceDeps) {
     },
 
     /** Stores a new cover; returns the previous key so the caller can delete that file. */
+    /** Counts a cover upload before the image is processed, which is the costly part. */
+    async allowCoverUpload(hostId: string): Promise<void> {
+      const recent = await repos.rateLimits.hit(`cover-upload:${hostId}`, HOUR_MS, now());
+      if (recent > LIMITS.coverUploadsPerHostPerHour) {
+        throw new LimitReachedError(
+          "coverUploadsPerHostPerHour",
+          LIMITS.coverUploadsPerHostPerHour,
+        );
+      }
+    },
+
     async setCoverImage(
       hostId: string,
       eventId: string,

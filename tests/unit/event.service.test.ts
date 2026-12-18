@@ -105,6 +105,17 @@ describe("event service", () => {
     await expect(service.create("host-2", values({ slug: "other-host" }))).resolves.toBeTruthy();
   });
 
+  it(`limits cover uploads to ${LIMITS.coverUploadsPerHostPerHour} per hour`, async () => {
+    for (let i = 0; i < LIMITS.coverUploadsPerHostPerHour; i++) {
+      await service.allowCoverUpload("host-1");
+    }
+    await expect(service.allowCoverUpload("host-1")).rejects.toMatchObject({
+      code: "limit_reached",
+      params: { limit: "coverUploadsPerHostPerHour" },
+    });
+    await expect(service.allowCoverUpload("host-2")).resolves.toBeUndefined();
+  });
+
   it("only lets the owner edit an event", async () => {
     const event = await service.create("host-1", values());
     await expect(

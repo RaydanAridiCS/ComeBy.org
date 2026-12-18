@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { routePattern } from "@/lib/route-pattern";
 import { reportError } from "@/server/monitoring/error-reporting";
 import { repositories } from "@/server/repositories";
+import { readBodyCapped } from "@/server/security/request-body";
 import { networkFingerprint } from "@/server/security/request-info";
 import { HOUR_MS } from "@/server/services/deps";
 
@@ -14,7 +15,12 @@ const bodySchema = z.object({
   name: z.string().max(100),
   message: z.string().max(1000),
   stack: z.string().max(6000).optional(),
-  digest: z.string().max(100).optional(),
+  // Next.js digests are short codes. Anything else is dropped rather than logged or reported.
+  digest: z
+    .string()
+    .max(100)
+    .optional()
+    .transform((value) => (value && /^[\w@.:;-]+$/.test(value) ? value : undefined)),
   reference: z
     .string()
     .regex(/^[A-Za-z0-9@_]{4,100}$/)
@@ -24,8 +30,8 @@ const bodySchema = z.object({
 
 /** Receives browser errors, logs them and forwards them to error reporting. */
 export async function POST(request: Request) {
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) return new NextResponse(null, { status: 413 });
+  const raw = await readBodyCapped(request, MAX_BODY_BYTES);
+  if (raw === null) return new NextResponse(null, { status: 413 });
 
   let json: unknown;
   try {

@@ -1,6 +1,6 @@
 # Production stack: the app + PostgreSQL on one server.
-# Works as-is with `docker compose -f docker-compose.prod.yml up -d --build`,
-# or as a "Docker Compose" resource in Coolify. See docs/deployment.md.
+# A reference, not the supported path (Coolify with the Dockerfile is): see docs/deployment.md.
+# `docker compose -f docker-compose.prod.yml up -d --build`, behind a reverse proxy on this server.
 name: comeby-prod
 
 services:
@@ -20,8 +20,12 @@ services:
     env_file: .env.production
     environment:
       DATABASE_URL: postgres://comeby:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/comeby
+    # Published on this server only, for a reverse proxy here. On every address, Docker would
+    # bypass the firewall and let anyone skip Cloudflare (and fake the client address it sends).
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
     volumes:
       # Only used when STORAGE_PROVIDER=local.
       - uploads:/app/.data/uploads

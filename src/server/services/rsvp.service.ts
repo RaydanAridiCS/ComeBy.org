@@ -7,7 +7,7 @@ import type { Repositories } from "../repositories/interfaces";
 import type { EventRecord, RsvpRecord } from "../repositories/types";
 import { randomToken, safeEqualHex, sha256 } from "../security/crypto";
 import { signalDashboards } from "./dashboard-signal";
-import { HOUR_MS, type ServiceDeps } from "./deps";
+import { DAY_MS, HOUR_MS, type ServiceDeps } from "./deps";
 import { queueFollowUp } from "./follow-up";
 import { canFillSpots, fillSpots, placeGuest, promoteByHand, tellPromoted } from "./waitlist";
 
@@ -40,7 +40,9 @@ export function applyEventRules(event: EventRecord, values: RsvpFormValues): Rsv
   const declining = values.status === "not_going";
   const answers: Record<string, string> = {};
   for (const question of declining ? [] : event.customQuestions) {
-    const answer = (values.answers[question.id] ?? "").trim();
+    const answer = (
+      Object.hasOwn(values.answers, question.id) ? (values.answers[question.id] ?? "") : ""
+    ).trim();
     if (!answer) {
       if (question.required) fieldErrors[`answers.${question.id}`] = "rsvp.answerRequired";
       continue;
@@ -138,14 +140,28 @@ export function createRsvpService(deps: ServiceDeps) {
     findByCredential,
 
     /**
+     * Whether one more confirmation email may go out for this response. Each one goes to the
+     * address the guest typed, so without a cap, changing the address again and again would
+     * turn the form into a way to send mail to anyone.
+     */
+    async mayEmailConfirmation(eventId: string, rsvpId: string): Promise<boolean> {
+      const forResponse = await repos.rateLimits.hit(`rsvp-email:${rsvpId}`, DAY_MS, now());
+      if (forResponse > LIMITS.confirmationEmailsPerResponsePerDay) return false;
+      const forEvent = await repos.rateLimits.hit(`rsvp-email-event:${eventId}`, DAY_MS, now());
+      return forEvent <= LIMITS.confirmationEmailsPerEventPerDay;
+    },
+
+    /**
      * Creates a response, or updates the guest's existing one when they hold a valid
-     * edit credential. `deviceKey` identifies the device for rate limiting.
+     * edit credential. `deviceKey` identifies the device for rate limiting, and `networkKey`
+     * the network, which a browser can't change by dropping its cookie.
      */
     async submit(input: {
       eventId: string;
       values: RsvpFormValues;
       credential: RsvpCredential | null;
       deviceKey: string;
+      networkKey?: string;
     }): Promise<{ rsvp: RsvpRecord; credential: RsvpCredential; created: boolean }> {
       const event = assertOpen(await repos.events.findById(input.eventId));
       const values = applyEventRules(event, input.values);
@@ -160,6 +176,19 @@ export function createRsvpService(deps: ServiceDeps) {
           "responsesPerDevicePerEventPerHour",
           LIMITS.responsesPerDevicePerEventPerHour,
         );
+      }
+      if (input.networkKey) {
+        const fromNetwork = await repos.rateLimits.hit(
+          `rsvp:${event.id}:net:${input.networkKey}`,
+          HOUR_MS,
+          now(),
+        );
+        if (fromNetwork > LIMITS.responsesPerNetworkPerEventPerHour) {
+          throw new LimitReachedError(
+            "responsesPerNetworkPerEventPerHour",
+            LIMITS.responsesPerNetworkPerEventPerHour,
+          );
+        }
       }
 
       const held = await findByCredential(event.id, input.credential);

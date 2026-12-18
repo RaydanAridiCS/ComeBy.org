@@ -24,8 +24,8 @@ There are no roles in the database and no API keys.
 
 Handled by Better Auth (`src/server/auth/auth.ts`, [ADR 0012](adr/0012-better-auth.md)).
 
-- Email and password, 8 to 128 characters, stored only as a hash. The email must be verified before the account can be used. Optional Google sign-in, linked to an existing account with the same address.
-- Sessions last 30 days and are stored in the database. There is **no signed-cookie cache**, so every request looks the session up. Signing a device out or changing the password takes effect on the very next request.
+- Email and password, 8 to 128 characters, stored only as a hash. The email must be verified before the account can be used. Optional Google sign-in, linked to an existing account with the same address only when Google says that address is verified.
+- Sessions last 30 days and are stored in the database. There is **no signed-cookie cache**, so every request looks the session up. Signing a device out or changing the password takes effect on the very next request, and a password reset signs every device out.
 - Changing email takes two steps: the current address approves, then the new address is verified. A stolen session alone cannot move the account.
 - Cookies are `Secure` whenever the app URL is `https://`.
 - Sign-up and password-reset requests pass through Cloudflare Turnstile when it is configured.
@@ -69,7 +69,10 @@ Rate limits are fixed-window counters in the `rate_limits` table ([ADR 0015](adr
 |---|---|---|
 | New accounts | 20 a day | Network |
 | Responses to one event | 5 an hour | Device cookie + network |
+| Responses to one event | 100 an hour | Network, whatever the device cookie says |
+| RSVP confirmation emails | 3 a day per response, 400 a day per event | Response, event |
 | Event creations | 5 an hour, 20 a month, 10 upcoming at once | Host |
+| Cover image uploads | 20 an hour | Host |
 | Reports | 10 a day, and one per event | Network |
 | Comment reports | 20 a day, and one per comment | Network |
 | Comments | 5 an hour per invite, 200 per invite | Response (the host: their event) |
@@ -85,7 +88,8 @@ Better Auth's limiter keeps counters in memory, so they reset when the app resta
 ## Bots and abuse
 
 - Cloudflare Turnstile on sign-up, password reset and every RSVP submission, when keys are set. For RSVPs, if Cloudflare cannot be reached the submission is rejected rather than allowed (`src/server/security/turnstile.ts`).
-- Hard limits on everything that costs money: responses per event (200), update emails per event (5), one nudge per event to at most 100 pasted addresses, cover image size (5 MB).
+- Hard limits on everything that costs money: responses per event (200), update emails per event (5), one nudge per event to at most 100 pasted addresses, cover image size (5 MB). A cover must really be a JPG, PNG or WebP by its content, not only by the type the browser claims, and is re-encoded as WebP.
+- An invite's link-preview image is drawn per request only for a real, visible invite, and shared caches may keep it for a minute. A hidden or unknown address gets the plain card, drawn once per theme, so made-up addresses cost no drawing.
 - Every invite has a report button. Three reports from different networks hide the event and email the operators.
 - The comments wall is off unless the host turns it on. Only guests holding a response credential can post, in plain text, and every comment has a report button: three networks hide it until an operator looks ([ADR 0022](adr/0022-comments-wall.md)).
 - An operator can suspend a host from a reported event. It ends their sessions, refuses every new one (password, Google or an emailed link) where Better Auth creates it, puts all their invites under review, and stops emails, pushes and reminders for them. Operators can't be suspended. See [admin.md](admin.md#suspending-a-host).
@@ -116,6 +120,7 @@ Set for every response in `next.config.ts`:
 
 - Resend webhooks are verified with their Svix signature and a 5-minute timestamp tolerance. The generic webhook requires a bearer secret, compared in constant time. An unconfigured webhook answers 404.
 - Unsubscribe links are HMAC-signed with `BETTER_AUTH_SECRET`, so a link can only be made by the server, for the address it emailed.
+- Push endpoints are accepted only on the browsers' own push services (Google, Mozilla, Apple and Microsoft), over HTTPS on the standard port, so nobody can make the server send requests into a private network. Each send times out after 10 seconds (`src/lib/push-endpoint.ts`).
 
 ## Secrets
 
@@ -126,6 +131,10 @@ Set for every response in `next.config.ts`:
 ## Dependencies
 
 CI runs `pnpm audit --prod --audit-level=high` on every push and fails on a high-severity advisory in a production dependency. When the vulnerable package is somebody else's dependency and their range allows the fix, run `pnpm update --depth 100 <package>`. When it doesn't, add an override to `pnpm-workspace.yaml` with a comment saying why, and remove it once the audit is clean without it.
+
+## Audits
+
+Audit reports, the security baseline and a read-only script that checks the live site are in [security/](security/README.md). Run `bash docs/security/live-check.sh` after each deploy.
 
 ## Known limits
 
