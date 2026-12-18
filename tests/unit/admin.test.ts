@@ -201,11 +201,22 @@ describe("suspending a host", () => {
     expect(shown("e1")).toBe(true);
   });
 
+  it("works from the host's own page too, with no event in the record", async () => {
+    expect(await service.suspendHostById(admin, "host-1")).toHaveLength(2);
+    expect([shown("e1"), shown("e2"), shown("theirs")]).toEqual([false, false, true]);
+    expect(world.audit).toMatchObject([
+      { action: "suspend_host", hostEmail: "lina@example.com", eventTitle: null },
+    ]);
+  });
+
   it("refuses to suspend an operator, or the one doing it", async () => {
     world.events.set("mine", makeEvent({ id: "mine", hostId: "admin-1" }));
     world.events.set("colleague", makeEvent({ id: "colleague", hostId: "admin-2" }));
     for (const id of ["mine", "colleague"]) {
       await expect(service.suspendHost(admin, id)).rejects.toMatchObject({ code: "forbidden" });
+    }
+    for (const id of ["admin-1", "admin-2"]) {
+      await expect(service.suspendHostById(admin, id)).rejects.toMatchObject({ code: "forbidden" });
     }
     expect(world.audit).toEqual([]);
   });
@@ -222,6 +233,69 @@ describe("suspending a host", () => {
     await service.suspendHost(admin, "e1");
     const events = createEventService(world.deps);
     await expect(events.duplicate("host-1", "e2")).rejects.toMatchObject({ code: "forbidden" });
+  });
+});
+
+describe("hiding and deleting by hand", () => {
+  let world: FakeWorld;
+  let service: ReturnType<typeof createAdminService>;
+  const admin = { id: "admin-1", email: "ops@example.com" };
+
+  beforeEach(() => {
+    world = createFakeWorld();
+    service = createAdminService(world.deps);
+    world.users.set("host-1", makeHost());
+    world.users.set("host-2", makeHost({ id: "host-2", email: "karim@example.com" }));
+    world.users.set("admin-1", makeHost({ id: "admin-1", email: "Ops@example.com" }));
+    world.users.set("admin-2", makeHost({ id: "admin-2", email: "boss@example.com" }));
+    world.events.set("e1", makeEvent({ id: "e1", slug: "one", coverImageKey: "covers/e1.webp" }));
+    world.events.set("e2", makeEvent({ id: "e2", slug: "two" }));
+    world.events.set("theirs", makeEvent({ id: "theirs", hostId: "host-2" }));
+  });
+
+  it("hides an event nobody reported until it is shown again", async () => {
+    await service.hide(admin, "e1");
+    await service.hide(admin, "e1");
+    expect(world.events.get("e1")?.hiddenAt).toEqual(world.deps.now());
+    expect((await service.queue()).map((item) => item.id)).toEqual(["e1"]);
+    await service.restore(admin, "e1");
+    expect(world.events.get("e1")?.hiddenAt).toBeNull();
+    // Hiding it twice is one action.
+    expect(world.audit.map((entry) => entry.action)).toEqual(["hide_event", "restore_event"]);
+  });
+
+  it("deletes a host with their events and nobody else's, and keeps a record", async () => {
+    expect(await service.deleteHost(admin, "host-1")).toEqual([
+      { id: "e1", slug: "one", coverImageKey: "covers/e1.webp" },
+      { id: "e2", slug: "two", coverImageKey: null },
+    ]);
+    expect(world.users.has("host-1")).toBe(false);
+    expect([...world.events.keys()]).toEqual(["theirs"]);
+    expect(world.audit).toMatchObject([
+      { action: "delete_host", adminEmail: "ops@example.com", hostEmail: "lina@example.com" },
+    ]);
+  });
+
+  it("refuses to delete an operator, the one doing it, or someone who isn't there", async () => {
+    for (const id of ["admin-1", "admin-2"]) {
+      await expect(service.deleteHost(admin, id)).rejects.toMatchObject({ code: "forbidden" });
+    }
+    await expect(service.deleteHost(admin, "gone")).rejects.toMatchObject({ code: "not_found" });
+    expect(world.users.size).toBe(4);
+    expect(world.audit).toEqual([]);
+  });
+
+  it("shows one event and one host, and says which hosts are operators", async () => {
+    expect(await service.event("e1")).toMatchObject({
+      event: { id: "e1" },
+      host: { email: "lina@example.com" },
+      stats: { total: 0 },
+    });
+    expect((await service.host("host-1")).events).toHaveLength(2);
+    expect(await service.host("host-1")).toMatchObject({ isOperator: false });
+    expect(await service.host("admin-2")).toMatchObject({ isOperator: true });
+    await expect(service.event("gone")).rejects.toMatchObject({ code: "not_found" });
+    await expect(service.host("gone")).rejects.toMatchObject({ code: "not_found" });
   });
 });
 

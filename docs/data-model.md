@@ -190,7 +190,7 @@ Addresses that must not be emailed: the lower-cased `email` is the primary key, 
 
 ### `admin_audit_log`
 
-What operators did: `admin_id` (set to null if that account is later deleted), `admin_email`, `action` (`restore_event`, `delete_event`, `suspend_host`, `lift_suspension`, `restore_comment` or `delete_comment`), a copy of the event's id, title and slug, and `host_email` for the last two. A lifted suspension names no event. `event_id` is deliberately not a foreign key, because the event may be gone.
+What operators did: `admin_id` (set to null if that account is later deleted), `admin_email`, `action` (`restore_event`, `delete_event`, `suspend_host`, `lift_suspension`, `restore_comment`, `delete_comment`, `hide_event` or `delete_host`), a copy of the event's id, title and slug, and `host_email` for what was done to a host. A lifted suspension, a deleted account and a suspension from the host's own page name no event. `event_id` is deliberately not a foreign key, because the event may be gone.
 
 ## What deleting does
 

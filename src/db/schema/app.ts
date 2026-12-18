@@ -61,6 +61,8 @@ export const adminActionEnum = pgEnum("admin_action", [
   "lift_suspension",
   "restore_comment",
   "delete_comment",
+  "hide_event",
+  "delete_host",
 ]);
 /** Who hid a comment: the host can show it again; one hidden by reports waits for an operator. */
 export const commentHiddenByEnum = pgEnum("comment_hidden_by", ["host", "reports"]);
@@ -344,8 +346,8 @@ export const emailSuppressions = pgTable("email_suppressions", {
 
 /**
  * What admins did, kept after the event or the host is gone, so what is needed to recognise
- * them is copied in. A suspension names the host, and the event that led to it. Lifting one
- * names only the host.
+ * them is copied in. A suspension names the host, and the event that led to it if there was one.
+ * Lifting one, and deleting an account, name only the host.
  */
 export const adminAuditLog = pgTable(
   "admin_audit_log",

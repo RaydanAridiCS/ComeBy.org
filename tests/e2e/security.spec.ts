@@ -1,4 +1,4 @@
-import { createInvite, expect, signUpHost, test } from "./support";
+import { createInvite, expect, signUpHost, test, withDatabase } from "./support";
 
 /** Collects anything the browser reports as blocked by the Content-Security-Policy. */
 function watchForCspViolations(page: import("@playwright/test").Page) {
@@ -93,8 +93,8 @@ test("robots.txt and the sitemap advertise the public pages and nothing else", a
 
 test("the admin pages look like they don't exist to everyone else", async ({ page }) => {
   const paths = ["/admin", "/admin/hosts", "/admin/events", "/admin/moderation"];
-  const expectNothing = async (email?: string) => {
-    for (const path of paths) {
+  const expectNothing = async (email?: string, own: string[] = []) => {
+    for (const path of [...paths, ...own]) {
       const response = await page.goto(path);
       await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Admin pages" })).toHaveCount(0);
@@ -111,7 +111,10 @@ test("the admin pages look like they don't exist to everyone else", async ({ pag
 
   // Signed in, but not an admin.
   const { email } = await signUpHost(page);
-  await expectNothing(email);
+  // Not even the admin pages about themselves.
+  const { eventId } = await createInvite(page, "Book club");
+  const [me] = await withDatabase((sql) => sql`SELECT id FROM "user" WHERE email = ${email}`);
+  await expectNothing(email, [`/admin/events/${eventId}`, `/admin/hosts/${me?.id}`]);
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Lina", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();

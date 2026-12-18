@@ -102,22 +102,11 @@ export type AdminHost = {
   eventCount: number;
 };
 
-/**
- * One event in the admin's list. The invite link is left out on purpose: events are link-only,
- * so whoever has the link is in. Reported events carry theirs (`ModerationItem`).
- */
-export type AdminEvent = {
-  id: string;
-  title: string;
-  status: EventRecord["status"];
-  /** Hidden for its reports, or because the host is suspended. */
-  hidden: boolean;
-  hostName: string;
-  hostEmail: string;
-  startsAt: Date;
-  createdAt: Date;
-  responseCount: number;
-};
+/** One event in the admin's list, with its numbers and the account behind it. No guest is named. */
+export type AdminEvent = EventWithStats & { accountName: string; accountEmail: string };
+
+/** What is left to clean up after deleting an event: its cached pages and its cover file. */
+export type DeletedEvent = EventAddress & Pick<EventRecord, "coverImageKey">;
 
 /** What a cache needs to forget an event: its id and its link. */
 export type EventAddress = Pick<EventRecord, "id" | "slug">;

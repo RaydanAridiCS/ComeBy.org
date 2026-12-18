@@ -16,7 +16,7 @@ How Comeby protects hosts, guests and their data, and where the protection stops
 | Visitor with an invite link | The link itself | See the invite, respond, report it. See other guests only as far as the host allows |
 | Guest who responded | An edit credential (cookie or emailed link) | Change, download or delete their own response |
 | Host | A session | Everything on their own events and account |
-| Operator | A session, plus a verified email listed in `ADMIN_EMAILS` | See site-wide counts and the list of hosts and events, review, restore or delete reported events, and suspend their hosts |
+| Operator | A session, plus a verified email listed in `ADMIN_EMAILS` | See site-wide counts, hosts, events and their invites; hide, restore or delete events; suspend hosts or delete their accounts |
 
 There are no roles in the database and no API keys.
 
@@ -37,7 +37,7 @@ Every server action and every route handler checks the session and then checks o
 - Services compare `event.hostId` with the signed-in user and throw `forbidden` otherwise (for example `rsvpService.dashboardData`, used by the dashboard, the live route and the CSV export).
 - Ids in URLs are validated as UUIDs before any query.
 - Every page under `/admin` and every admin action calls `requireAdmin()` itself, before it reads anything; `tests/unit/admin-guard.test.ts` fails when one doesn't. Anyone else gets the ordinary not-found page, so the route looks as if it doesn't exist ([ADR 0010](adr/0010-operators-by-email-allowlist.md)).
-- The admin lists carry hosts' names and emails, but nothing about guests and no invite links, so a stolen operator session doesn't open every private event.
+- The admin pages carry hosts' names and emails and every invite, and can delete accounts, so an operator's session is the most valuable one there is. What limits the damage: guests appear as counts only, an operator's account can't be suspended or deleted from there, and every action is written to the audit log with who did it.
 
 ## Guest credentials
 

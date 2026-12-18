@@ -2,8 +2,8 @@ import { count, desc, eq, gt, inArray, isNotNull, or, type SQL, sql } from "driz
 import type { DatabaseOrTransaction } from "@/db/client";
 import { adminAuditLog, eventComments, events, reports, rsvps, session, user } from "@/db/schema";
 import type { AdminRepository } from "../interfaces";
-import type { ModerationItem, ReportReason } from "../types";
-import { eventEndSql } from "./event.repository";
+import type { AdminEvent, ModerationItem, ReportReason } from "../types";
+import { eventEndSql, rsvpCounts, toRsvpStats } from "./event.repository";
 
 const DETAILS_PER_EVENT = 3;
 
@@ -12,6 +12,16 @@ const needsReview = or(gt(events.reportCount, 0), isNotNull(events.hiddenAt));
 
 const countWhere = (condition: SQL | undefined) =>
   sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+
+const hostColumns = {
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  emailVerified: user.emailVerified,
+  suspended: sql<boolean>`${user.suspendedAt} is not null`,
+  createdAt: user.createdAt,
+  eventCount: count(events.id),
+};
 
 export function createAdminRepository(db: DatabaseOrTransaction): AdminRepository {
   const setEventsSuspended = (hostId: string, suspendedAt: Date | null) =>
@@ -164,15 +174,7 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
     async listHosts(limit, offset) {
       return (
         db
-          .select({
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            emailVerified: user.emailVerified,
-            suspended: sql<boolean>`${user.suspendedAt} is not null`,
-            createdAt: user.createdAt,
-            eventCount: count(events.id),
-          })
+          .select(hostColumns)
           .from(user)
           .leftJoin(events, eq(events.hostId, user.id))
           .groupBy(user.id)
@@ -183,18 +185,33 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
       );
     },
 
+    async findHost(id) {
+      const [row] = await db
+        .select(hostColumns)
+        .from(user)
+        .leftJoin(events, eq(events.hostId, user.id))
+        .where(eq(user.id, id))
+        .groupBy(user.id);
+      return row ?? null;
+    },
+
+    async deleteHost(id) {
+      // Their events first, to learn which ones they were. The rest goes with the account.
+      const deleted = await db
+        .delete(events)
+        .where(eq(events.hostId, id))
+        .returning({ id: events.id, slug: events.slug, coverImageKey: events.coverImageKey });
+      await db.delete(user).where(eq(user.id, id));
+      return deleted;
+    },
+
     async listEvents(limit, offset) {
-      return db
+      const rows = await db
         .select({
-          id: events.id,
-          title: events.title,
-          status: events.status,
-          hidden: sql<boolean>`(${events.hiddenAt} is not null or ${events.suspendedAt} is not null)`,
-          hostName: user.name,
-          hostEmail: user.email,
-          startsAt: events.startsAt,
-          createdAt: events.createdAt,
-          responseCount: count(rsvps.id),
+          event: events,
+          accountName: user.name,
+          accountEmail: user.email,
+          ...rsvpCounts,
         })
         .from(events)
         .innerJoin(user, eq(user.id, events.hostId))
@@ -203,6 +220,14 @@ export function createAdminRepository(db: DatabaseOrTransaction): AdminRepositor
         .orderBy(desc(events.createdAt), desc(events.id))
         .limit(limit)
         .offset(offset);
+      return rows.map(
+        ({ event, accountName, accountEmail, ...counts }): AdminEvent => ({
+          ...event,
+          accountName,
+          accountEmail,
+          stats: toRsvpStats(counts),
+        }),
+      );
     },
   };
 }

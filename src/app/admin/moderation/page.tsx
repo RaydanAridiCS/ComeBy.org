@@ -12,7 +12,12 @@ import { utcMinute } from "@/features/admin/format";
 import { adminMetadata } from "@/features/admin/metadata";
 import { requireAdmin } from "@/server/auth/admin";
 import { adminEmails } from "@/server/auth/admin-policy";
+import type { AuditEntryRecord } from "@/server/repositories/types";
 import { adminService } from "@/server/services";
+
+/** A host suspended from their own page has no event to name. */
+const auditLabel = ({ action, eventTitle }: AuditEntryRecord) =>
+  action === "suspend_host" && !eventTitle ? "auditSuspendDirect" : AUDIT_LABEL[action];
 
 export const generateMetadata = () => adminMetadata("title");
 
@@ -23,6 +28,8 @@ const AUDIT_LABEL = {
   lift_suspension: "auditLift",
   restore_comment: "auditRestoreComment",
   delete_comment: "auditDeleteComment",
+  hide_event: "auditHide",
+  delete_host: "auditDeleteHost",
 } as const;
 
 async function Moderation() {
@@ -106,7 +113,7 @@ async function Moderation() {
             {actions.map((entry) => (
               <li key={entry.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm">
                 <span>
-                  {t(AUDIT_LABEL[entry.action], {
+                  {t(auditLabel(entry), {
                     admin: entry.adminEmail,
                     event: entry.eventTitle ?? "",
                     host: entry.hostEmail ?? "",

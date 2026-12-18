@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { eventComments, events, type rsvps, user } from "@/db/schema";
+import { eventComments, events, reports, rsvps, session, user } from "@/db/schema";
 import { createEvent, createHost, db, repos, resetDatabase } from "./support";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -347,7 +347,7 @@ describe("admin repository", () => {
     const dinner = await createEvent(lina.id, { title: "Dinner", createdAt: minutesAgo(9) });
     await createEvent(lina.id, { title: "Hike", createdAt: minutesAgo(5), hiddenAt: new Date() });
     const guest = { eventId: dinner.id, editTokenHash: "x", phone: "+96170123456" };
-    await repos.rsvps.create({ ...guest, name: "Sami", status: "going" });
+    await repos.rsvps.create({ ...guest, name: "Sami", status: "going", plusOnes: 2 });
     await repos.rsvps.create({ ...guest, name: "Rana", status: "not_going" });
 
     const hosts = await repos.admin.listHosts(10, 0);
@@ -360,14 +360,48 @@ describe("admin repository", () => {
 
     const events = await repos.admin.listEvents(10, 0);
     expect(events).toMatchObject([
-      { title: "Hike", hidden: true, responseCount: 0 },
-      { title: "Dinner", hidden: false, responseCount: 2, hostEmail: "lina@example.com" },
+      { title: "Hike", stats: { total: 0, guests: 0 } },
+      {
+        title: "Dinner",
+        accountEmail: "lina@example.com",
+        stats: { going: 1, guests: 3, maybe: 0, notGoing: 1, total: 2 },
+      },
     ]);
     expect(await repos.admin.listEvents(1, 1)).toMatchObject([{ title: "Dinner" }]);
-    // Neither the invite's link nor anything about a guest leaves the database.
+    // Nothing about a guest but the counts leaves the database.
     const everything = JSON.stringify(events);
-    for (const secret of [dinner.slug, "Sami", "+96170123456"]) {
-      expect(everything).not.toContain(secret);
+    for (const secret of ["Sami", "+96170123456"]) expect(everything).not.toContain(secret);
+
+    expect(await repos.admin.findHost(lina.id)).toMatchObject({ name: "Lina", eventCount: 2 });
+    expect(await repos.admin.findHost("nobody")).toBeNull();
+  });
+
+  it("deletes a host with everything under the account, and nothing of anyone else's", async () => {
+    const lina = await createHost({ email: "lina@example.com" });
+    const rami = await createHost({ email: "rami@example.com" });
+    const dinner = await createEvent(lina.id, { coverImageKey: "covers/a.webp" });
+    const hike = await createEvent(rami.id);
+    for (const event of [dinner, hike]) {
+      const guest = await addRsvp(event.id);
+      await db.insert(eventComments).values({ eventId: event.id, rsvpId: guest, body: "Hi" });
+      await repos.reports.create({ eventId: event.id, reason: "spam", reporterHash: "r1" });
+    }
+    const signIn = { expiresAt: new Date(Date.now() + DAY), updatedAt: new Date() };
+    await db.insert(session).values([
+      { ...signIn, id: "s1", token: "t1", userId: lina.id },
+      { ...signIn, id: "s2", token: "t2", userId: rami.id },
+    ]);
+
+    expect(await repos.admin.deleteHost(lina.id)).toEqual([
+      { id: dinner.id, slug: dinner.slug, coverImageKey: "covers/a.webp" },
+    ]);
+
+    expect(await repos.users.findById(lina.id)).toBeNull();
+    expect((await db.select().from(user)).map((row) => row.id)).toEqual([rami.id]);
+    expect((await db.select().from(session)).map((row) => row.userId)).toEqual([rami.id]);
+    expect((await db.select().from(events)).map((row) => row.id)).toEqual([hike.id]);
+    for (const table of [rsvps, eventComments, reports]) {
+      expect((await db.select().from(table)).map((row) => row.eventId)).toEqual([hike.id]);
     }
   });
 

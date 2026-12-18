@@ -22,10 +22,14 @@ To remove an operator, take their address out of `ADMIN_EMAILS` and restart. The
 |---|---|
 | `/admin` | How many hosts, events and responses there are, how many are from the last 7 days, and how much is waiting for review |
 | `/admin/hosts` | Everyone with an account, newest first, 50 to a page: name, email, sign-up date, number of events, and whether the email is unconfirmed or the host suspended |
-| `/admin/events` | Every event, newest first, 50 to a page: title, host, dates, number of responses, and whether it is hidden or cancelled |
+| `/admin/hosts/<id>` | One host and their events, with **Suspend host** (or **Lift suspension**) and **Delete account** |
+| `/admin/events` | Every event, newest first, 50 to a page: its invite in small, title, host, dates, how many are going, maybe or can't go, and whether it is hidden or cancelled |
+| `/admin/events/<id>` | One event: the invite as guests see it, the counts, the host, with **View invite**, **Hide** (or **Show again**) and **Delete** |
 | `/admin/moderation` | What was reported or hidden, and the actions ([below](#the-moderation-page)) |
 
-The first three are read-only. They leave out guests entirely, and the event list leaves out the invite links: events are link-only, so whoever has the link is in. Only a reported event shows its link.
+Guests appear as counts only. Their phone numbers, emails and messages are promised to the host alone (the privacy page says so), so no admin page shows them.
+
+**Delete account** removes the host for good: sessions, settings, events, every response and comment, and the cover images. Nobody is told, and it can't be undone, so suspend first when you are not sure. An operator's account, your own included, can't be suspended or deleted here.
 
 ## How an event gets reported
 
@@ -77,23 +81,19 @@ Suspending takes effect at once and can be undone:
 
 Suspending deletes nothing. Delete the reported event as well if it should be gone. You can't suspend yourself or another operator: their events don't offer the button.
 
-The button is on events in the queue. To suspend a host who has no reported event, report one of their invites yourself first.
+The button is on events in the queue and on the host's own page (`/admin/hosts/<id>`).
 
 ## The audit log
 
-Every restore, delete, suspension, lifted suspension and comment you show again or delete is written to the `admin_audit_log` table in the same transaction as the action: the operator's id and email, the action, and a copy of the event's id, title and link. A suspension also keeps the host's email. The copies are there because a deleted event or account no longer exists to look up. Entries are kept indefinitely, and survive the operator's own account being deleted.
+Every event you hide, restore or delete, every suspension, lifted suspension and deleted account, and every comment you show again or delete is written to the `admin_audit_log` table in the same transaction as the action: the operator's id and email, the action, and a copy of the event's id, title and link. A suspension and a deleted account also keep the host's email. The copies are there because a deleted event or account no longer exists to look up. Entries are kept indefinitely, and survive the operator's own account being deleted.
 
 ## What operators cannot do
 
 - **Keep someone out for good.** A suspended person can make a new account with another address.
-- **See or edit guests' responses.** The queue shows the event and its reports, not its guest list.
-- **Hide an event by hand** before it reaches three reports. If something needs to go immediately, delete it from the queue once it has one report, or, in an emergency, set `hidden_at` in the database:
+- **See or edit guests' responses.** The admin pages show how many there are, not what they say.
+- **Edit someone's event.** Hide or delete it, or write to the host.
 
-  ```sql
-  update events set hidden_at = now() where slug = 'the-link';
-  ```
-
-  The public event is cached, and a change made straight in the database does not clear that cache, so the invite can stay visible until the cached copy expires. A restore or delete through `/admin/moderation` clears it immediately, which makes that the reliable route.
+Act through these pages and not in the database: the public event is cached, and a change made straight in the database does not clear that cache, so an invite could stay visible until the cached copy expires.
 
 ## Suggested routine
 

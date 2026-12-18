@@ -98,7 +98,9 @@ A JSON attachment named `comeby-my-data.json` with `exportedAt`, `profile`, `set
 |---|---|
 | `/admin` | Counts for the whole site, and how much is waiting for review ([admin.md](admin.md)) |
 | `/admin/hosts` | Everyone with an account, newest first. `?page=<n>` |
-| `/admin/events` | Every event, newest first, without invite links. `?page=<n>` |
+| `/admin/hosts/<id>` | One host and their events; suspend or delete the account |
+| `/admin/events` | Every event with its invite and counts, newest first. `?page=<n>` |
+| `/admin/events/<id>` | One event: the invite, the counts; hide or delete it |
 | `/admin/moderation` | The moderation queue, hidden comments, suspended hosts and recent operator actions |
 
 Anyone who isn't an operator gets the not-found page on all of them, tab title included.
@@ -149,7 +151,7 @@ Each lives in `src/features/<feature>/actions.ts`, is wrapped in `runAction`, va
 | `events` | create, update, cancel, close or reopen RSVPs, send the nudge, duplicate, delete, upload cover, remove cover, remove a response | Host |
 | `rsvp` | submit a response, delete my response, report an event | Anyone with the link |
 | `settings` | update alert settings, save or remove a push subscription, revoke one session, revoke all other sessions | Host |
-| `admin` | restore an event, delete an event | Operator |
+| `admin` | hide, restore or delete an event, show again or delete a comment, suspend a host, lift a suspension, delete an account | Operator |
 | `unsubscribe` | confirm an unsubscribe | Anyone with a valid token |
 
 Sign-in, sign-up, password and email changes and account deletion go through the Better Auth client, not through actions in this list.

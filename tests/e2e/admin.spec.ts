@@ -46,7 +46,7 @@ async function report(browser: Browser, inviteHref: string, visitors = 3) {
   }
 }
 
-test("the admin sees the counts, every host and every event, without invite links", async ({
+test("the admin opens a host and an event, hides it, and deletes the event and the account", async ({
   page,
   browser,
 }) => {
@@ -56,28 +56,98 @@ test("the admin sees the counts, every host and every event, without invite link
   });
   const host = await hostContext.newPage();
   const { email } = await signUpHost(host, { name: "Maya" });
-  const { inviteHref } = await createInvite(host, `Rooftop brunch ${run}`);
-  await hostContext.close();
+  const brunch = await createInvite(host, `Rooftop brunch ${run}`);
+  const picnic = await createInvite(host, `River picnic ${run}`);
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto(brunch.inviteHref);
+  await guest.getByRole("radio", { name: "Going" }).click();
+  await guest.getByLabel("Your name").fill("Sami Guest");
+  await guest.getByRole("button", { name: "Send response" }).click();
+  await expect(guest.getByText("You're in!")).toBeVisible();
 
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Lina", exact: true }).click();
   await page.getByRole("menuitem", { name: "Admin" }).click();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByText(/new in the last 7 days/).first()).toBeVisible();
-
   const nav = page.getByRole("navigation", { name: "Admin pages" });
-  await nav.getByRole("link", { name: "Hosts" }).click();
-  await expect(page.getByRole("heading", { name: "Hosts" })).toBeVisible();
-  const row = page.getByRole("listitem").filter({ hasText: email });
-  await expect(row).toContainText("Maya");
-  await expect(row).toContainText("1 event");
 
-  await nav.getByRole("link", { name: "Events" }).click();
+  // The host, and from there their event.
+  await nav.getByRole("link", { name: "Hosts" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: email })).toContainText("2 events");
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: email })
+    .getByRole("link", { name: "Maya" })
+    .click();
+  await expect(page.getByRole("heading", { name: "Maya" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/hosts\/.+/);
+  const row = page.getByRole("listitem").filter({ hasText: `Rooftop brunch ${run}` });
+  await expect(row).toContainText("1 going · 0 maybe · 0 can't go");
+  await row.getByRole("link", { name: `Rooftop brunch ${run}` }).click();
+  await expect(page.getByRole("heading", { name: `Rooftop brunch ${run}` })).toBeVisible();
+  // By role, because Next.js keeps the page before this one in the document, hidden.
+  await expect(page.getByRole("article").getByText("Hosted by Maya")).toBeVisible();
+  // The guest is counted, never named.
+  expect(await page.content()).not.toContain("Sami Guest");
+
+  // Hide it, and show it again.
+  await page.getByRole("button", { name: "Hide" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByText("Event hidden.")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("heading", { name: "This event is under review" })).toBeVisible();
+  await page.getByRole("button", { name: "Show again" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Show again" }).click();
+  await expect(page.getByText("Event restored.")).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByRole("heading", { name: `Rooftop brunch ${run}` })).toBeVisible();
+
+  // Delete the event: back to the list, and the link is dead.
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("has 1 response.");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/admin\/events$/);
   await expect(page.getByRole("heading", { name: "Events" })).toBeVisible();
-  const event = page.getByRole("listitem").filter({ hasText: `Rooftop brunch ${run}` });
-  await expect(event).toContainText(email);
-  await expect(event).toContainText("No responses");
-  expect(await page.content()).not.toContain(new URL(inviteHref, page.url()).pathname);
+  await expect(page.getByRole("link", { name: `River picnic ${run}` })).toBeVisible();
+  await expect(page.getByRole("link", { name: `Rooftop brunch ${run}` })).toHaveCount(0);
+  await guest.goto(brunch.inviteHref);
+  await expect(guest.getByRole("heading", { name: "Invite not found" })).toBeVisible();
+
+  // Delete the account: signed out, gone from the list, and the other invite with it.
+  await nav.getByRole("link", { name: "Hosts" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: email })
+    .getByRole("link", { name: "Maya" })
+    .click();
+  await page.getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByRole("heading", { name: "Delete Maya's account?" })).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete account" }).click();
+  await expect(page).toHaveURL(/\/admin\/hosts$/);
+  await expect(page.getByRole("heading", { name: "Hosts" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: email })).toHaveCount(0);
+  await guest.goto(picnic.inviteHref);
+  await expect(guest.getByRole("heading", { name: "Invite not found" })).toBeVisible();
+  await host.goto("/dashboard");
+  await expect(host).toHaveURL(/\/login/);
+
+  // Every step is on record, and the admin's own account offers neither button.
+  await nav.getByRole("link", { name: "Moderation" }).click();
+  const log = page.getByRole("region", { name: "Recent actions" });
+  await expect(log.getByText(`hid "Rooftop brunch ${run}"`)).toBeVisible();
+  await expect(log.getByText(`deleted the account of ${email}`)).toBeVisible();
+  await nav.getByRole("link", { name: "Hosts" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: adminEmail ?? "" })
+    .getByRole("link")
+    .click();
+  await expect(page.getByText("This is an admin account")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete account" })).toHaveCount(0);
+  await guestContext.close();
+  await hostContext.close();
 });
 
 test("a reported event is hidden, the admin is told, and can restore it", async ({

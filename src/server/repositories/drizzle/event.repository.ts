@@ -23,6 +23,30 @@ import type { EventWithStats, RsvpStats } from "../types";
 /** SQL for "the moment this event counts as over" (end time, or 6h after start). */
 const eventEndSql = sql`coalesce(${events.endsAt}, ${events.startsAt} + interval '6 hours')`;
 
+/** Counts of an event's responses, for queries that join `rsvps` and group by event. */
+export const rsvpCounts = {
+  going: sql<number>`count(*) filter (where ${rsvps.status} = 'going')`.mapWith(Number),
+  maybe: sql<number>`count(*) filter (where ${rsvps.status} = 'maybe')`.mapWith(Number),
+  notGoing: sql<number>`count(*) filter (where ${rsvps.status} = 'not_going')`.mapWith(Number),
+  waitlisted: sql<number>`count(*) filter (where ${rsvps.status} = 'waitlisted')`.mapWith(Number),
+  plusOnes:
+    sql<number>`coalesce(sum(${rsvps.plusOnes}) filter (where ${rsvps.status} = 'going'), 0)`.mapWith(
+      Number,
+    ),
+};
+
+export function toRsvpStats(counts: Record<keyof typeof rsvpCounts, number>): RsvpStats {
+  const { going, maybe, notGoing, waitlisted, plusOnes } = counts;
+  return {
+    going,
+    maybe,
+    notGoing,
+    waitlisted,
+    total: going + maybe + notGoing + waitlisted,
+    guests: going + plusOnes,
+  };
+}
+
 export function createEventRepository(db: DatabaseOrTransaction): EventRepository {
   return {
     async findById(id) {
@@ -51,38 +75,16 @@ export function createEventRepository(db: DatabaseOrTransaction): EventRepositor
 
     async listByHostWithStats(hostId) {
       const rows = await db
-        .select({
-          event: events,
-          going: sql<number>`count(*) filter (where ${rsvps.status} = 'going')`.mapWith(Number),
-          maybe: sql<number>`count(*) filter (where ${rsvps.status} = 'maybe')`.mapWith(Number),
-          notGoing: sql<number>`count(*) filter (where ${rsvps.status} = 'not_going')`.mapWith(
-            Number,
-          ),
-          waitlisted: sql<number>`count(*) filter (where ${rsvps.status} = 'waitlisted')`.mapWith(
-            Number,
-          ),
-          plusOnes:
-            sql<number>`coalesce(sum(${rsvps.plusOnes}) filter (where ${rsvps.status} = 'going'), 0)`.mapWith(
-              Number,
-            ),
-        })
+        .select({ event: events, ...rsvpCounts })
         .from(events)
         .leftJoin(rsvps, eq(rsvps.eventId, events.id))
         .where(eq(events.hostId, hostId))
         .groupBy(events.id)
         .orderBy(desc(events.startsAt));
 
-      return rows.map(({ event, going, maybe, notGoing, waitlisted, plusOnes }): EventWithStats => {
-        const stats: RsvpStats = {
-          going,
-          maybe,
-          notGoing,
-          waitlisted,
-          total: going + maybe + notGoing + waitlisted,
-          guests: going + plusOnes,
-        };
-        return { ...event, stats };
-      });
+      return rows.map(
+        ({ event, ...counts }): EventWithStats => ({ ...event, stats: toRsvpStats(counts) }),
+      );
     },
 
     async countActiveByHost(hostId, now) {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -31,10 +32,15 @@ async function Hosts({ searchParams }: Pick<Props, "searchParams">) {
           {items.map((host) => (
             <li
               key={host.id}
-              className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-4"
+              className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 py-4 first:rounded-t-3xl last:rounded-b-3xl hover:bg-muted/50"
             >
               <div className="flex min-w-0 flex-col gap-0.5">
-                <p className="break-words font-semibold">{host.name}</p>
+                <Link
+                  href={`/admin/hosts/${host.id}`}
+                  className="break-words rounded-sm font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                >
+                  {host.name}
+                </Link>
                 <p className="break-all text-muted-foreground text-sm">{host.email}</p>
                 <p className="text-muted-foreground text-sm">
                   {t("joined", { date: utcDay(host.createdAt) })}

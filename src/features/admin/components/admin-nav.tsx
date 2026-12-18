@@ -21,8 +21,15 @@ export function AdminNav() {
         <Link
           key={href}
           href={href}
-          aria-current={pathname === href ? "page" : undefined}
-          className="inline-flex min-h-11 shrink-0 items-center border-transparent border-b-2 px-3 font-medium text-muted-foreground text-sm hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground"
+          // An event's own page still belongs to "Events".
+          aria-current={
+            pathname === href
+              ? "page"
+              : href !== "/admin" && pathname.startsWith(`${href}/`)
+                ? "true"
+                : undefined
+          }
+          className="inline-flex min-h-11 shrink-0 items-center border-transparent border-b-2 px-3 font-medium text-muted-foreground text-sm hover:text-foreground aria-[current]:border-foreground aria-[current]:text-foreground"
         >
           {t(label)}
         </Link>

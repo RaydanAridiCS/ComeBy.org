@@ -7,6 +7,7 @@ import type {
   CommentHiddenBy,
   CommentRecord,
   CommentView,
+  DeletedEvent,
   EventAddress,
   EventPatch,
   EventRecord,
@@ -201,7 +202,10 @@ export interface AdminRepository {
   stats(now: Date, since: Date): Promise<AdminStats>;
   /** Every host, newest first. */
   listHosts(limit: number, offset: number): Promise<AdminHost[]>;
-  /** Every event, newest first, without its link or anything about its guests. */
+  findHost(id: string): Promise<AdminHost | null>;
+  /** Deletes the account and everything under it. Returns the events that went with it. */
+  deleteHost(id: string): Promise<DeletedEvent[]>;
+  /** Every event, newest first, with counts and nothing else about its guests. */
   listEvents(limit: number, offset: number): Promise<AdminEvent[]>;
 }
 

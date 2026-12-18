@@ -7,7 +7,7 @@ import type { ActionResult } from "@/lib/result";
 import { runAction } from "@/server/actions/run-action";
 import { getFileStorage } from "@/server/adapters/storage";
 import { requireAdmin } from "@/server/auth/admin";
-import type { EventAddress } from "@/server/repositories/types";
+import type { DeletedEvent, EventAddress } from "@/server/repositories/types";
 import { adminService } from "@/server/services";
 
 const eventIdSchema = z.uuid();
@@ -23,7 +23,23 @@ function refreshEvents(events: EventAddress[]): void {
   refresh();
 }
 
-/** Un-hides a reported event and clears its reports. */
+async function deleteCovers(events: Pick<DeletedEvent, "coverImageKey">[]): Promise<void> {
+  const keys = events.flatMap(({ coverImageKey }) => coverImageKey ?? []);
+  if (keys.length === 0) return;
+  const storage = await getFileStorage();
+  await Promise.all(keys.map((key) => storage.delete(key).catch(() => undefined)));
+}
+
+/** Puts an invite "under review". `restoreEventAction` shows it again. */
+export async function hideEventAction(eventId: string): Promise<ActionResult> {
+  return runAction("hideEvent", async () => {
+    const admin = await requireAdmin();
+    refreshEvents([await adminService.hide(admin, eventIdSchema.parse(eventId))]);
+    return undefined;
+  });
+}
+
+/** Un-hides an event and clears its reports. */
 export async function restoreEventAction(eventId: string): Promise<ActionResult> {
   return runAction("restoreEvent", async () => {
     const admin = await requireAdmin();
@@ -33,16 +49,13 @@ export async function restoreEventAction(eventId: string): Promise<ActionResult>
   });
 }
 
-/** Deletes a reported event, its responses and its cover image. */
+/** Deletes an event, its responses and its cover image. */
 export async function deleteEventAsAdminAction(eventId: string): Promise<ActionResult> {
   return runAction("deleteEventAsAdmin", async () => {
     const admin = await requireAdmin();
     const id = eventIdSchema.parse(eventId);
     const { slug, coverImageKey } = await adminService.remove(admin, id);
-    if (coverImageKey) {
-      const storage = await getFileStorage();
-      await storage.delete(coverImageKey).catch(() => undefined);
-    }
+    await deleteCovers([{ coverImageKey }]);
     refreshEvents([{ id, slug }]);
     return undefined;
   });
@@ -53,6 +66,26 @@ export async function suspendHostAction(eventId: string): Promise<ActionResult> 
   return runAction("suspendHost", async () => {
     const admin = await requireAdmin();
     refreshEvents(await adminService.suspendHost(admin, eventIdSchema.parse(eventId)));
+    return undefined;
+  });
+}
+
+/** Suspends a host from their own page, with no event to name. */
+export async function suspendHostByIdAction(hostId: string): Promise<ActionResult> {
+  return runAction("suspendHostById", async () => {
+    const admin = await requireAdmin();
+    refreshEvents(await adminService.suspendHostById(admin, hostIdSchema.parse(hostId)));
+    return undefined;
+  });
+}
+
+/** Deletes an account for good, with its events, their responses and their cover images. */
+export async function deleteHostAction(hostId: string): Promise<ActionResult> {
+  return runAction("deleteHost", async () => {
+    const admin = await requireAdmin();
+    const events = await adminService.deleteHost(admin, hostIdSchema.parse(hostId));
+    await deleteCovers(events);
+    refreshEvents(events);
     return undefined;
   });
 }

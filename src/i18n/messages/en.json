@@ -1459,11 +1459,11 @@
       },
       {
         "title": "How we use it",
-        "body": "Only to run Comeby: showing invites, collecting responses, notifying hosts, emailing guests who asked for updates (including one reminder shortly before the event, which the host can switch off, and, for a guest on a waitlist, the news that they have a spot), sending the one-time reminder a host asks us to send, preventing spam and abuse, and keeping the service secure. For that last part, whoever runs Comeby can see a list of hosts (name, email and sign-up date) and of events (title, dates and number of responses). Guests' names, phone numbers, emails and messages are not in it. If error reporting is switched on, crash reports contain technical details (the error and the page type) but no names, emails or phone numbers. We never use your data for advertising and never sell or share it with advertisers."
+        "body": "Only to run Comeby: showing invites, collecting responses, notifying hosts, emailing guests who asked for updates (including one reminder shortly before the event, which the host can switch off, and, for a guest on a waitlist, the news that they have a spot), sending the one-time reminder a host asks us to send, preventing spam and abuse, and keeping the service secure. For that last part, whoever runs Comeby can see a list of hosts (name, email and sign-up date), open their invites and see how many guests gave each answer, and can hide or delete events and suspend or delete accounts. Guests' phone numbers, emails and messages are not shown to them. If error reporting is switched on, crash reports contain technical details (the error and the page type) but no names, emails or phone numbers. We never use your data for advertising and never sell or share it with advertisers."
       },
       {
         "title": "How long we keep it",
-        "body": "Guests' phone numbers and emails, comments, and any addresses a host pasted to be reminded, are deleted automatically 90 days after an event ends. Hosts can delete events, responses or their whole account at any time, which deletes the related data. Guests can delete their own response at any time, which also deletes their comments. A reported comment is kept with a salted hash of each reporter's network, so one person can't report it twice, until the comment is deleted. Copies of delivered emails are removed from our job queue within a day. Backups are overwritten within 30 days. If you unsubscribe from our emails, or an address bounces or is reported as spam, we keep that address on a do-not-email list so we never email it again. If we suspend an account for breaking our rules, we keep a record of that: the email address, the date and the event that led to it."
+        "body": "Guests' phone numbers and emails, comments, and any addresses a host pasted to be reminded, are deleted automatically 90 days after an event ends. Hosts can delete events, responses or their whole account at any time, which deletes the related data. Guests can delete their own response at any time, which also deletes their comments. A reported comment is kept with a salted hash of each reporter's network, so one person can't report it twice, until the comment is deleted. Copies of delivered emails are removed from our job queue within a day. Backups are overwritten within 30 days. If you unsubscribe from our emails, or an address bounces or is reported as spam, we keep that address on a do-not-email list so we never email it again. If we suspend or delete an account ourselves, we keep a record of that: the email address, the date and, when there was one, the event that led to it."
       },
       {
         "title": "Cookies",
@@ -1542,10 +1542,24 @@
     "unconfirmed": "Email not confirmed",
     "suspendedBadge": "Suspended",
     "eventsTitle": "Events",
-    "eventsSubtitle": "Every event, newest first. Invite links and guests' details aren't shown here.",
+    "eventsSubtitle": "Every event, newest first. Open one to see its invite. Guests' details aren't shown here.",
     "eventsEmpty": "No events on this page.",
     "eventDates": "Starts {starts} · created {created}",
     "responsesCount": "{count, plural, =0 {No responses} one {# response} other {# responses}}",
+    "answers": "{going, number} going · {maybe, number} maybe · {notGoing, number} can't go",
+    "waitlist": "Waiting list",
+    "hide": "Hide",
+    "hideTitle": "Hide this event?",
+    "hideBody": "Guests see \"under review\" instead of the invite, and nobody can respond. You can show it again.",
+    "hiddenDone": "Event hidden.",
+    "show": "Show again",
+    "deleteCount": "{count, plural, =0 {\"{title}\" has no responses.} one {\"{title}\" has # response.} other {\"{title}\" has # responses.}}",
+    "deleteHost": "Delete account",
+    "deleteHostTitle": "Delete {name}'s account?",
+    "deleteHostBody": "{email} loses the account for good, with {events, plural, one {# event} other {# events}} and {responses, plural, one {# response} other {# responses}} from guests. Nobody is told. This cannot be undone. To stop someone for now, suspend them instead.",
+    "hostDeleted": "Account deleted.",
+    "hostNoEvents": "This host hasn't made an event.",
+    "operatorAccount": "This is an admin account, so it can't be suspended or deleted here.",
     "newer": "Newer",
     "older": "Older",
     "listPages": "Pages of this list",
@@ -1594,6 +1608,9 @@
     "auditRestore": "{admin} restored \"{event}\"",
     "auditDelete": "{admin} deleted \"{event}\"",
     "auditSuspend": "{admin} suspended {host} after \"{event}\"",
+    "auditSuspendDirect": "{admin} suspended {host}",
+    "auditHide": "{admin} hid \"{event}\"",
+    "auditDeleteHost": "{admin} deleted the account of {host}",
     "auditLift": "{admin} lifted the suspension of {host}",
     "auditRestoreComment": "{admin} showed a comment on \"{event}\" again",
     "auditDeleteComment": "{admin} deleted a comment on \"{event}\""

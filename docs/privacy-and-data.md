@@ -18,7 +18,7 @@ Tables and columns are described in [data-model.md](data-model.md).
 | Push subscriptions | `push_subscriptions` | The browser's push endpoint and keys |
 | Events they created | `events` and a cover image in file storage | |
 
-Operators can see a list of hosts (name, email, sign-up date, number of events, whether the email is confirmed or the account suspended) and of events (title, dates, host, number of responses) in the [admin pages](admin.md#the-admin-pages). Nothing in those lists comes from a guest's response except the count.
+Operators can see a list of hosts (name, email, sign-up date, number of events, whether the email is confirmed or the account suspended) and every event with its invite in the [admin pages](admin.md#the-admin-pages). From guests' responses they see only how many gave each answer.
 
 ### About guests
 
@@ -47,7 +47,7 @@ Also stored per response: a SHA-256 hash of the secret that lets the guest edit 
 | Abuse reports | `reports` | The reason, optional free text, and a keyed hash of the reporter's network. No name or IP |
 | Rate-limit counters | `rate_limits` | Keys built from keyed hashes of the network or device. No raw IP |
 | Emails waiting to be sent, and recently sent | `pgboss` job tables | The full message and the recipient's address |
-| Operator actions | `admin_audit_log` | The operator's email, the title and link of the event, and for a suspension the host's email |
+| Operator actions | `admin_audit_log` | The operator's email, the title and link of the event, and for a suspension or a deleted account the host's email |
 | Suspension | `user.suspended_at`, `events.suspended_at` | When an operator suspended the host. Cleared when it is lifted |
 
 Cookies: one session cookie for signed-in hosts, one cookie per invite holding the guest's edit credential, one random device id used only for rate limiting, and, for hosts, `comeby_first_event_tip`, which remembers that the tip on the first new-event form was closed (no personal data, one year). All are `httpOnly`. There are no advertising or tracking cookies.
@@ -73,7 +73,7 @@ IP addresses are never written to the application tables in the clear, with one 
 | Sent email jobs | 24 hours |
 | Rate-limit counters | Their window ends (an hour or a day); cleaned hourly |
 | Do-not-email list | Indefinitely. This is deliberate: forgetting an opt-out would mean emailing the person again |
-| Operator audit log | Indefinitely, including the email of a host who was suspended, so that a repeat can be recognised |
+| Operator audit log | Indefinitely, including the email of a host who was suspended or whose account an operator deleted, so that a repeat can be recognised |
 | Database backups | 30 days at most. This is an operations setting, not code: see [operations.md](operations.md#backups) |
 
 ### The 90-day purge
@@ -137,7 +137,7 @@ If someone writes in asking for something the screens don't cover:
 
 - A guest who lost their device and left no email cannot prove which response is theirs. Ask the host to remove it, or remove it by id in the database after confirming the details with the requester.
 - To remove someone from pasted invitee addresses before the purge: `delete from event_invitees where email = '<lower-cased address>'`.
-- A suspended host can't sign in, so they can't download or delete their data themselves. They still have the right to both: confirm it's them by email, then lift the suspension for as long as it takes, or delete the `user` row in the database. The audit entry stays.
+- A suspended host can't sign in, so they can't download or delete their data themselves. They still have the right to both: confirm it's them by email, then lift the suspension for as long as it takes, or delete the account from its page under `/admin/hosts`, which also removes the cover images. The audit entry stays.
 - To stop all email to an address: add it to `email_suppressions` ([operations.md](operations.md#routine-tasks)).
 
 ## Known gaps

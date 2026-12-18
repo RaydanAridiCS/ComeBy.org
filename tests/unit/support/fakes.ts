@@ -553,17 +553,34 @@ export function createFakeWorld(start = new Date("2026-10-17T12:00:00Z")): FakeW
           createdAt: now,
           eventCount: [...events.values()].filter((e) => e.hostId === host.id).length,
         })),
+      findHost: async (id) => {
+        const host = users.get(id);
+        if (!host) return null;
+        const { suspendedAt, ...rest } = host;
+        return {
+          ...rest,
+          emailVerified: true,
+          suspended: Boolean(suspendedAt),
+          createdAt: now,
+          eventCount: [...events.values()].filter((e) => e.hostId === id).length,
+        };
+      },
+      deleteHost: async (id) => {
+        const mine = [...events.values()].filter((e) => e.hostId === id);
+        for (const event of mine) events.delete(event.id);
+        users.delete(id);
+        return mine.map(({ id: eventId, slug, coverImageKey }) => ({
+          id: eventId,
+          slug,
+          coverImageKey,
+        }));
+      },
       listEvents: async (limit, offset) =>
         [...events.values()].slice(offset, offset + limit).map((e) => ({
-          id: e.id,
-          title: e.title,
-          status: e.status,
-          hidden: Boolean(e.hiddenAt || e.suspendedAt),
-          hostName: users.get(e.hostId)?.name ?? "",
-          hostEmail: users.get(e.hostId)?.email ?? "",
-          startsAt: e.startsAt,
-          createdAt: e.createdAt,
-          responseCount: stats(e.id).total,
+          ...e,
+          accountName: users.get(e.hostId)?.name ?? "",
+          accountEmail: users.get(e.hostId)?.email ?? "",
+          stats: stats(e.id),
         })),
     },
     emailSuppressions: {

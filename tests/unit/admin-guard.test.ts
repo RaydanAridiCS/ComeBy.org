@@ -24,6 +24,8 @@ describe("admin pages", () => {
         "src/app/admin/hosts/page.tsx",
         "src/app/admin/events/page.tsx",
         "src/app/admin/moderation/page.tsx",
+        "src/app/admin/hosts/[id]/page.tsx",
+        "src/app/admin/events/[id]/page.tsx",
       ]),
     );
   });
